@@ -1,5 +1,7 @@
 # Afec Gambit
 
+Live: https://gambit.playtraderscity.com (mirror: https://quantikz.github.io/Afec-gambit/)
+
 An Android-first chess coach built on the Stockfish engine. It teaches you to think, not just which move to play.
 
 ## What it does
