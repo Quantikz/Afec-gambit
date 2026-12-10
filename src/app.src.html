@@ -107,6 +107,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .coach .hd{display:flex;gap:10px;align-items:flex-start}
 .coach .cav{width:36px;height:36px;border-radius:18px;background:var(--pr);display:grid;place-items:center;flex:none}.coach .cav img{width:26px;height:26px}
 .ctx{flex:1;font-size:15px;line-height:1.45}.ctx p{margin:0 0 6px}.ctx p:last-child{margin:0}
+.bym{background:var(--s2);border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-y:auto;max-height:46vh}.bym .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.bym p.bs{margin:4px 0 6px;font-size:15px}.bym summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:32px}.bym ul,.bym ol{margin:2px 0 6px;padding-left:20px}.bym li{margin:3px 0}.bym .alt{margin:4px 0 8px}.bym .mut{color:var(--mut)}
 .clab{font-size:12px;font-weight:700;color:var(--pr);letter-spacing:.01em;margin-right:6px}.spk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--pr);min-height:18px}
 .wv{display:inline-flex;gap:3px;align-items:center;height:14px}.wv i{width:3px;height:14px;border-radius:2px;background:var(--pr);animation:wv .9s ease-in-out infinite}.wv i:nth-child(2){animation-delay:.15s}.wv i:nth-child(3){animation-delay:.3s}.wv i:nth-child(4){animation-delay:.45s}
 @keyframes wv{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
@@ -126,7 +127,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #heard{text-align:center;font-size:13px;color:var(--mut);min-height:0;padding:0 16px}
 </style>
 <div class="side">
-<section class="coach" aria-live="polite"><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 17.1)</span><button class="vpill" id="vstat"><span>Voice starting</span><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div><div class="chips" id="chips"></div></section>
+<section class="coach" aria-live="polite"><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 17.1)</span><button class="vpill" id="vstat"><span>Voice starting</span><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div><div class="bym" id="bym" hidden></div>
+<div class="chips" id="chips"></div></section>
 <div id="heard"></div>
 <div class="strip" id="strip"></div>
 <nav class="gbar" id="gbar"></nav>
@@ -242,7 +244,7 @@ const TCS=[['none','No clock'],['3+2','3 | 2'],['5+0','5 min'],['10+0','10 min']
 const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},VAL={p:1,n:3,b:3,r:5,q:9,k:100},CEN=['d4','e4','d5','e5'];
 const MOT={hang:'Leaving pieces unprotected',fork:'Walking into forks',king:'King safety',missed:'Missing free material',mate:'Missing checkmates',plan:'Choosing a plan'};
 const S={get(k,d){try{const v=localStorage.getItem('gb-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gb-'+k,JSON.stringify(v))}catch(e){}}};
-const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,natural:true,vq:'natural',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
+const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,natural:true,before:true,vq:'natural',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
 const THEMES={slate:['#dfe5ea','#7f98ab'],forest:['#e9ecd3','#6f915a'],walnut:['#f0d9b5','#b58863']};
 const saveSet=()=>S.set('set',SET);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -272,7 +274,7 @@ const U2=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 const scv=s=>s.type==='mate'?(s.value>0?10000-s.value:-10000-s.value):s.value;
 /* server */
 async function srvAnalyse(fen,cfg,ms,ng){
-  const body={fen,newgame:ng};if(cfg.weak){body.depth=cfg.weak.d;body.multipv=cfg.weak.k}else{body.movetime=ms;if(cfg.elo)body.elo=cfg.elo;if(cfg.mp)body.multipv=cfg.mp}
+  const body={fen,newgame:ng};if(cfg.weak){body.depth=cfg.weak.d;body.multipv=cfg.weak.k}else{body.movetime=ms;if(cfg.elo)body.elo=cfg.elo;if(cfg.mp)body.multipv=cfg.mp;if(cfg.depth)body.depth=cfg.depth;if(cfg.search){body.searchmoves=cfg.search;body.multipv=cfg.search.length}}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms+5000);
   try{const r=await fetch(ENG_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
     if(r.status===429){srvDownUntil=Date.now()+3000;throw new Error('rate')}if(!r.ok)throw new Error('http '+r.status);
@@ -293,15 +295,15 @@ function wRun(fen,cfg,ms,ng){return new Promise(res=>{const lines={};let s={t:'c
   const wd=setTimeout(()=>fin(null),ms+(efb?25000:6000));
   H=l=>{if(l.startsWith('info')&&l.includes(' pv ')&&!/bound/.test(l)){const m=l.match(/depth (\d+).*?(?:multipv (\d+) )?score (cp|mate) (-?\d+).*? pv (.+)$/);if(m){const mp=m[2]||'1',pv=m[5].trim().split(' ');lines[mp]={v:scv({type:m[3],value:+m[4]}),m:pv[0],pv};if(mp==='1')s={s:{type:m[3],value:+m[4]},pv}}}
     if(l.startsWith('bestmove')){const b=l.split(' ')[1];fin(b&&b!=='(none)'?{best:b,s:s.s||{type:'cp',value:0},pv:s.pv&&s.pv[0]===b?s.pv:[b],lines:Object.values(lines),src:'browser'}:null)}};
-  const p=W.postMessage.bind(W);if(ng)p('ucinewgame');p('setoption name MultiPV value '+(cfg.weak?cfg.weak.k:cfg.mp||1));
+  const p=W.postMessage.bind(W);if(ng)p('ucinewgame');p('setoption name MultiPV value '+(cfg.weak?cfg.weak.k:cfg.search?cfg.search.length:cfg.mp||1));
   if(cfg.elo){p('setoption name UCI_LimitStrength value true');p('setoption name UCI_Elo value '+cfg.elo)}else p('setoption name UCI_LimitStrength value false');
-  p('position fen '+fen);p(cfg.weak?'go depth '+cfg.weak.d:'go movetime '+ms)})}
+  p('position fen '+fen);p(cfg.weak?'go depth '+cfg.weak.d:'go '+(cfg.depth?'depth '+Math.min(cfg.depth,12)+' ':'')+'movetime '+ms+(cfg.search?' searchmoves '+cfg.search.join(' '):''))})}
 async function localAnalyse(fen,cfg,ms,ng){
   for(let t=0;t<2;t++){if(!(await wInit())){wKill();continue}const r=await wRun(fen,cfg,ms,ng||t>0);if(r)return r;wKill()}      // stuck: restart the engine and retry once
   const lg=new Chess(fen).moves({verbose:true});if(!lg.length)throw new Error('no moves');const m=lg[Math.floor(Math.random()*lg.length)];const u=m.from+m.to+(m.promotion||'');   // last resort: never freeze the game
   return{best:u,s:{type:'cp',value:0},pv:[u],lines:[{v:0,m:u}]}}
 let Q=Promise.resolve();
-function analyse(fen,o={}){const run=async()=>{const lv=o.coach?20:(o.skill??20),cfg=levelCfg(lv);if(o.coach)cfg.mp=3;const ms=o.ms||700,ng=newGameFlag;newGameFlag=false;let r=null;
+function analyse(fen,o={}){const run=async()=>{const lv=o.coach?20:(o.skill??20),cfg=levelCfg(lv);if(o.coach){cfg.mp=3;if(o.depth)cfg.depth=o.depth;if(o.search)cfg.search=o.search}if(o.stale&&o.stale())return{t:'cp',v:0,best:null,pv:[],lines:[],stale:true};const ms=o.ms||700,ng=newGameFlag;newGameFlag=false;let r=null;
     if(Date.now()>=srvDownUntil){try{r=await srvAnalyse(fen,cfg,ms,ng);if(srvOk!==true){srvOk=true;setDot('var(--pr)','Stockfish 17 on the Gambit server');coachLabel('server')}}catch(e){if(Date.now()>=srvDownUntil)srvDownUntil=Date.now()+15000;if(srvOk!==false){srvOk=false;setDot('var(--in)','Offline engine (Stockfish 19 in your browser)');coachLabel('browser')}}}
     if(!r)r=await localAnalyse(fen,cfg,ms,ng);
     let best=r.best,pv=r.pv;
@@ -336,14 +338,17 @@ const oppName=()=>mode==='play'||mode==='drill'?'Stockfish':(oth(uc)==='w'?'Whit
    It asks for 3 lines (multipv) so it can compare the best move with the alternatives. */
 let lastX=null;
 function coachLabel(src){const e=$('#clab');if(e)e.textContent=src==='browser'?'Coach (Stockfish 19, offline)':'Coach (Stockfish 17.1)'}
-function coachAnalyse(fen,ms){return analyse(fen,{ms:ms||ANms(),coach:true}).then(P=>{P.ew=ew(P,new Chess(fen).turn());P.fen=fen;return P})}
+const bCache=new Map();
+function coachAnalyse(fen,ms,depth,search,stale){const key=fen+'|'+(depth||ms)+'|'+(search||'');if(bCache.has(key))return Promise.resolve(bCache.get(key));
+  return analyse(fen,{ms:ms||ANms(),coach:true,depth,search,stale}).then(P=>{P.ew=ew(P,new Chess(fen).turn());P.fen=fen;if(!P.stale){bCache.set(key,P);if(bCache.size>120)bCache.delete(bCache.keys().next().value)}return P})}
 const pvYou=P=>uc==='w'?P.ew:-P.ew;
 const evTxt=x=>Math.abs(x)>=9000?(x>0?'mate in ':'mated in ')+(10000-Math.abs(x)):x===0?'0.0 (equal)':(x>0?'+':'−')+Math.abs(x/100).toFixed(1)+(x>0?' for you':' for your opponent');
 function altsTxt(P,fen){const L=(P.lines||[]).filter(l=>l.m&&l.m!==P.best).slice(0,2);if(!L.length)return '';
-  return 'Other options: '+L.map(l=>`${sanOf(fen,l.m)} (${evTxt(uc==='w'?l.v:-l.v)})`).join(', ')+'.'}
+  return 'Other options: '+L.map(l=>`${sanOf(fen,l.m)} (${evTxt(new Chess(fen).turn()===uc?l.v:-l.v)})`).join(', ')+'.'}
 /* what Stockfish thinks of the player's move: eval before, eval after, its better move, its line */
 function sfVerdict(x){const before=pvYou(x.P),after=uc==='w'?x.aw:-x.aw,bs=x.bs||sanOf(x.P.fen,x.P.best);
   let t=`Stockfish rates the position ${evTxt(before)} before your move and ${evTxt(after)} after ${x.mv.san}.`;
+  if(x.rs)t+=` After ${x.mv.san} its best reply for ${oppName()} is ${x.rs}.`;
   if(x.best)t+=` ${x.mv.san} is its own first choice.`;
   else t+=` Its preferred move is ${bs}${x.loss>=50?`, which is about ${(x.loss/100).toFixed(1)} pawns better`:''}.`;
   const line=lineText(x.P.fen,x.P.pv,4);if(line)t+=' Its main line: '+line;
@@ -353,6 +358,61 @@ function sfVerdict(x){const before=pvYou(x.P),after=uc==='w'?x.aw:-x.aw,bs=x.bs|
 function engineFocus(P){if(!P||!P.best)return '';
   const bs=sanOf(P.fen,P.best),why=explain(P.fen,P.best).s[0]||'',line=lineText(P.fen,P.pv,4);
   return `Stockfish suggests ${bs} (${evTxt(pvYou(P))}).${why?' '+why:''}${line?' The line it expects: '+line:''}`}
+/* ===== "Before you move": Stockfish suggests a move, explains it, walks the line, and shows what happens otherwise ===== */
+const pcN={p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'};
+function moveWords(fen,u){const m=new Chess(fen).move(U(u));if(!m)return u;if(m.flags.includes('k'))return 'Castle kingside';if(m.flags.includes('q'))return 'Castle queenside';
+  let t=pcN[m.piece]+(m.captured?' takes the '+PN[m.captured]+' on ':' to ')+m.to;if(m.promotion)t+=' and becomes a '+PN[m.promotion];if(m.san.includes('#'))t+=', checkmate';else if(m.san.includes('+'))t+=', check';return t}
+function evWords(x){const a=Math.abs(x);if(a>=9000)return x>0?`a forced mate in ${10000-a} for you`:`getting mated in ${10000-a}`;
+  const f=(x>0?'+':x<0?'−':'')+(a/100).toFixed(1);if(a<25)return `equal (${f})`;if(a>=500)return `${x>0?'winning':'losing'} (${f})`;
+  return `${a<100?'slightly ':a<250?'':'clearly '}${x>0?'better':'worse'} (${f})`}
+function whyMove(fen,u){const S=explain(fen,u).s.slice(),c=new Chess(fen),me=c.turn(),gB=grid(c),m=c.move(U(u));if(!m)return S;const gA=grid(c);
+  const fixed=hangs(gB,me).filter(s=>!hangs(gA,me).includes(s)&&s!==m.from);if(fixed.length)S.push(`It protects your ${PN[gB[fixed[0]].type]} on ${fixed[0]}, which was under attack.`);
+  if(!m.san.includes('#')){const t=new Chess(c.fen().replace(/ [wb] /,' '+me+' ').replace(/ [a-h][36] /,' - '));try{const mt=t.moves({verbose:true}).find(x=>x.san.includes('#'));if(mt)S.push(`It sets up a checkmate threat: ${mt.san} next move.`)}catch(e){}}
+  return [...new Set(S)].slice(0,5)}
+function walkLine(fen,pv,n){const c=new Chess(fen),out=[];let last=null;for(let i=0;i<Math.min(pv.length,n+1);i++){if(i>=n&&!(last&&last.captured&&last.color!==uc))break;const f=c.fen(),u=pv[i],mine=c.turn()===uc,why=explain(f,u).s[0]||'',m=c.move(U(u));if(!m)break;last=m;out.push({mine,san:m.san,words:moveWords(f,u),why})}return out}
+function visionTxt(fen,pv,endEv,n){const c=new Chess(fen);let me=0,op=0,castled=false,center=0,checks=0,mate=false;
+  for(const u of pv.slice(0,n)){const m=c.move(U(u));if(!m)break;if(m.captured){if(m.color===uc)me+=VAL[m.captured];else op+=VAL[m.captured]}if(m.color===uc){if(/[kq]/.test(m.flags))castled=true;if(m.piece==='p'&&CEN.includes(m.to))center++;if(m.san.includes('#'))mate=true;else if(m.san.includes('+'))checks++}}
+  const id=[];if(mate)id.push('a forced checkmate');if(me-op>=1)id.push(`winning material (about ${me-op} point${me-op>1?"s":""} net)`);;
+  if(castled)id.push('getting your king safe');if(center)id.push('taking the center');if(checks>=2)id.push('keeping the initiative with checks');
+  return `Stockfish's plan: ${id.length?id.join(', '):'improving your pieces while keeping the balance'}. At the end of this line the position is ${evWords(endEv)}.`}
+function otherMoves(P,fen){const b=P.lines[0].v;return (P.lines||[]).slice(1,3).map(l=>{const c=new Chess(fen);c.move(U(l.m));const loss=Math.max(0,b-l.v),rep=l.pv&&l.pv[1]?sanOf(c.fen(),l.pv[1]):'',san=sanOf(fen,l.m);
+  return{words:moveWords(fen,l.m),san,ev:evWords(l.v),loss,reply:rep,why:rep?explain(c.fen(),l.pv[1]).s[0]||'':'',
+    out:`${rep?(uc==='w'?'Black':'White')+' answers '+rep+'. ':''}You end up ${evWords(l.v)}${loss>=15?`, about ${(loss/100).toFixed(1)} pawns worse than the best move`:', nearly as good as the best move'}.`}})}
+/* a natural-looking move that is actually bad: it hangs a piece, found by checking captures, checks and developing moves */
+function findMistake(fen,P){const c=new Chess(fen),me=c.turn(),good=new Set((P.lines||[]).map(l=>l.m)),was=new Set(hangs(grid(c),me));let best=null,bs=-1;
+  for(const m of c.moves({verbose:true})){const u=m.from+m.to+(m.promotion||'');if(good.has(u)||m.promotion)continue;const c2=new Chess(fen);c2.move(m);const g=grid(c2);let loss=0;
+    const h=hang(g,m.to);if(h&&m.piece!=='p'||h&&!m.captured)loss=Math.max(loss,VAL[m.piece]-(m.captured?VAL[m.captured]:0));
+    const now=hangs(g,me).filter(s=>s!==m.to&&!was.has(s));if(now.length)loss=Math.max(loss,VAL[g[now[0]].type]);
+    if(loss<3)continue;const nat=(m.captured?4:0)+(m.san.includes('+')?3:0)+(/[nb]/.test(m.piece)?2:0)+(m.piece==='q'?1:0),sc=nat*10+loss;if(sc>bs){bs=sc;best=u}}
+  return best}
+let bymFen='',bymP=null,bymTxt='';
+const bymEl=()=>$('#bym');
+function clearBefore(){bymFen='';bymP=null;bymTxt='';const e=bymEl();if(e){e.hidden=true;e.innerHTML=''}}
+function showBefore(P){const e=bymEl();if(!e||!SET.before||!P||!P.best||!P.lines||!P.lines.length||over||G.turn()!==uc||(mode!=='play'&&mode!=='drill')||SET.guide==='test'){if(e)clearBefore();return}
+  const fen=P.fen,L0=P.lines[0],bestU=P.best,pv=(L0.pv&&L0.pv.length?L0.pv:P.pv)||[bestU],ev=L0.v,san=sanOf(fen,bestU),words=moveWords(fen,bestU);
+  bymFen=fen;bymP=P;ARW=[{u:bestU,c:'#3aa76d'}];renderBoard();
+  const H=G.history().length,prev=evals[H-2],now=P.ew,chg=prev!=null?` Since your last move the evaluation went from ${evWords(uc==='w'?prev:-prev)} to ${evWords(ev)}.`:'',
+    sum=`Stockfish suggests ${words} (${san}). With best play you are ${evWords(ev)}.${chg}`,why=whyMove(fen,bestU),walk=walkLine(fen,pv,6),vis=visionTxt(fen,pv,ev,6),alts=otherMoves(P,fen);
+  const side=uc==='w'?'Black':'White',li=w=>`<li><b>${w.mine?'You':side}:</b> ${esc(w.words)} <span class="mut">(${esc(w.san)})</span>${w.why?`<br><span class="cct">${esc(w.why)}</span>`:''}</li>`;
+  e.innerHTML=`<div class="bh"><b>Before you move</b><button class="cp pri" data-by="speak">Speak it</button></div>
+  <p class="bs">${esc(sum)}</p>
+  <details open><summary>Why this move</summary><ul>${why.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>It is the strongest practical choice in this position.</li>'}</ul></details>
+  <details><summary>What happens next (the line)</summary><ol>${walk.map(li).join('')}</ol><p class="cct">${esc(vis)}</p></details>
+  <details><summary>If you play something else</summary>${alts.map(a=>`<div class="alt"><b>${esc(a.words)}</b> <span class="mut">(${esc(a.san)})</span> — ${esc(a.ev)}<br><span class="cct">${esc(a.out)}${a.why?' '+esc(a.why):''}</span></div>`).join('')||'<p class="cct">No close alternatives were found.</p>'}</details>
+  <details id="cmd"><summary>A common mistake to avoid</summary><div id="cmb" class="cct">Open to check…</div></details>`;
+  e.hidden=false;
+  const wl=walk.slice(0,4).map(w=>`${w.mine?'you':side} ${w.words}.`).join(' Then ');
+  bymTxt=`Stockfish suggests ${words}. With best play you are ${evWords(ev)}. ${why.slice(0,2).join(' ')} The line goes: ${wl} ${vis}${alts[0]?` If instead you play ${alts[0].words}, ${alts[0].out}`:''}`;
+  e.querySelector('#cmd').addEventListener('toggle',ev2=>{if(ev2.target.open)loadMistake(P,fen)},{once:false})}
+let mistakeFor='';
+async function loadMistake(P,fen){const box=$('#cmb');if(!box||mistakeFor===fen)return;mistakeFor=fen;const u=findMistake(fen,P);
+  if(!u){box.textContent='No obvious trap here: every natural move is close to Stockfish’s choice.';return}
+  box.textContent='Checking with Stockfish…';const g0=gid;
+  try{const r=await coachAnalyse(fen,900,12,[u],()=>gid!==g0);if(gid!==g0||bymFen!==fen)return;const l=(r.lines&&r.lines[0])||{v:r.v,pv:r.pv||[u]},pv=l.pv&&l.pv.length?l.pv:[u],c=new Chess(fen);c.move(U(u));
+    const rep=pv[1]?sanOf(c.fen(),pv[1]):'',best=P.lines[0].v,loss=Math.max(0,best-l.v);
+    box.innerHTML=`<b>${esc(moveWords(fen,u))}</b> <span class="mut">(${esc(sanOf(fen,u))})</span> looks natural, but it is a mistake.<br>${rep?`${uc==='w'?'Black':'White'} punishes it with <b>${esc(rep)}</b>. ${esc(explain(c.fen(),pv[1]).s[0]||'')}<br>`:''}You end up ${esc(evWords(l.v))}, about ${(loss/100).toFixed(1)} pawns worse than the best move.`}
+  catch(e){box.textContent='Could not check that right now.'}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-by=speak]');if(b){unlock();say(bymTxt,true)}});
 function explain(fen,u){
   const b=new Chess(fen),gB=grid(b),mv=b.move(U(u));if(!mv)return{san:u,s:[]};
   const gA=grid(b),me=mv.color,op=oth(me),S=[],P=PN[mv.piece],full=+(fen.split(' ')[5]||1)<=12&&Object.keys(gB).length>=24?1:99,castle=/[kq]/.test(mv.flags),mate=b.in_checkmate();
@@ -620,7 +680,8 @@ function intro(){const fen=G.fen(),h=G.history({verbose:true}),lm=h[h.length-1];
   dt+=`<p class="cct">Your checks: ${esc(c.ch)} · Captures: ${esc(c.cp)}</p>`;
   return{html,sp:sp.join(' '),dt}}
 function prepUser(id){busy=false;sel=null;const fen=G.fen(),t=G.turn(),ply=G.history().length-1;
-  preP=coachAnalyse(fen,mode==='puzzle'||mode==='lesson'?1200:ANms());
+  clearBefore();const g0=gid,bm=mode==='play'||mode==='drill';preP=bm?coachAnalyse(fen,1800,16,null,()=>gid!==g0):coachAnalyse(fen,mode==='puzzle'||mode==='lesson'?1200:ANms());
+  if(bm)preP.then(P=>{if(id===gid)showBefore(P)});
   if(mode==='play'||mode==='drill'){
     if(SET.guide==='test'){pendH+='<p>Your move. I will judge it after you play.</p>';DETAIL=pendD;coachSay(pendH,userChips());say(pend);pend=''}
     else{const it=intro();pendH+=it.html;pendD+=it.dt;DETAIL=pendD;coachSay(pendH,userChips());const sp=[pend,it.sp].filter(Boolean).join(' ');pend='';
@@ -648,7 +709,7 @@ function lvGo(i){if(!LV)return;LV.i=Math.max(0,Math.min(LV.u.length,i));renderBo
   say(`${me?'You play':oppName()+' plays'} ${e.san}. ${e.s[0]}`)}
 
 /* moves */
-async function userMove(m){if(!canMove())return;const id=gid;busy=true;ARW=[];BADGE=null;const P=await preP;if(id!==gid)return;
+async function userMove(m){if(!canMove())return;clearBefore();const id=gid;busy=true;ARW=[];BADGE=null;const P=await preP;if(id!==gid)return;
   const mv=G.move(m);if(!mv){busy=false;return}last=mv;view=null;snd(mv);vib(10);renderBoard();acts();
   const uci=mv.from+mv.to+(mv.promotion||'');
   if(mode==='puzzle')return judge(P,mv,uci,id);if(mode==='lesson')return lessonMove(P,mv,uci,id);
@@ -726,7 +787,7 @@ setInterval(()=>{if(!CK||!CK.on||CK.paused||over||mode!=='play'||scr!=='bs'){if(
   for(const c of['w','b']){const e=$('#ck'+c);if(e){e.textContent=fmtClock(CK[c]);e.classList.toggle('run',G.turn()===c);e.classList.toggle('low',CK[c]<20000)}}},100);
 
 /* game setup */
-function reset(fen,color){gid++;stopEng();newGameFlag=true;G=new Chess(fen||START);startFen=G.fen();uc=color;orient=color;sel=null;last=null;ARW=[];GLOW=[];BADGE=null;view=null;LV=null;preview=null;marks={};notes={};acc={};evals={};tally={};over=false;hints=0;pend='';pendH='';pendD='';DETAIL='';CK=null;setEval(0)}
+function reset(fen,color){gid++;stopEng();clearBefore();newGameFlag=true;G=new Chess(fen||START);startFen=G.fen();uc=color;orient=color;sel=null;last=null;ARW=[];GLOW=[];BADGE=null;view=null;LV=null;preview=null;marks={};notes={};acc={};evals={};tally={};over=false;hints=0;pend='';pendH='';pendD='';DETAIL='';CK=null;setEval(0)}
 function go(){const id=gid;renderBoard();acts();if(G.turn()===uc)prepUser(id);else{coachSay(pendH+'<p class="sm mut">Stockfish is thinking…</p>',[]);engineMove(id)}}
 function newGame(){mode='play';const c=SET.col==='r'?(Math.random()<.5?'w':'b'):SET.col;reset(null,c);initClock(SET.tc);S.set('game',null);setMode();pendH=`<p><b>New game</b> against Stockfish level ${lvl}. You have ${uc==='w'?'White':'Black'}.</p>`;pend='New game.';go()}
 function saveGame(){if(mode!=='play'||over)return;S.set('game',{moves:G.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||'')),uc,lvl,ck:CK?{w:CK.w,b:CK.b,inc:CK.inc}:null,marks,notes,acc,evals,tally})}
@@ -840,7 +901,7 @@ function setupSheet(){const live=mode==='play'&&!over&&G.history().length>0;
 const gdesc=g=>g==='teach'?'Before each move I explain their last move, tell you what to focus on, and show the best move with the reason and the line ahead.':g==='guide'?'I explain their move and what to focus on. The best move stays hidden until you ask.':'I stay quiet until you move, then judge it. Use this to test yourself.';
 function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><input type="checkbox" data-s="${k}"${SET[k]?' checked':''}></label>`;
   sheet(`<h2>Settings</h2><h3>Coach</h3><div class="sm mut" style="margin-bottom:6px">How much help</div>${seg('guide',[['teach','Teach me'],['guide','Guide me'],['test','Test me']],SET.guide)}
-  ${tg('preview','Explain each move before I commit it')}${tg('deep','Deeper analysis (slower, about 1.5 s)')}
+  ${tg('before','Before you move: Stockfish suggests a move and explains the line')}${tg('preview','Explain each move before I commit it')}${tg('deep','Deeper analysis (slower, about 1.5 s)')}
   <h3>Voice</h3>${tg('voice','Coach talks out loud')}${tg('opp','Read Stockfish’s moves')}${tg('natural','Natural voice (about 90 MB, downloaded once)')}
   <label class="tg"><span>Voice quality</span><select data-s="vq"><option value="natural"${SET.vq!=='fast'?' selected':''}>Natural (best)</option><option value="fast"${SET.vq==='fast'?' selected':''}>Faster (older phones)</option></select></label>
   <div class="sm mut" id="pvs" style="margin-top:6px"></div>

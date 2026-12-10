@@ -23,7 +23,7 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 
 ### API
 
-`POST /engine/analyse` with JSON `{fen, movetime|depth|nodes, multipv, elo, newgame}`. Limits: movetime 10 to 3000 ms, depth up to 22, nodes up to 3,000,000, multipv up to 12, elo 1320 to 3190, body under 2 KB. Reply: `{ok, bestmove, ponder, depth, score:{type,value}, nodes, nps, pv, lines:[{multipv,depth,score,pv}], ms, engine}`. Errors: 400 (invalid input), 403 (origin), 429 (rate limit), 503 (busy), 504 (engine timeout). The server keeps a pool of 2 engine processes (1 thread, 32 MB hash each) at nice 15 and pinned to two CPU cores, a per-client token bucket (2.5 requests per second, burst 12, at most 3 in flight) and a bounded queue.
+`POST /engine/analyse` with JSON `{fen, movetime and/or depth (or nodes), multipv, searchmoves (1 to 4 legal UCI moves), elo, newgame}`. Limits: movetime 10 to 3000 ms, depth up to 22, nodes up to 3,000,000, multipv up to 12, elo 1320 to 3190, body under 2 KB. Reply: `{ok, bestmove, ponder, depth, score:{type,value}, nodes, nps, pv, lines:[{multipv,depth,score,pv}], ms, engine}`. Errors: 400 (invalid input), 403 (origin), 429 (rate limit), 503 (busy), 504 (engine timeout). The server keeps a pool of 2 engine processes (1 thread, 32 MB hash each) at nice 15 and pinned to two CPU cores, a per-client token bucket (2.5 requests per second, burst 12, at most 3 in flight) and a bounded queue.
 
 ## Run it
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Afec Gambit engine service: native Stockfish behind a small HTTP JSON API. No dependencies.
-   POST /engine/analyse  {fen, movetime|depth|nodes, multipv, elo, newgame}  ->  best move, score, pv, lines
+   POST /engine/analyse  {fen, movetime and/or depth (or nodes), multipv, elo, searchmoves, newgame}  ->  best move, score, pv, lines
    GET  /engine/health   ->  status of the engine pool
    Safe by design: strict input validation, per-client rate limit, bounded queue, low CPU priority,
    and a watchdog that kills and restarts a stuck engine and retries the job once. */
@@ -44,7 +44,7 @@ class Eng{
     if(o.newgame)c.push('ucinewgame');
     c.push('setoption name MultiPV value '+o.multipv);
     if(o.elo){c.push('setoption name UCI_LimitStrength value true','setoption name UCI_Elo value '+o.elo)}else c.push('setoption name UCI_LimitStrength value false');
-    c.push('position fen '+o.fen,'go '+(o.movetime?'movetime '+o.movetime:o.depth?'depth '+o.depth:'nodes '+o.nodes));
+    c.push('position fen '+o.fen,'go '+(o.depth?'depth '+o.depth+' ':'')+(o.movetime?'movetime '+o.movetime:o.depth?'':'nodes '+o.nodes)+(o.search?' searchmoves '+o.search.join(' '):''));
     j.cmds=c;this.send('isready');
     const limit=(o.movetime||(o.depth?9000:6000))+3000;                                        // watchdog
     this.wd=setTimeout(()=>{log('engine',this.id,'watchdog fired');this.restart()},limit)}}
@@ -65,12 +65,16 @@ function validate(b){
   if(ch.moves().length===0)return 'position has no legal moves';
   const o={fen:b.fen};const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
   for(const k of ['movetime','depth','nodes','multipv','elo'])if(b[k]!==undefined&&typeof b[k]!=='number')return k+' must be a number';
+  /* movetime and depth may be combined: the search stops at whichever limit comes first */
   if(b.movetime!==undefined){if(!int(b.movetime,10,CFG.maxMovetime))return 'movetime must be 10 to '+CFG.maxMovetime;o.movetime=b.movetime}
-  else if(b.depth!==undefined){if(!int(b.depth,1,CFG.maxDepth))return 'depth must be 1 to '+CFG.maxDepth;o.depth=b.depth}
-  else if(b.nodes!==undefined){if(!int(b.nodes,1,CFG.maxNodes))return 'nodes must be 1 to '+CFG.maxNodes;o.nodes=b.nodes}
-  else o.movetime=CFG.defaultMovetime;
+  if(b.depth!==undefined){if(!int(b.depth,1,CFG.maxDepth))return 'depth must be 1 to '+CFG.maxDepth;o.depth=b.depth}
+  if(!o.movetime&&!o.depth){if(b.nodes!==undefined){if(!int(b.nodes,1,CFG.maxNodes))return 'nodes must be 1 to '+CFG.maxNodes;o.nodes=b.nodes}else o.movetime=CFG.defaultMovetime}
   o.multipv=b.multipv===undefined?1:b.multipv;if(!int(o.multipv,1,CFG.maxMultipv))return 'multipv must be 1 to '+CFG.maxMultipv;
   if(b.elo!==undefined){if(!int(b.elo,1320,3190))return 'elo must be 1320 to 3190';o.elo=b.elo}
+  if(b.searchmoves!==undefined){const sm=b.searchmoves;if(!Array.isArray(sm)||sm.length<1||sm.length>4)return 'searchmoves must be 1 to 4 moves';
+    const legal=new Set(ch.moves({verbose:true}).map(m=>m.from+m.to+(m.promotion||'')));
+    for(const u of sm)if(typeof u!=='string'||!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)||!legal.has(u))return 'searchmoves contains an illegal move';
+    o.search=[...new Set(sm)];o.multipv=Math.min(o.multipv,o.search.length)}
   o.newgame=b.newgame===true;return o}
 /* ---- rate limit (token bucket per client) ---- */
 const buckets=new Map(),inflight=new Map();
