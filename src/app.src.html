@@ -1045,7 +1045,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
 console.log('Afec Gambit build __BUILD__');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 /* ===== Telegram Mini App (does nothing outside Telegram) ===== */
 (function(){let TG=null;
-  const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy}catch(e){return false}};
+  const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy||!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform&&window.Telegram.WebApp.platform!=='unknown')}catch(e){return false}};
   function syncBack(){if(!TG||!TG.BackButton)return;try{const open=!$('#scrim').hidden||scr!=='home';open?TG.BackButton.show():TG.BackButton.hide()}catch(e){}}
   function onBack(){try{if(!$('#scrim').hidden){if(preview&&!SET.preview)return;closeSheet()}else if(scr!=='home')show('home')}catch(e){}syncBack()}
   window.tgHaptic=(k,style)=>{if(!TG||!TG.HapticFeedback)return;try{k==='n'?TG.HapticFeedback.notificationOccurred(style):TG.HapticFeedback.impactOccurred(style)}catch(e){}};
