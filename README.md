@@ -54,3 +54,9 @@ Edit `src/app.src.html`, then run `python3 build.py` to regenerate `index.html` 
 - Pieces: cburnett set by Colin M.L. Burnett (GPLv2+), via [lichess](https://github.com/lichess-org/lila).
 - Rules: [chess.js](https://github.com/jhlywa/chess.js) 0.10.3 (BSD-2-Clause).
 - Voice: [Piper](https://github.com/rhasspy/piper) (MIT), voice model en_US-ljspeech-medium trained on the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) dataset; [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.18 (MIT); espeak-ng phonemizer via [piper-wasm](https://github.com/diffusionstudio/piper-wasm) (GPLv3).
+
+## Telegram Mini App
+Bot: @Letsplaychessbot. The menu button and the /start and /play replies open https://gambit.playtraderscity.com as a Mini App.
+- Client: `src/app.src.html` loads `telegram-web-app.js` only inside Telegram (ready, expand, fullscreen, header/background colors, BackButton, haptics on moves).
+- Bot listener: `server/tg-bot.js`, pm2 app `afec-gambit-bot` on 127.0.0.1:3042. Caddy proxies `POST /tg/webhook` to it. Secrets live only in `/opt/afec-gambit/bot.env` (chmod 600) on the VPS: `TG_BOT_TOKEN`, `TG_WEBHOOK_SECRET`. The webhook is registered with `secret_token`, so requests without the `X-Telegram-Bot-Api-Secret-Token` header get 401.
+- Caddy `/etc/caddy/gambit.caddy` sends `Content-Security-Policy: frame-ancestors 'self' https://*.telegram.org`.

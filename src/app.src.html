@@ -108,6 +108,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .coach .cav{width:36px;height:36px;border-radius:18px;background:var(--pr);display:grid;place-items:center;flex:none}.coach .cav img{width:26px;height:26px}
 .ctx{flex:1;font-size:15px;line-height:1.45}.ctx p{margin:0 0 6px}.ctx p:last-child{margin:0}
 .bym{background:var(--s2);border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-y:auto;max-height:46vh}.bym .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.bym p.bs{margin:4px 0 6px;font-size:15px}.bym summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:32px}.bym ul,.bym ol{margin:2px 0 6px;padding-left:20px}.bym li{margin:3px 0}.bym .alt{margin:4px 0 8px}.bym .mut{color:var(--mut)}
+.tgapp #app{padding-top:max(env(safe-area-inset-top),var(--tg-top,0px))}.tgapp .stage,.tgapp #nav{padding-bottom:max(env(safe-area-inset-bottom),var(--tg-bottom,0px))}
 .clab{font-size:12px;font-weight:700;color:var(--pr);letter-spacing:.01em;margin-right:6px}.spk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--pr);min-height:18px}
 .wv{display:inline-flex;gap:3px;align-items:center;height:14px}.wv i{width:3px;height:14px;border-radius:2px;background:var(--pr);animation:wv .9s ease-in-out infinite}.wv i:nth-child(2){animation-delay:.15s}.wv i:nth-child(3){animation-delay:.3s}.wv i:nth-child(4){animation-delay:.45s}
 @keyframes wv{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
@@ -567,7 +568,7 @@ function noise(d,f,g){if(!AC||!SET.sound)return;const n=AC.sampleRate*d,b=AC.cre
 function tone(fr,d,g,dl=0){if(!AC||!SET.sound)return;const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime+dl;o.frequency.value=fr;gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(AC.destination);o.start(t);o.stop(t+d)}
 function snd(m){if(!m)return;if(G.in_check()){noise(.06,1800,1.4);tone(880,.18,.12,.03)}else if(m.captured)noise(.09,900,2.2);else noise(.05,1500,1.5)}
 const sndEnd=w=>[523,659,784].forEach((f,i)=>tone(w?f:f*.75,.5,.1,i*.09));
-const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){};try{window.tgHaptic&&window.tgHaptic(Array.isArray(ms)?'n':'i',Array.isArray(ms)?'warning':'light')}catch(e){}};
 
 /* state */
 let G=new Chess(),startFen=START,uc='w',orient='w',mode='play',scr='home',lvl=+S.get('lvl',3),gid=0,sel=null,last=null,ARW=[],GLOW=[],BADGE=null,preP=null,busy=true,over=false,view=null,LV=null,preview=null;
@@ -995,6 +996,26 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden&&!(previ
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+/* ===== Telegram Mini App (does nothing outside Telegram) ===== */
+(function(){let TG=null;
+  const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy}catch(e){return false}};
+  function syncBack(){if(!TG||!TG.BackButton)return;try{const open=!$('#scrim').hidden||scr!=='home';open?TG.BackButton.show():TG.BackButton.hide()}catch(e){}}
+  function onBack(){try{if(!$('#scrim').hidden){if(preview&&!SET.preview)return;closeSheet()}else if(scr!=='home')show('home')}catch(e){}syncBack()}
+  window.tgHaptic=(k,style)=>{if(!TG||!TG.HapticFeedback)return;try{k==='n'?TG.HapticFeedback.notificationOccurred(style):TG.HapticFeedback.impactOccurred(style)}catch(e){}};
+  function start(w){TG=w;try{w.ready();w.expand()}catch(e){}
+    try{w.setHeaderColor&&w.setHeaderColor('#0f1114');w.setBackgroundColor&&w.setBackgroundColor('#0f1114');w.setBottomBarColor&&w.isVersionAtLeast('7.10')&&w.setBottomBarColor('#0f1114')}catch(e){}
+    try{w.disableVerticalSwipes&&w.disableVerticalSwipes()}catch(e){}
+    try{w.requestFullscreen&&w.isVersionAtLeast('8.0')&&w.requestFullscreen()}catch(e){}
+    try{w.BackButton&&w.BackButton.onClick(onBack)}catch(e){}
+    document.documentElement.classList.add('tgapp');
+    const ins=()=>{try{const a=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};document.documentElement.style.setProperty('--tg-top',((a.top||0)+(c.top||0))+'px');document.documentElement.style.setProperty('--tg-bottom',((a.bottom||0)+(c.bottom||0))+'px')}catch(e){}};
+    ins();try{w.onEvent('safeAreaChanged',ins);w.onEvent('contentSafeAreaChanged',ins)}catch(e){}
+    for(const id of['scrim']){const el=$('#'+id);el&&new MutationObserver(syncBack).observe(el,{attributes:true,attributeFilter:['hidden']})}
+    const _show=show;show=function(s){const r=_show.apply(this,arguments);syncBack();return r};syncBack()}
+  if(!inTg())return;
+  if(window.Telegram&&window.Telegram.WebApp)return start(window.Telegram.WebApp);
+  const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.async=true;
+  s.onload=()=>{if(window.Telegram&&window.Telegram.WebApp)start(window.Telegram.WebApp)};document.head.appendChild(s)})();
 }
 </script>
 </body></html>
