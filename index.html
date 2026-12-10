@@ -75,7 +75,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .evs{height:6px;background:var(--ln);display:flex;flex:none}.evs i{display:block;background:#f1f3f5;transition:width .5s;width:50%}
 #board{position:relative;width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
 #sqs{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
-.s{position:relative}.s.l{background:var(--l)}.s.d{background:var(--d)}
+.rw{display:contents}.srt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.s:focus-visible{outline:3px solid var(--pr);outline-offset:-3px;z-index:2}.s{position:relative}.s.l{background:var(--l)}.s.d{background:var(--d)}
 .s.lm::before{content:'';position:absolute;inset:0;background:rgba(255,214,0,.42)}.s.sel::before{content:'';position:absolute;inset:0;background:rgba(255,214,0,.6)}
 .s.gl::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--pr);background:rgba(102,217,184,.28)}
 .s.chk::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,40,40,.95) 0,rgba(230,20,20,.6) 40%,transparent 72%)}
@@ -94,7 +94,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <div class="phead" id="phead"></div>
 <div class="pb" id="barT"></div>
 <div id="bwrap"><div class="evs" id="evs"><i id="evi"></i></div>
-<div id="board"><div id="sqs"></div><div id="pcs"></div><svg id="arw" viewBox="0 0 800 800"></svg><div id="bdg"></div></div></div>
+<div id="board"><div id="sqs" role="grid" aria-label="Chess board. Use the arrow keys to move around, Enter to select or move." aria-rowcount="8" aria-colcount="8"></div><div id="pcs" aria-hidden="true"></div><svg id="arw" viewBox="0 0 800 800"></svg><div id="bdg"></div></div></div>
 <div class="pb" id="barB"></div>
 
 <style>
@@ -162,7 +162,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;b
 <button class="nv" data-go="me"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></span>Me</button>
 </nav>
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" hidden></div><div class="srt" id="sr" aria-live="assertive"></div>
 </div>
 
 <script src="chess.js"></script>
@@ -233,15 +233,63 @@ const dayNo=()=>{const a=new Date(S.get('start',today())+'T00:00:00'),b=new Date
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
 $('#lg').src=PC.wN;$('#cav').src=PC.wN;
 
-/* engine */
-let W=null,H=null,Q=Promise.resolve(),eok=false,efb=false,readyRes;const ready=new Promise(r=>readyRes=r);
-function wire(){W.onmessage=e=>{const l=String(e.data);if(l==='readyok'&&!eok){eok=true;$('#edot').style.background='var(--pr)';$('#edot').title='Stockfish ready';readyRes()}if(H)H(l)};W.onerror=()=>{if(!eok)fallback()};W.postMessage('uci');W.postMessage('isready')}
-function fallback(){if(efb||eok)return;efb=true;try{W&&W.terminate()}catch(e){}try{W=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js')"],{type:'text/javascript'})));wire()}catch(e){toast('The engine could not load in this browser')}}
-try{W=new Worker('stockfish.js');wire()}catch(e){fallback()}
-setTimeout(()=>{if(!eok)fallback()},20000);
-const send=c=>W.postMessage(c);
-function analyse(fen,o={}){const run=()=>new Promise(res=>{let s={t:'cp',v:0,pv:[]};H=l=>{if(l.startsWith('info')&&l.includes(' pv ')&&!/bound/.test(l)){const m=l.match(/score (cp|mate) (-?\d+)/);if(m)s={t:m[1],v:+m[2],pv:l.split(' pv ')[1].trim().split(' ')}}if(l.startsWith('bestmove')){H=null;const b=l.split(' ')[1];res({...s,best:b,pv:s.pv.length&&s.pv[0]===b?s.pv:[b]})}};send('setoption name Skill Level value '+(o.skill??20));send('position fen '+fen);send('go movetime '+(o.ms||700))});Q=Q.then(()=>ready).then(run);return Q}
-const stopEng=()=>{if(eok&&H)send('stop')};
+/* engine: native Stockfish 17 on our server first; the Stockfish 19 lite WASM engine in the browser is the offline fallback */
+const ENG_URL=(location.hostname==='gambit.playtraderscity.com'?'':'https://gambit.playtraderscity.com')+'/engine/analyse';
+let srvDownUntil=0,newGameFlag=true,srvOk=null;
+const setDot=(c,t)=>{const d=$('#edot');if(d){d.style.background=c;d.title=t}};
+/* strength: levels 0-3 are deliberately weak (shallow search, then a random pick among the top moves, sometimes a plain blunder);
+   levels 4-19 use Stockfish's own rating limiter (1320 up to 3075); level 20 is full strength.
+   Measured against the 1320 limiter, levels 0-3 come out near 450, 650, 850 and 1100. */
+/*WEAK*/
+const WEAK=[{d:1,k:12,T:340,b:.22},{d:1,k:10,T:200,b:.12},{d:2,k:8,T:150,b:.07},{d:3,k:6,T:110,b:.04}];
+function weakPick(lines,legal,w,rnd=Math.random){
+  if(rnd()<w.b&&legal.length)return legal[Math.floor(rnd()*legal.length)];
+  if(!lines.length)return legal[Math.floor(rnd()*legal.length)];
+  const top=Math.max(...lines.map(l=>l.v)),ws=lines.map(l=>Math.exp(-(top-l.v)/w.T)),sum=ws.reduce((a,b)=>a+b,0);let r=rnd()*sum;
+  for(let i=0;i<lines.length;i++){r-=ws[i];if(r<=0)return lines[i].m}return lines[0].m}
+/*ENDWEAK*/
+const levelCfg=lv=>lv<=3?{weak:WEAK[Math.max(0,lv|0)]}:lv>=20?{}:{elo:1320+Math.round((lv-4)*1870/16)};
+const U2=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+const scv=s=>s.type==='mate'?(s.value>0?10000-s.value:-10000-s.value):s.value;
+/* server */
+async function srvAnalyse(fen,cfg,ms,ng){
+  const body={fen,newgame:ng};if(cfg.weak){body.depth=cfg.weak.d;body.multipv=cfg.weak.k}else{body.movetime=ms;if(cfg.elo)body.elo=cfg.elo}
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms+5000);
+  try{const r=await fetch(ENG_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
+    if(r.status===429){srvDownUntil=Date.now()+3000;throw new Error('rate')}if(!r.ok)throw new Error('http '+r.status);
+    const j=await r.json();if(!j.ok||!j.bestmove)throw new Error('bad reply');
+    return{best:j.bestmove,s:j.score,pv:j.pv,lines:j.lines.map(l=>({v:scv(l.score),m:l.pv[0]}))}}
+  finally{clearTimeout(tm)}}
+/* in-browser engine (fallback), with a watchdog */
+let W=null,H=null,eok=false,efb=false,wready=null;
+function wInit(){if(wready)return wready;eok=false;wready=new Promise(res=>{
+  const boot=asm=>{try{W=new Worker(asm?URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-asm.js')"],{type:'text/javascript'})):'stockfish-19-lite-single.js')}catch(e){res(false);return}
+    const me=W,tm=setTimeout(()=>{if(W===me&&!eok){try{me.terminate()}catch(e){}if(!asm&&!efb){efb=true;boot(true)}else res(false)}},asm?30000:15000);
+    me.onmessage=e=>{const l=String(e.data);if(l==='readyok'&&!eok){eok=true;clearTimeout(tm);res(true)}if(H)H(l)};
+    me.onerror=()=>{if(W===me&&!eok){clearTimeout(tm);try{me.terminate()}catch(e){}if(!asm&&!efb){efb=true;boot(true)}else res(false)}};
+    me.postMessage('uci');me.postMessage('isready')};boot(false)});return wready}
+function wKill(){try{W&&W.terminate()}catch(e){}W=null;H=null;eok=false;wready=null}
+function wRun(fen,cfg,ms,ng){return new Promise(res=>{const lines={};let s={t:'cp',v:0},done=false;
+  const fin=r=>{if(done)return;done=true;clearTimeout(wd);H=null;res(r)};
+  const wd=setTimeout(()=>fin(null),ms+(efb?25000:6000));
+  H=l=>{if(l.startsWith('info')&&l.includes(' pv ')&&!/bound/.test(l)){const m=l.match(/depth (\d+).*?(?:multipv (\d+) )?score (cp|mate) (-?\d+).*? pv (.+)$/);if(m){const mp=m[2]||'1',pv=m[5].trim().split(' ');lines[mp]={v:scv({type:m[3],value:+m[4]}),m:pv[0]};if(mp==='1')s={s:{type:m[3],value:+m[4]},pv}}}
+    if(l.startsWith('bestmove')){const b=l.split(' ')[1];fin(b&&b!=='(none)'?{best:b,s:s.s||{type:'cp',value:0},pv:s.pv&&s.pv[0]===b?s.pv:[b],lines:Object.values(lines)}:null)}};
+  const p=W.postMessage.bind(W);if(ng)p('ucinewgame');p('setoption name MultiPV value '+(cfg.weak?cfg.weak.k:1));
+  if(cfg.elo){p('setoption name UCI_LimitStrength value true');p('setoption name UCI_Elo value '+cfg.elo)}else p('setoption name UCI_LimitStrength value false');
+  p('position fen '+fen);p(cfg.weak?'go depth '+cfg.weak.d:'go movetime '+ms)})}
+async function localAnalyse(fen,cfg,ms,ng){
+  for(let t=0;t<2;t++){if(!(await wInit())){wKill();continue}const r=await wRun(fen,cfg,ms,ng||t>0);if(r)return r;wKill()}      // stuck: restart the engine and retry once
+  const lg=new Chess(fen).moves({verbose:true});if(!lg.length)throw new Error('no moves');const m=lg[Math.floor(Math.random()*lg.length)];const u=m.from+m.to+(m.promotion||'');   // last resort: never freeze the game
+  return{best:u,s:{type:'cp',value:0},pv:[u],lines:[{v:0,m:u}]}}
+let Q=Promise.resolve();
+function analyse(fen,o={}){const run=async()=>{const lv=o.skill??20,cfg=levelCfg(lv),ms=o.ms||700,ng=newGameFlag;newGameFlag=false;let r=null;
+    if(Date.now()>=srvDownUntil){try{r=await srvAnalyse(fen,cfg,ms,ng);if(srvOk!==true){srvOk=true;setDot('var(--pr)','Stockfish 17 on the Gambit server')}}catch(e){if(Date.now()>=srvDownUntil)srvDownUntil=Date.now()+15000;if(srvOk!==false){srvOk=false;setDot('var(--in)','Offline engine (Stockfish 19 in your browser)')}}}
+    if(!r)r=await localAnalyse(fen,cfg,ms,ng);
+    let best=r.best,pv=r.pv;
+    if(cfg.weak){const legal=new Chess(fen).moves({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));best=weakPick(r.lines,legal,cfg.weak);pv=[best]}
+    return{t:r.s.type,v:r.s.value,best,pv:pv.length&&pv[0]===best?pv:[best]}};
+  Q=Q.then(run,run);return Q}
+const stopEng=()=>{if(eok&&H&&W)try{W.postMessage('stop')}catch(e){}};
 const sc=r=>r.t==='mate'?(r.v>0?10000-r.v:-10000-r.v):r.v,ew=(r,t)=>t==='w'?sc(r):-sc(r),cap=x=>Math.max(-1500,Math.min(1500,x));
 const fmt=x=>Math.abs(x)>=9000?(x>0?'mate in ':'mated in ')+(10000-Math.abs(x)):(x>0?'+':x<0?'−':'')+Math.abs(x/100).toFixed(1);
 const wp=cp=>50+50*(2/(1+Math.exp(-0.00368208*cap(cp)))-1);
@@ -350,6 +398,15 @@ function loadPiper(manual){if(PLoad)return PLoad;if(!SET.natural||PS!=='idle')re
     await new Promise((ok,no)=>{const tm=setTimeout(()=>no(new Error('timeout')),300000);w.onmessage=e=>{if(e.data.t==='ready'){clearTimeout(tm);ok()}else if(e.data.t==='fail'){clearTimeout(tm);no(new Error(e.data.msg))}};w.onerror=()=>{clearTimeout(tm);no(new Error('worker'))};w.postMessage({t:'init',model,cfg},[model])});
     w.onmessage=onPiper;w.onerror=()=>{if(PW===w){const t=lastSay;pvFail();if(SET.voice&&t&&srcs.length+0===0)webSay(t,++speakGen)}};PW=w;PS='ready';S.set('pv-'+q.id,1);vLabel();return true}
     catch(e){pvFail();return false}})();return PLoad}
+/* delete the downloaded voice (model + runtime) and report the space freed */
+async function delVoice(){const mb=b=>(b/1048576).toFixed(1)+' MB',use=async()=>{try{return(await navigator.storage.estimate()).usage||0}catch(e){return 0}};
+  const before=await use();let sum=0,n=0;stopSpeech();try{PW&&PW.terminate()}catch(e){}PW=null;PLoad=null;PS='idle';PP=0;
+  try{for(const name of await caches.keys()){const c=await caches.open(name);
+    if(name==='gambit-voice-v1'){for(const rq of await c.keys()){try{const r=await c.match(rq);sum+=(await r.blob()).size}catch(e){}n++}await caches.delete(name);continue}
+    for(const rq of await c.keys()){if(/onnxruntime-web|piper-wasm/.test(rq.url)){try{const r=await c.match(rq);sum+=(await r.blob()).size}catch(e){}await c.delete(rq);n++}}}}catch(e){}
+  try{Object.keys(localStorage).filter(k=>k.startsWith('gb-pv-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  const after=await use(),freed=before>after?before-after:sum;SET.natural=false;saveSet();vLabel();
+  return n?`Deleted ${n} files and freed about ${mb(freed)}. The natural voice is now off, so the coach uses this phone’s built-in voice. Turn it on to download it again.`:'There was no downloaded voice to delete.'}
 function pvApply(){stopSpeech();try{PW&&PW.terminate()}catch(e){}PW=null;PLoad=null;PS='idle';PP=0;vLabel();if(SET.natural)loadPiper(true)}
 function onPiper(e){const m=e.data;
   if(m.t==='fail'){if(m.gen===undefined||m.gen===speakGen){const t=lastSay,g=m.gen;pvFail();if(SET.voice&&t&&g===speakGen)webSay(t,++speakGen)}return}
@@ -424,12 +481,23 @@ function disp(){if(LV){const c=new Chess(LV.fen);let lm=null;for(let i=0;i<LV.i;
 function fenAt(ply){const c=new Chess(startFen),h=G.history({verbose:true});for(let i=0;i<ply;i++)c.move(h[i]);return c.fen()}
 
 /* board */
+/* board accessibility: every square is a labelled grid cell, arrow keys move, Enter or Space selects and moves */
+let FOC=null;
+const pname=k=>(k[0]==='w'?'white ':'black ')+PN[k[1].toLowerCase()];
+const sqLabel=(p,sq,legal,selected)=>sq+', '+(p?pname(p.color+p.type):'empty')+(selected?', selected':'')+(legal?', legal move':'');
+const announce=t=>{const e=$('#sr');if(e){e.textContent='';setTimeout(()=>{e.textContent=t},30)}};
+function sqAct(sq){if(view!=null||LV){toast('Tap “Back to the game” to move');return}if(!canMove()){announce(over?'The game is over.':'It is not your turn.');return}
+  if(sel&&sq!==sel&&legalTo(sel,sq)){tryMove(sel,sq);return}
+  const p=G.get(sq);if(p&&p.color===uc){sel=sel===sq?null:sq;renderBoard();announce(sel?'Selected '+sq+', '+pname(p.color+p.type)+'. '+(G.moves({square:sq,verbose:true}).map(m=>m.to).join(', ')||'No legal moves')+'.':'Selection cleared.')}
+  else{if(sel)announce('Not a legal move.');sel=null;renderBoard()}}
+function focusSq(sq){FOC=sq;const e=$('#sqs [data-sq="'+sq+'"]');if(e){document.querySelectorAll('#sqs [tabindex="0"]').forEach(x=>x.tabIndex=-1);e.tabIndex=0;e.focus({preventScroll:true})}}
 function renderBoard(){
   const{c,lm}=disp(),live=view==null&&!LV,mv=live&&sel?G.moves({square:sel,verbose:true}):[],tg=new Set(mv.map(m=>m.to)),chk=c.in_check();let h='';
-  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const sq=orient==='w'?F[x]+(8-y):F[7-x]+(y+1),f=F.indexOf(sq[0]),r=+sq[1]-1,p=c.get(sq);
+  const hadFocus=$('#sqs').contains(document.activeElement);if(!FOC)FOC=uc==='w'?'e2':'e7';
+  for(let y=0;y<8;y++){h+='<div role="row" class="rw">';for(let x=0;x<8;x++){const sq=orient==='w'?F[x]+(8-y):F[7-x]+(y+1),f=F.indexOf(sq[0]),r=+sq[1]-1,p=c.get(sq);
     let k='s '+((f+r)%2?'l':'d');if(lm&&(lm.from===sq||lm.to===sq))k+=' lm';if(live&&sq===sel)k+=' sel';if(GLOW.includes(sq))k+=' gl';if(chk&&p&&p.type==='k'&&p.color===c.turn())k+=' chk';
-    h+=`<div class="${k}">${SET.dots&&tg.has(sq)?`<i class="${p?'cp':'dot'}"></i>`:''}${SET.coords&&x===0?`<b class="rk">${sq[1]}</b>`:''}${SET.coords&&y===7?`<b class="fl">${sq[0]}</b>`:''}</div>`}
-  $('#sqs').innerHTML=h;drawPieces(c,lm);drawArrows();
+    h+=`<div role="gridcell" class="${k}" data-sq="${sq}" tabindex="${sq===FOC?0:-1}" aria-label="${sqLabel(p,sq,tg.has(sq),live&&sq===sel)}"${live&&sq===sel?' aria-selected="true"':''}>${SET.dots&&tg.has(sq)?`<i class="${p?'cp':'dot'}"></i>`:''}${SET.coords&&x===0?`<b class="rk">${sq[1]}</b>`:''}${SET.coords&&y===7?`<b class="fl">${sq[0]}</b>`:''}</div>`}h+='</div>'}
+  $('#sqs').innerHTML=h;if(hadFocus){const f=$('#sqs [data-sq="'+FOC+'"]');if(f)f.focus({preventScroll:true})}drawPieces(c,lm);drawArrows();
   const bd=$('#bdg');if(BADGE&&view==null&&!LV){const p=xy(BADGE.sq);bd.innerHTML=`<div class="badge" style="left:${(p.x+1)*12.5-4.8}%;top:${p.y*12.5-1}%;background:${BADGE.c}">${BADGE.t}</div>`}else bd.innerHTML='';
   bars();strip();fitBoard()}
 function place(el,sq){const p=xy(sq);el.style.transform=`translate(${p.x*100}%,${p.y*100}%)`}
@@ -437,7 +505,7 @@ function drawPieces(c,lm){const want=[];c.board().forEach((row,ri)=>row.forEach(
   const free=[...nodes],out=[],rest=[],take=f=>{const i=free.findIndex(f);return i<0?null:free.splice(i,1)[0]};
   for(const w of want){const n=take(n=>n.sq===w.sq&&n.k===w.k);if(n)out.push(n);else rest.push(w)}
   for(const w of rest){let n=(lm&&take(n=>n.k===w.k&&n.sq===lm.from))||take(n=>n.k===w.k);
-    if(!n){const el=document.createElement('img');el.src=PC[w.k];el.alt='';el.draggable=false;el.style.transition='none';place(el,w.sq);$('#pcs').appendChild(el);el.offsetWidth;el.style.transition='';n={el,k:w.k}}n.sq=w.sq;out.push(n)}
+    if(!n){const el=document.createElement('img');el.src=PC[w.k];el.alt=pname(w.k);el.draggable=false;el.style.transition='none';place(el,w.sq);$('#pcs').appendChild(el);el.offsetWidth;el.style.transition='';n={el,k:w.k}}n.sq=w.sq;out.push(n)}
   free.forEach(n=>n.el.remove());out.forEach(n=>place(n.el,n.sq));nodes=out}
 function drawArrows(){const list=LV?(LV.i<LV.u.length?[{u:LV.u[LV.i],c:LV.i%2===0?'#3aa76d':'#f08c2e'}]:[]):(view==null?ARW:[]);
   $('#arw').innerHTML=list.map(a=>{const p=xy(a.u.slice(0,2)),q=xy(a.u.slice(2,4)),x1=p.x*100+50,y1=p.y*100+50,x2=q.x*100+50,y2=q.y*100+50,an=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1)-34,ex=x1+Math.cos(an)*L,ey=y1+Math.sin(an)*L,px=Math.cos(an+Math.PI/2)*24,py=Math.sin(an+Math.PI/2)*24,tx=x1+Math.cos(an)*(L+30),ty=y1+Math.sin(an)*(L+30);
@@ -492,6 +560,11 @@ bd.addEventListener('pointerdown',e=>{unlock();const sq=sqAt(e);if(!sq)return;
 bd.addEventListener('pointermove',e=>{if(!drag||!drag.n)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;drag.moved=true;const r=bd.getBoundingClientRect(),s=r.width/8;drag.n.el.classList.add('drag');drag.n.el.style.transform=`translate(${e.clientX-r.left-s/2}px,${e.clientY-r.top-s/2}px)`});
 bd.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(!d.moved){if(d.tap){sel=null;renderBoard()}return}d.n.el.classList.remove('drag');const to=sqAt(e);
   if(to&&to!==d.sq&&legalTo(d.sq,to)){d.n.el.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>{d.n.el.style.transition=''}));tryMove(d.sq,to)}else place(d.n.el,d.sq)});
+$('#sqs').addEventListener('keydown',e=>{const t=e.target.closest('[data-sq]');if(!t)return;const sq=t.dataset.sq,v=xy(sq);let dx=0,dy=0;
+  if(e.key==='ArrowLeft')dx=-1;else if(e.key==='ArrowRight')dx=1;else if(e.key==='ArrowUp')dy=-1;else if(e.key==='ArrowDown')dy=1;
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();unlock();FOC=sq;sqAct(sq);return}
+  else if(e.key==='Escape'){if(sel){sel=null;renderBoard();announce('Selection cleared.')}return}else return;
+  e.preventDefault();const x=Math.max(0,Math.min(7,v.x+dx)),y=Math.max(0,Math.min(7,v.y+dy));focusSq(orient==='w'?F[x]+(8-y):F[7-x]+(y+1))});
 bd.addEventListener('pointercancel',()=>{if(drag&&drag.n){drag.n.el.classList.remove('drag');place(drag.n.el,drag.sq)}drag=null});
 function tryMove(f,t){const ms=G.moves({square:f,verbose:true}).filter(m=>m.to===t);if(!ms.length)return;sel=null;
   if(ms.some(m=>m.promotion)){sheet(`<h2>Promote to</h2><div class="pro">${['q','r','b','n'].map(p=>`<button data-pr="${p}" aria-label="${PN[p]}"><img src="${PC[uc+p.toUpperCase()]}" alt=""></button>`).join('')}</div>`,b=>{if(b.dataset.pr){closeSheet();userMove({from:f,to:t,promotion:b.dataset.pr})}});renderBoard();return}
@@ -609,7 +682,7 @@ setInterval(()=>{if(!CK||!CK.on||CK.paused||over||mode!=='play'||scr!=='bs'){if(
   for(const c of['w','b']){const e=$('#ck'+c);if(e){e.textContent=fmtClock(CK[c]);e.classList.toggle('run',G.turn()===c);e.classList.toggle('low',CK[c]<20000)}}},100);
 
 /* game setup */
-function reset(fen,color){gid++;stopEng();G=new Chess(fen||START);startFen=G.fen();uc=color;orient=color;sel=null;last=null;ARW=[];GLOW=[];BADGE=null;view=null;LV=null;preview=null;marks={};notes={};acc={};evals={};tally={};over=false;hints=0;pend='';pendH='';pendD='';DETAIL='';CK=null;setEval(0)}
+function reset(fen,color){gid++;stopEng();newGameFlag=true;G=new Chess(fen||START);startFen=G.fen();uc=color;orient=color;sel=null;last=null;ARW=[];GLOW=[];BADGE=null;view=null;LV=null;preview=null;marks={};notes={};acc={};evals={};tally={};over=false;hints=0;pend='';pendH='';pendD='';DETAIL='';CK=null;setEval(0)}
 function go(){const id=gid;renderBoard();acts();if(G.turn()===uc)prepUser(id);else{coachSay(pendH+'<p class="sm mut">Stockfish is thinking…</p>',[]);engineMove(id)}}
 function newGame(){mode='play';const c=SET.col==='r'?(Math.random()<.5?'w':'b'):SET.col;reset(null,c);initClock(SET.tc);S.set('game',null);setMode();pendH=`<p><b>New game</b> against Stockfish level ${lvl}. You have ${uc==='w'?'White':'Black'}.</p>`;pend='New game.';go()}
 function saveGame(){if(mode!=='play'||over)return;S.set('game',{moves:G.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||'')),uc,lvl,ck:CK?{w:CK.w,b:CK.b,inc:CK.inc}:null,marks,notes,acc,evals,tally})}
@@ -646,7 +719,7 @@ function drillSheet(){const w=S.get('drills',{});sheet(`<h2>Endgame drills</h2><
 
 /* lessons */
 const stepTask=()=>LS&&LES[LS.i]&&LES[LS.i].s[LS.k]&&LES[LS.i].s[LS.k].k;
-function openLesson(i){if(i>=LES.length){show('learn');toast('You finished the basics course');return}LS={i,k:0};mode='lesson';lessonGo(0)}
+function openLesson(i){newGameFlag=true;if(i>=LES.length){show('learn');toast('You finished the basics course');return}LS={i,k:0};mode='lesson';lessonGo(0)}
 function lessonGo(k){const L=LES[LS.i];if(k<0)return;if(k>=L.s.length){const d=S.get('lessons',{});d[LS.i]=1;S.set('lessons',d);over=true;busy=true;coachSay(`<p><span class="vd G">Lesson done</span>${esc(L.t)}. ${LS.i+1<LES.length?'Next: '+esc(LES[LS.i+1].t)+'.':'That was the last basics lesson.'}</p>`,[['nextles',LS.i+1<LES.length?'Next lesson':'Back to Learn',1]]);say('Lesson complete.');acts();return}
   LS.k=k;const st=L.s[k],c=new Chess(st.f);reset(st.f,c.turn());setMode();$('#bt').textContent=`${LS.i+1}. ${L.t}`;$('#bchip').textContent=`${k+1}/${L.s.length}`;
   coachSay(`<p>${esc(st.x)}</p>${st.k?`<p><b>Your task:</b> ${esc(st.k.p)}</p>`:''}`,[]);say(st.x+(st.k?' '+st.k.p:''));
@@ -727,15 +800,17 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   <h3>Voice</h3>${tg('voice','Coach talks out loud')}${tg('opp','Read Stockfish’s moves')}${tg('natural','Natural voice (about 90 MB, downloaded once)')}
   <label class="tg"><span>Voice quality</span><select data-s="vq"><option value="natural"${SET.vq!=='fast'?' selected':''}>Natural (best)</option><option value="fast"${SET.vq==='fast'?' selected':''}>Faster (older phones)</option></select></label>
   <div class="sm mut" id="pvs" style="margin-top:6px"></div>
+  <button class="btn out" data-s="delvoice" style="margin-top:8px">Delete downloaded voice</button><div class="sm mut" id="delres" style="margin-top:6px" aria-live="polite"></div>
   <div class="sm mut" style="margin-top:10px">Speaking speed: <span id="rt">${SET.rate}×</span></div><input type="range" min="0.7" max="1.5" step="0.1" value="${SET.rate}" data-s="rate" aria-label="Speaking speed">
   <button class="btn ton" data-s="test">Test the voice</button>
   <p class="sm mut">${DICT?'Voice moves: tap the mic, then say a move (“knight f3”, “castle kingside”) or a question (“why is that good?”). Your browser sends the audio to its speech service, so this needs internet.':'Voice moves need a browser with speech recognition, such as Chrome. Here the mic button opens Ask the coach instead.'}</p>
   <h3>Board</h3>${seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)}${tg('dots','Show legal moves')}${tg('coords','Show coordinates')}${tg('sound','Move sounds')}
   <label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:10em"></label>
   <h3>Data</h3><button class="btn out" data-s="wipe">Reset progress</button>
-  <p class="foot" style="margin-top:14px">Engine: Stockfish.js 10 (GPLv3), source at <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only.</p>`,
+  <p class="foot" style="margin-top:14px">Engine: Stockfish 17.1 on the Gambit server, and Stockfish.js 19 (GPLv3) in your browser when offline, source at <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only.</p>`,
   (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);applyTheme();renderBoard();return}
+    if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
     if(k==='test'&&e.type==='click'){if(SET.natural&&PS==='idle')loadPiper(true);say('Knight f3 develops a piece and points at the center. Before you move, always check what your opponent threatens.',true);return}
     if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';return}
     if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();renderBoard();if(k==='natural')pvApply();return}

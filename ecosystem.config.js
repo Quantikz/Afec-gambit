@@ -1,0 +1,1 @@
+module.exports={apps:[{name:'afec-gambit-engine',script:'server/engine-server.js',cwd:'/opt/afec-gambit/src',env:{PORT:3040,POOL:2,HASH_MB:32,CPUS:'2,3',NICE:'15'},max_memory_restart:'400M',autorestart:true,restart_delay:2000,time:true}]}
