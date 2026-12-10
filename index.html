@@ -27,7 +27,7 @@ button,a{cursor:pointer}
 .fsb svg.out{display:none}:-webkit-full-screen .fsb svg.in{display:none}:-webkit-full-screen .fsb svg.out{display:block}:fullscreen .fsb svg.in{display:none}:fullscreen .fsb svg.out{display:block}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><div class="app" id="app">
+</style><script>/* Telegram Mini App: mark the page before first paint so the Telegram layout rules apply immediately */try{if(/tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||window.TelegramWebviewProxy||(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform&&window.Telegram.WebApp.platform!=='unknown'))document.documentElement.classList.add('tgapp')}catch(e){}</script></head><body><div class="app" id="app">
 
 <style>
 .bar{height:64px;display:flex;align-items:center;gap:6px;padding:max(0px,env(safe-area-inset-top)) 8px 0 16px;position:sticky;top:0;z-index:5;background:var(--bg)}
@@ -107,7 +107,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .coach .cav{width:36px;height:36px;border-radius:18px;background:var(--pr);display:grid;place-items:center;flex:none}.coach .cav img{width:26px;height:26px}
 .ctx{flex:1;font-size:15px;line-height:1.45}.ctx p{margin:0 0 6px}.ctx p:last-child{margin:0}
 .bym{background:var(--s2);border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-y:auto;max-height:46vh}.bym .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.bym p.bs{margin:4px 0 6px;font-size:15px}.bym summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:32px}.bym ul,.bym ol{margin:2px 0 6px;padding-left:20px}.bym li{margin:3px 0}.bym .alt{margin:4px 0 8px}.bym .mut{color:var(--mut)}
-.tgapp #app{padding-top:max(env(safe-area-inset-top),var(--tg-top,0px))}.tgapp .stage,.tgapp #nav{padding-bottom:max(env(safe-area-inset-bottom),var(--tg-bottom,0px))}
+/*tgapp top inset: see --app-top below*/.tgapp .stage,.tgapp #nav{padding-bottom:max(env(safe-area-inset-bottom),var(--tg-bottom,0px))}
 .clab{font-size:12px;font-weight:700;color:var(--pr);letter-spacing:.01em;margin-right:6px}.spk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--pr);min-height:18px}
 .wv{display:inline-flex;gap:3px;align-items:center;height:14px}.wv i{width:3px;height:14px;border-radius:2px;background:var(--pr);animation:wv .9s ease-in-out infinite}.wv i:nth-child(2){animation-delay:.15s}.wv i:nth-child(3){animation-delay:.3s}.wv i:nth-child(4){animation-delay:.45s}
 @keyframes wv{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
@@ -947,7 +947,7 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   <div class="sm mut" id="pvs" style="margin-top:6px"></div>
   <button class="btn out" data-s="delvoice" style="margin-top:8px">Delete downloaded voice</button><div class="sm mut" id="delres" style="margin-top:6px" aria-live="polite"></div>
   <div class="sm mut" style="margin-top:10px">Speaking speed: <span id="rt">${SET.rate}×</span></div><input type="range" min="0.7" max="1.5" step="0.1" value="${SET.rate}" data-s="rate" aria-label="Speaking speed">
-  <button class="btn ton" data-s="test">Test the voice</button>
+  <button class="btn ton" data-s="test">Test the voice</button><div class="sm mut" id="buildv" style="margin-top:10px">build 2476314</div>
   <p class="sm mut">${DICT?'Voice moves: tap the mic, then say a move (“knight f3”, “castle kingside”) or a question (“why is that good?”). Your browser sends the audio to its speech service, so this needs internet.':'Voice moves need a browser with speech recognition, such as Chrome. Here the mic button opens Ask the coach instead.'}</p>
   <h3>Board</h3>${seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)}${tg('dots','Show legal moves')}${tg('coords','Show coordinates')}${tg('sound','Move sounds')}
   <label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:10em"></label>
@@ -1035,8 +1035,14 @@ $('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden&&!(preview&&!SET.preview))closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
+  const hadController=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloaded)return;reloaded=true;
+    try{if(sessionStorage.getItem('gb-sw-reload'))return;sessionStorage.setItem('gb-sw-reload','1')}catch(e){}
+    location.reload()});
+  try{setTimeout(()=>sessionStorage.removeItem('gb-sw-reload'),15000)}catch(e){}
+  navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})});
+console.log('Afec Gambit build 2476314');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 /* ===== Telegram Mini App (does nothing outside Telegram) ===== */
 (function(){let TG=null;
   const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy}catch(e){return false}};

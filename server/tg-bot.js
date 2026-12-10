@@ -6,6 +6,13 @@ const http = require('http'), crypto = require('crypto');
 const TOKEN = process.env.TG_BOT_TOKEN || '';
 const SECRET = process.env.TG_WEBHOOK_SECRET || '';
 const APP = process.env.APP_URL || 'https://gambit.playtraderscity.com';
+// Cache-busting: the button URL carries the deployed commit (?v=abc1234), read from git on every /start so each deploy gets a fresh URL.
+const { execFileSync } = require('child_process');
+function appUrl() {
+  let v = '';
+  try { v = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: __dirname + '/..', timeout: 3000 }).toString().trim(); } catch (e) {}
+  return APP.replace(/\/$/, '') + '/' + (v ? '?v=' + v : '');
+}
 const PORT = +(process.env.BOT_PORT || 3042);
 if (!TOKEN || !SECRET) { console.error('TG_BOT_TOKEN and TG_WEBHOOK_SECRET must be set'); process.exit(1); }
 
@@ -13,7 +20,7 @@ const api = (method, body) => fetch(`https://api.telegram.org/bot${TOKEN}/${meth
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
 }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }));
 
-const playBtn = { inline_keyboard: [[{ text: '♟ Play Gambit', web_app: { url: APP } }]] };
+const playBtn = () => ({ inline_keyboard: [[{ text: '♟ Play Gambit', web_app: { url: appUrl() } }]] });
 const WELCOME = 'Welcome to Gambit, your chess coach powered by Stockfish.\n\nIt suggests a move before you play, explains why, and shows what happens next. Tap Play to start.';
 
 async function handle(u) {
@@ -21,7 +28,7 @@ async function handle(u) {
   if (!m || !m.chat || m.chat.type !== 'private' || typeof m.text !== 'string') return;
   const cmd = m.text.trim().split(/\s+/)[0].split('@')[0].toLowerCase();
   if (cmd === '/start' || cmd === '/play') {
-    const r = await api('sendMessage', { chat_id: m.chat.id, text: WELCOME, reply_markup: playBtn });
+    const r = await api('sendMessage', { chat_id: m.chat.id, text: WELCOME, reply_markup: playBtn() });
     if (!r.ok) console.error(new Date().toISOString(), 'sendMessage failed:', r.description || r.error);
   }
 }
