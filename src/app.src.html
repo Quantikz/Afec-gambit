@@ -92,18 +92,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .phead{padding:4px 16px 10px;display:flex;align-items:flex-end;gap:12px}.phead div:first-child{flex:1}.phead small{display:block;font-size:13px;color:var(--pr);font-weight:700}.phead strong{font-size:20px;font-weight:800;line-height:1.2}
 </style>
 <section id="bs" class="scr" hidden>
-<header class="bar" style="padding-left:4px"><button class="ib" id="back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h1 id="bt" style="font-size:18px;font-weight:600">Coached game</h1><span class="chip" id="bchip"></span><button class="ib on" id="vb2" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ib fsb" id="fsb" aria-label="Full screen" title="Full screen"><svg class="i in" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="i out" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ib" id="menu" aria-label="Game menu"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></header>
+<header class="bar" style="padding-left:4px"><button class="ib" id="back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h1 id="bt" style="font-size:18px;font-weight:600">Coached game</h1><span class="chip" id="bchip"></span><div class="pb hpb" id="barT"></div><button class="ib on" id="vb2" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ib fsb" id="fsb" aria-label="Full screen" title="Full screen"><svg class="i in" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="i out" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ib" id="menu" aria-label="Game menu"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></header>
 <div class="stage">
 <div class="seg3" id="ptabs" role="tablist"><button role="tab" data-pt="you">For you</button><button role="tab" data-pt="daily">Daily</button><button role="tab" data-pt="rush">Rush 3 min</button></div>
 <div class="phead" id="phead"></div>
-<div class="pb" id="barT"></div>
 <div id="bwrap"><div class="evs" id="evs"><i id="evi"></i></div>
 <div id="board"><div id="sqs" role="grid" aria-label="Chess board. Use the arrow keys to move around, Enter to select or move." aria-rowcount="8" aria-colcount="8"></div><div id="pcs" aria-hidden="true"></div><svg id="arw" viewBox="0 0 800 800"></svg><div id="bdg"></div></div></div>
-<div class="pb" id="barB"></div>
+<div class="pb" id="barB"></div><button class="vpill" id="vstat"><span>Voice starting</span><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
 </div>
 
 <style>
-.coach{margin:6px 12px;background:var(--s1);border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto!important;min-height:90px}.coach .hd{flex:1;min-height:0;overflow-y:auto}.vpill{position:absolute;top:-10px;left:58px;display:inline-flex;align-items:center;gap:6px;border:0;background:var(--s2);border-radius:10px;padding:0 9px;height:20px;font-size:11px;font-weight:700;color:var(--mut);z-index:2}.vpill.ok{display:none}.vpill.talk{display:inline-flex;color:var(--pr)}.vpill.talk{color:var(--pr)}.vpill .wv{display:none}.vpill.talk .wv{display:inline-flex}
+.coach{margin:6px 12px;background:var(--s1);border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto!important;min-height:90px}.coach .hd{flex:none}.vpill{position:absolute;right:8px;left:auto;bottom:4px;top:auto;margin-top:0;height:22px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.45);border:1px solid var(--ln2)}.stage{position:relative}#bs .stage:has(>.vpill:not(.ok)) #barB{padding-right:140px}.vpill.ok{display:none}.vpill.talk{display:inline-flex;color:var(--pr)}.vpill.talk{color:var(--pr)}.vpill .wv{display:none}.vpill.talk .wv{display:inline-flex}
 .coach .hd{display:flex;gap:10px;align-items:flex-start}
 .coach .cav{width:36px;height:36px;border-radius:18px;background:var(--pr);display:grid;place-items:center;flex:none}.coach .cav img{width:26px;height:26px}
 .ctx{flex:1;font-size:15px;line-height:1.45}.ctx p{margin:0 0 6px}.ctx p:last-child{margin:0}
@@ -128,8 +127,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #heard{text-align:center;font-size:13px;color:var(--mut);min-height:0;padding:0 16px}
 </style>
 <div class="side">
-<section class="coach" aria-live="polite"><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 17.1)</span><button class="vpill" id="vstat"><span>Voice starting</span><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div><div class="bym" id="bym" hidden></div>
-<div class="chips" id="chips"></div></section>
+<section class="coach" aria-live="polite"><div class="bym" id="bym" hidden></div><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 17.1)</span><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div>
+</section>
+<div class="chips" id="chips"></div>
 <div id="heard"></div>
 <div class="strip" id="strip"></div>
 <nav class="gbar" id="gbar"></nav>
@@ -147,6 +147,45 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 }
 #bs>.side{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
 #bs>.side>.coach{overflow-y:auto}
+/* ===== portrait phone layout v7: compact header, board sized to leave room for the coach, only the coach scrolls ===== */
+:root{--app-top:max(env(safe-area-inset-top,0px),var(--tg-js-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));--app-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-js-bottom,0px),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)))}
+#app{display:flex;flex-direction:column;padding-top:var(--app-top);box-sizing:border-box}
+#app>.scr{flex:1 1 auto;min-height:0;height:auto}
+#bs{height:auto!important}
+#bs.wn{height:auto!important;padding-bottom:calc(80px + var(--app-bottom))}
+.tgapp #app{padding-top:var(--app-top)}
+.tgapp .fsb,.tgapp #bs>header #back{display:none}
+#bs>header.bar{height:48px;padding:0 4px;gap:2px;position:relative;flex:none}
+#bs>header.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#bs>header .ib{width:42px;height:44px}
+#bs>header .hpb{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;gap:8px}
+#bs>header .hpb .av{width:30px;height:30px;border-radius:8px}#bs>header .hpb .av img{width:24px;height:24px}
+#bs>header .hpb .nm b{font-size:14px}
+#bs>header .chip:empty{display:none}
+#bs .pb{height:30px}#bs #barB{padding:0 12px}#bs #barB .av{width:24px;height:24px}#bs #barB .av img{width:20px;height:20px}#bs #barB .nm{flex-direction:row;align-items:center;gap:8px}#bs #barB .nm b{font-size:13px}
+#bs .stage{align-items:center}#bs .stage>.pb,#bs .stage>.seg3,#bs .stage>.phead{align-self:stretch}
+#bs>.side{flex:1 1 0!important;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#bs>.side>.coach{flex:1 1 0!important;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;margin:4px 10px 2px;padding:8px 10px}
+#bs .coach .hd{flex:none;overflow:visible;gap:8px}
+#bs .coach .cav{width:28px;height:28px;border-radius:14px}#bs .coach .cav img{width:20px;height:20px}
+#bs .coach #rep{width:34px!important;height:34px!important}
+#bs .bym{flex:none;max-height:none;overflow:visible;background:transparent;padding:0 0 0 0;border-radius:0}
+#bs .coach{overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#bs .bym .bh{margin:2px 0}
+#bs>.side>.chips{flex:none;padding:4px 10px 2px;min-height:0}
+#bs>.side>.chips:empty{display:none}
+#bs>.side>#heard{flex:none}#bs>.side>#heard:empty{display:none}
+#bs>.side>.strip{flex:none;padding:2px 12px;min-height:26px;font-size:13px}
+#bs>.side>.strip:empty{display:none}
+#bs .gbar{flex:none;height:calc(58px + var(--app-bottom));padding-bottom:var(--app-bottom)}
+#bs .ga{min-height:46px;gap:2px;font-size:11px}#bs .ga svg.i{width:22px;height:22px}
+#bs .fab{width:48px;height:48px;border-radius:16px}#bs .fab svg.i{width:24px!important;height:24px!important}
+
+@media (orientation:landscape) and (min-width:700px){
+ #bs>header.bar h1{position:static;width:auto;height:auto;clip:auto;overflow:visible}
+
+ #bs>.side{padding-top:0}
+}
 </style>
 <section id="learn" class="scr" hidden><header class="bar"><h1>Learn</h1></header><div class="wrap" id="learnw"></div></section>
 <section id="me" class="scr" hidden><header class="bar"><h1>Me</h1><button class="ib" id="gear" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></header><div class="wrap" id="mew"></div></section>
@@ -934,10 +973,12 @@ $('#back').onclick=()=>{unlock();show(mode==='lesson'?'learn':mode==='drill'?'le
 function mini(fen,size){const g=grid(new Chess(fen)),t=THEMES[SET.theme]||THEMES.slate;let h=`<div class="mini" style="width:${size}px;height:${size}px">`;for(let r=7;r>=0;r--)for(let f=0;f<8;f++){const s=F[f]+(r+1),p=g[s];h+=`<div style="background:${(f+r)%2?t[0]:t[1]}">${p?`<img src="${PC[p.color+p.type.toUpperCase()]}" alt="">`:''}</div>`}return h+'</div>'}
 function fitBoard(){const bs=$('#bs');if(bs.hidden)return;const st=$('.stage'),w=$('#bwrap'),ev=$('#evs').hidden?0:6;
   const land=getComputedStyle(bs).display==='grid',side=$('.side');let availW,availH;
-  if(land){availW=bs.clientWidth-side.offsetWidth;availH=st.clientHeight}
-  else{availW=bs.clientWidth;availH=bs.clientHeight-bs.children[0].offsetHeight-side.offsetHeight}
+  if(land){availW=bs.clientWidth-side.offsetWidth;availH=bs.clientHeight-bs.children[0].offsetHeight}
+  else{availW=bs.clientWidth;availH=bs.clientHeight-bs.children[0].offsetHeight}
   let extra=0;for(const el of st.children){if(el===w||el.hidden)continue;extra+=el.offsetHeight}
-  w.style.width=Math.max(200,Math.min(availW,availH-extra-ev))+'px'}
+  /* portrait: the board takes at most 54% of the space under the header, so the coach panel below always has room */
+  const cap=land?availH-extra-ev:Math.min(availH-extra-ev,Math.round(availH*0.54)-extra-ev);
+  w.style.width=Math.max(200,Math.min(availW-ev,cap))+'px'}
 addEventListener('resize',()=>fitBoard());
 /* full screen toggle (Fullscreen API, with the webkit fallback) */
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -1008,7 +1049,7 @@ applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show
     try{w.requestFullscreen&&w.isVersionAtLeast('8.0')&&w.requestFullscreen()}catch(e){}
     try{w.BackButton&&w.BackButton.onClick(onBack)}catch(e){}
     document.documentElement.classList.add('tgapp');
-    const ins=()=>{try{const a=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};document.documentElement.style.setProperty('--tg-top',((a.top||0)+(c.top||0))+'px');document.documentElement.style.setProperty('--tg-bottom',((a.bottom||0)+(c.bottom||0))+'px')}catch(e){}};
+    const ins=()=>{try{const a=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};const r=document.documentElement;r.style.setProperty('--tg-js-top',((a.top||0)+(c.top||0))+'px');r.style.setProperty('--tg-js-bottom',((a.bottom||0)+(c.bottom||0))+'px');try{fitBoard()}catch(e){}}catch(e){}};
     ins();try{w.onEvent('safeAreaChanged',ins);w.onEvent('contentSafeAreaChanged',ins)}catch(e){}
     for(const id of['scrim']){const el=$('#'+id);el&&new MutationObserver(syncBack).observe(el,{attributes:true,attributeFilter:['hidden']})}
     const _show=show;show=function(s){const r=_show.apply(this,arguments);syncBack();return r};syncBack()}
