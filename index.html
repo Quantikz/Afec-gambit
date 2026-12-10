@@ -947,7 +947,7 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   <div class="sm mut" id="pvs" style="margin-top:6px"></div>
   <button class="btn out" data-s="delvoice" style="margin-top:8px">Delete downloaded voice</button><div class="sm mut" id="delres" style="margin-top:6px" aria-live="polite"></div>
   <div class="sm mut" style="margin-top:10px">Speaking speed: <span id="rt">${SET.rate}×</span></div><input type="range" min="0.7" max="1.5" step="0.1" value="${SET.rate}" data-s="rate" aria-label="Speaking speed">
-  <button class="btn ton" data-s="test">Test the voice</button><div class="sm mut" id="buildv" style="margin-top:10px">build a918f6c</div>
+  <button class="btn ton" data-s="test">Test the voice</button><div class="sm mut" id="buildv" style="margin-top:10px">build f18e687</div>
   <p class="sm mut">${DICT?'Voice moves: tap the mic, then say a move (“knight f3”, “castle kingside”) or a question (“why is that good?”). Your browser sends the audio to its speech service, so this needs internet.':'Voice moves need a browser with speech recognition, such as Chrome. Here the mic button opens Ask the coach instead.'}</p>
   <h3>Board</h3>${seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)}${tg('dots','Show legal moves')}${tg('coords','Show coordinates')}${tg('sound','Move sounds')}
   <label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:10em"></label>
@@ -1042,7 +1042,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
     location.reload()});
   try{setTimeout(()=>sessionStorage.removeItem('gb-sw-reload'),15000)}catch(e){}
   navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})});
-console.log('Afec Gambit build a918f6c');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+console.log('Afec Gambit build f18e687');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 /* ===== Telegram Mini App (does nothing outside Telegram) ===== */
 (function(){let TG=null;
   const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy||!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform&&window.Telegram.WebApp.platform!=='unknown')}catch(e){return false}};
