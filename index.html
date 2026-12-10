@@ -3,7 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1114">
 <title>Gambit chess coach</title>
-<meta name="claude:search" content="Gambit, an Android-style chess coaching app built on the Stockfish engine. A voice coach talks before every move: it explains the opponent's last move, tells you what to focus on, lists your checks and captures, shows the best move and why, previews any move before you commit, and walks through the engine's line so you learn to think ahead. Includes a basics course, puzzles from your own mistakes, endgame drills, game reports with accuracy, and a 7-day plan. Dark Material-style screens with a bottom tab bar.">
+<meta name="description" content="Gambit, a free chess coach built on the Stockfish engine. A voice coach talks before every move: it explains the opponent's last move, tells you what to focus on, shows the best move and why, previews any move before you commit, and walks through the engine's line so you learn to think ahead. Includes a basics course, puzzles from your own mistakes, endgame drills, game reports and a 7-day plan.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -222,7 +223,7 @@ const TCS=[['none','No clock'],['3+2','3 | 2'],['5+0','5 min'],['10+0','10 min']
 const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},VAL={p:1,n:3,b:3,r:5,q:9,k:100},CEN=['d4','e4','d5','e5'];
 const MOT={hang:'Leaving pieces unprotected',fork:'Walking into forks',king:'King safety',missed:'Missing free material',mate:'Missing checkmates',plan:'Choosing a plan'};
 const S={get(k,d){try{const v=localStorage.getItem('gb-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gb-'+k,JSON.stringify(v))}catch(e){}}};
-const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,vname:'',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
+const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,natural:true,vq:'natural',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
 const THEMES={slate:['#dfe5ea','#7f98ab'],forest:['#e9ecd3','#6f915a'],walnut:['#f0d9b5','#b58863']};
 const saveSet=()=>S.set('set',SET);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -308,27 +309,82 @@ function words(san){if(!san)return '';let s=san,t='';if(s.endsWith('#'))t=', che
   return (pc?pc+(pre?pre+' ':''):(x?pre+' ':''))+(x?'takes ':'')+sq+pr+t}
 const speakSan=t=>t.replace(/\b(O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?[+#]?)(?=[\s.,:;)]|$)/g,m=>words(m));
 
-/* voice, dictation, Claude */
-let TTS=null,DICT=null,ASK=null,listening=false,lastSay='',VS='loading',pendSay='',warned=false,ttsP=null;
+/* voice: a natural voice that runs on the device (Piper neural TTS in WebAssembly), with the browser's own speech as backup */
+let DICT=null,listening=false,lastSay='',VS='loading',pendSay='',warned=false,speakGen=0,doneGen=0,PS='idle',PW=null,PP=0,PLoad=null,nextT=0,srcs=[],pvTimer=0;
+const PVOICES={natural:{id:'en_US-ljspeech-medium',path:'ljspeech/medium/en_US-ljspeech-medium'},fast:{id:'en_US-kathleen-low',path:'kathleen/low/en_US-kathleen-low'}};
+const PHF='https://huggingface.co/diffusionstudio/piper-voices/resolve/main/en/en_US/',pvCur=()=>PVOICES[SET.vq]||PVOICES.natural;
 const spk=on=>{const e=$('#vstat');if(!e)return;e.classList.toggle('talk',!!on);vLabel()};
-function vLabel(){const e=$('#vstat');if(!e)return;const talk=e.classList.contains('talk');e.classList.toggle('ok',SET.voice&&!talk&&/claude|device/.test(VS));e.querySelector('span').textContent=!SET.voice?'Voice off':talk?'Speaking':VS==='loading'?'Voice starting':VS==='none'?'No voice here: tap for help':'Voice on'}
+function vLabel(){const e=$('#vstat');if(e){const talk=e.classList.contains('talk');e.classList.toggle('ok',SET.voice&&!talk&&(PS==='ready'||VS==='device'));
+  e.querySelector('span').textContent=!SET.voice?'Voice off':talk?'Speaking':PS==='loading'?(PP<1?'Natural voice '+Math.round(PP*100)+'%':'Natural voice starting'):PS==='ready'?'Natural voice on':VS==='loading'?'Voice starting':VS==='none'?'No voice here: tap for help':'Voice on'}
+  const n=$('#pvs');if(n)n.textContent=!SET.natural?'Using this phone’s built-in voice.':PS==='loading'?(PP<1?'Downloading the natural voice: '+Math.round(PP*100)+'% (about 90 MB, once). The built-in voice talks meanwhile.':'Starting the natural voice…'):PS==='ready'?'Natural voice ready. It works offline.':PS==='failed'?'The natural voice could not start here, so the built-in voice is used.':'The natural voice downloads the first time the coach speaks (tap Test the voice to start it now).'}
 function setVS(v){VS=v;vLabel()}
-function webSay(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=SET.rate;u.lang='en-US';const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(vs.length)u.voice=vs.find(v=>/google|natural/i.test(v.name))||vs[0];u.onend=u.onerror=()=>spk(false);speechSynthesis.speak(u);spk(true)}catch(e){setVS('none')}}
+/* sentences: short pieces start playing sooner and keep Chrome's speech from cutting off long text */
+function splitSent(t){const raw=t.replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean),out=[];
+  for(let s of raw){while(s.length>220){let k=s.lastIndexOf(',',200);if(k<40)k=s.lastIndexOf(' ',200);if(k<1)k=200;out.push(s.slice(0,k+1).trim());s=s.slice(k+1).trim()}if(s)out.push(s)}
+  const m=[];for(const s of out){if(m.length&&m[m.length-1].length<28)m[m.length-1]+=' '+s;else m.push(s)}return m}
+/* device voice: pick the most natural English voice installed */
+function bestVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return null;
+  const sc=v=>(/natural|neural|online/i.test(v.name)?40:0)+(/google/i.test(v.name)?20:0)+(/en[-_]US/i.test(v.lang)?6:/en[-_]GB/i.test(v.lang)?4:0)+(/female|aria|jenny|samantha|zira|libby|sonia/i.test(v.name)?3:0);
+  return vs.sort((a,b)=>sc(b)-sc(a))[0]}
+function webSay(t,g){try{speechSynthesis.cancel();const v=bestVoice(),parts=splitSent(t);let i=0;
+  const next=()=>{if(g!==speakGen)return;if(i>=parts.length){spk(false);return}const u=new SpeechSynthesisUtterance(parts[i++]);u.rate=SET.rate;u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.onend=next;
+    u.onerror=e=>{if(g!==speakGen)return;if(e&&e.error==='not-allowed'){pendSay=t;spk(false);if(!warned){warned=true;toast('Tap the screen once so the coach can speak')}}else next()};speechSynthesis.speak(u)};
+  spk(true);next()}catch(e){setVS('none')}}
 function deviceOk(){return new Promise(res=>{try{if(!('speechSynthesis' in window))return res(false);if(speechSynthesis.getVoices().length)return res(true);speechSynthesis.onvoiceschanged=()=>res(speechSynthesis.getVoices().length>0);setTimeout(()=>res(speechSynthesis.getVoices().length>0),2000)}catch(e){res(false)}})}
-function useTTS(t){if(!t||TTS)return;TTS=t;try{TTS.onState(({state})=>spk(state==='speaking'))}catch(e){}setVS('claude')}
-(async()=>{try{if(window.claude&&claude.use){ttsP=claude.use('tts');ttsP.then(useTTS).catch(()=>{});await Promise.race([ttsP,new Promise(r=>setTimeout(r,6000))])}}catch(e){}
-  if(!TTS)setVS(await deviceOk()?'device':'none');if(pendSay){const p=pendSay;pendSay='';say(p)}})();
+(async()=>{setVS(await deviceOk()?'device':'none');if(pendSay){const p=pendSay;pendSay='';say(p)}})();
+/* natural voice (Piper): the model is fetched once from Hugging Face, kept in the Cache API, and run in tts-worker.js */
+const piperOk=()=>!!(window.Worker&&window.WebAssembly&&(window.AudioContext||window.webkitAudioContext)&&window.caches&&window.fetch&&window.BigInt64Array);
+async function pvFetch(url,onp){const c=await caches.open('gambit-voice-v1'),hit=await c.match(url);if(hit)return hit.arrayBuffer();
+  const res=await fetch(url);if(!res.ok)throw new Error('http '+res.status);const total=+res.headers.get('content-length')||0,rd=res.body&&res.body.getReader();
+  if(!rd){const b=await res.arrayBuffer();try{await c.put(url,new Response(b))}catch(e){}return b}
+  const ch=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;if(total&&onp)onp(got/total)}
+  const blob=new Blob(ch);try{await c.put(url,new Response(blob))}catch(e){}return blob.arrayBuffer()}
+function pvFail(){PS='failed';try{PW&&PW.terminate()}catch(e){}PW=null;PLoad=null;vLabel()}
+function loadPiper(manual){if(PLoad)return PLoad;if(!SET.natural||PS!=='idle')return Promise.resolve(PS==='ready');if(!piperOk()){PS='failed';vLabel();return Promise.resolve(false)}
+  const q=pvCur(),have=S.get('pv-'+q.id,0);if(!have&&!manual&&navigator.connection&&navigator.connection.saveData)return Promise.resolve(false);
+  PS='loading';PP=0;vLabel();if(!have)toast('Downloading the natural voice once (about 90 MB). The coach keeps talking meanwhile.');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  PLoad=(async()=>{try{const base=PHF+q.path+'.onnx',cfg=JSON.parse(new TextDecoder().decode(await pvFetch(base+'.json'))),
+      model=await pvFetch(base,p=>{PP=Math.min(.99,p);vLabel()});PP=1;vLabel();
+    const w=new Worker('tts-worker.js');
+    await new Promise((ok,no)=>{const tm=setTimeout(()=>no(new Error('timeout')),300000);w.onmessage=e=>{if(e.data.t==='ready'){clearTimeout(tm);ok()}else if(e.data.t==='fail'){clearTimeout(tm);no(new Error(e.data.msg))}};w.onerror=()=>{clearTimeout(tm);no(new Error('worker'))};w.postMessage({t:'init',model,cfg},[model])});
+    w.onmessage=onPiper;w.onerror=()=>{if(PW===w){const t=lastSay;pvFail();if(SET.voice&&t&&srcs.length+0===0)webSay(t,++speakGen)}};PW=w;PS='ready';S.set('pv-'+q.id,1);vLabel();return true}
+    catch(e){pvFail();return false}})();return PLoad}
+function pvApply(){stopSpeech();try{PW&&PW.terminate()}catch(e){}PW=null;PLoad=null;PS='idle';PP=0;vLabel();if(SET.natural)loadPiper(true)}
+function onPiper(e){const m=e.data;
+  if(m.t==='fail'){if(m.gen===undefined||m.gen===speakGen){const t=lastSay,g=m.gen;pvFail();if(SET.voice&&t&&g===speakGen)webSay(t,++speakGen)}return}
+  if(m.t!=='pcm'||m.gen!==speakGen)return;clearTimeout(pvTimer);if(m.last)doneGen=m.gen;
+  if(m.pcm&&m.pcm.length&&AC){const b=AC.createBuffer(1,m.pcm.length,m.sr);b.copyToChannel(m.pcm,0);const s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);const t0=Math.max(AC.currentTime+.04,nextT);s.start(t0);nextT=t0+b.duration+.06;srcs.push(s);
+    s.onended=()=>{srcs=srcs.filter(x=>x!==s);if(doneGen===speakGen&&!srcs.length)spk(false)}}
+  else if(doneGen===speakGen&&!srcs.length)spk(false)}
+function piperSay(t,g){const parts=splitSent(t);if(!parts.length)return;nextT=0;spk(true);
+  PW.postMessage({t:'cancel',gen:g});parts.forEach((p,i)=>PW.postMessage({t:'say',gen:g,text:p,rate:SET.rate,last:i===parts.length-1}));
+  clearTimeout(pvTimer);pvTimer=setTimeout(()=>{if(g===speakGen&&!srcs.length&&doneGen!==g){pvFail();webSay(t,++speakGen)}},30000)}
+/* stop: cancels both voices at once, so a new line always replaces the old one */
+function stopSpeech(){speakGen++;pendSay='';try{speechSynthesis.cancel()}catch(e){}if(PW)try{PW.postMessage({t:'cancel',gen:speakGen})}catch(e){}
+  const old=srcs;srcs=[];old.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});nextT=0;clearTimeout(pvTimer);spk(false)}
 function say(t,force){if(!t)return;t=speakSan(t);lastSay=t;if(!SET.voice&&!force)return;
+  unlock();stopSpeech();const g=speakGen;
+  if(SET.natural&&PS==='idle'&&piperOk())loadPiper();
+  if(PS==='ready'&&AC){if(AC.state==='running'){piperSay(t,g);return}
+    pendSay=t;AC.resume().then(()=>{if(pendSay===t&&g===speakGen&&AC.state==='running'){pendSay='';piperSay(t,g)}}).catch(()=>{});
+    if(!warned){warned=true;toast('Tap the screen once so the coach can speak')}return}
   if(VS==='loading'){pendSay=t;return}
-  if(TTS){const o={rate:SET.rate};if(SET.vname)o.voice=SET.vname;TTS.speak(t.slice(0,1900),o).catch(e=>{const c=String(e&&e.code||'');if(c==='not_granted'){TTS=null;deviceOk().then(ok=>{setVS(ok?'device':'none');if(ok)webSay(t)})}else if(c&&!/replac|interrupt|stop|cancel|busy|rate|viewer/i.test(c)){pendSay=t;if(!warned){warned=true;toast('Tap the screen once so the coach can speak')}}});return}
-  if(VS==='device'){webSay(t);return}
+  if(VS==='device'){webSay(t,g);return}
   if(!warned){warned=true;toast('No voice in this view. Tap “No voice here” in the coach card for help.')}}
-function voiceHelp(){sheet(`<h2>The coach's voice</h2><p style="margin:6px 0">${VS==='none'?'No voice could start here, so the coach can only write. To hear it:':'If you cannot hear the coach:'}</p><p class="sm" style="margin:6px 0;line-height:1.6">1. Turn your phone volume up and make sure it is not on silent.<br>2. Open this page in Chrome on your phone (menu › Open in browser) and sign in to Claude there. Chrome can always speak.<br>3. On Android, check Settings › Accessibility › Text-to-speech output has Google's engine with an English voice installed.</p><button class="btn" data-vt="1">Test the voice now</button>`,b=>{if(b.dataset.vt){say('Hello. I am your chess coach. If you can hear me, the voice is working.',true)}})}
-addEventListener('pointerdown',()=>{if(pendSay&&VS!=='loading'){const p=pendSay;pendSay='';say(p)}},true);
-(async()=>{try{if(window.claude&&claude.use){DICT=await claude.use('dictation');if(DICT){DICT.onFinal(({text})=>onHeard(text));DICT.onPartial(({text})=>{$('#heard').textContent='“'+text+'”'});DICT.onState(({state})=>{listening=state==='listening';const f=$('.fab');if(f)f.classList.toggle('on',listening);const a=$('#askmic');if(a)a.classList.toggle('on',listening)})}}}catch(e){}})();
-(async()=>{try{if(window.claude&&claude.use)ASK=await claude.use('sample')}catch(e){}})();
+function voiceHelp(){sheet(`<h2>The coach's voice</h2><p style="margin:6px 0">${VS==='none'&&PS!=='ready'?'No voice could start here, so the coach can only write. To hear it:':'If you cannot hear the coach:'}</p><p class="sm" style="margin:6px 0;line-height:1.6">1. Turn your phone volume up and make sure it is not on silent.<br>2. Open this page in Chrome on your phone. Chrome can always speak.<br>3. Check Settings › Voice: the natural voice needs a one-time download of about 90 MB.<br>4. On Android, check Settings › Accessibility › Text-to-speech output has Google's engine with an English voice installed.</p><button class="btn" data-vt="1">Test the voice now</button>`,b=>{if(b.dataset.vt){if(SET.natural&&PS==='idle')loadPiper(true);say('Hello. I am your chess coach. If you can hear me, the voice is working.',true)}})}
+addEventListener('pointerdown',()=>{unlock();if(pendSay&&VS!=='loading'){const p=pendSay;pendSay='';say(p)}},true);
+if(SET.natural&&piperOk()&&S.get('pv-'+pvCur().id,0))setTimeout(()=>loadPiper(),1200);
+/* voice moves: the browser's speech recognition where it exists (Chrome on Android); otherwise the mic opens Ask the coach */
+{const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SRC)try{const R=new SRC();R.lang='en-US';R.interimResults=true;R.continuous=false;R.maxAlternatives=1;
+  const lst=on=>{listening=on;const f=$('.fab');if(f)f.classList.toggle('on',on);const a=$('#askmic');if(a)a.classList.toggle('on',on)};
+  R.onstart=()=>lst(true);R.onend=()=>lst(false);
+  R.onerror=e=>{lst(false);const c=e&&e.error;if(c==='not-allowed'||c==='service-not-allowed'){toast('Microphone not allowed');DICT=null}else if(c==='no-speech')toast('I did not hear anything. Try again.');else if(c==='network')toast('Voice moves need an internet connection');else if(c!=='aborted')toast('Could not listen. Try again.')};
+  R.onresult=e=>{let f='',p='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)f+=r[0].transcript;else p+=r[0].transcript}if(p){const h=$('#heard');if(h)h.textContent='“'+p.trim()+'”'}if(f.trim())onHeard(f)};
+  DICT={start(){stopSpeech();try{R.start();return Promise.resolve()}catch(e){return Promise.reject(e)}},stop(){try{R.stop()}catch(e){}return Promise.resolve()}}}catch(e){DICT=null}}
 let heardTo=null;
-function micClick(target){if(!DICT){askSheet();return}heardTo=target||null;if(listening){DICT.stop().catch(()=>{});return}DICT.start().catch(e=>{if(e&&e.code==='not_granted'){toast('Microphone not allowed');DICT=null}})}
+function micClick(target){if(!DICT){askSheet();return}heardTo=target||null;if(listening){DICT.stop();return}DICT.start().catch(()=>toast('Could not start the microphone'))}
 function onHeard(t){if(heardTo){const el=$('#askq');if(el){el.value=(el.value+' '+t).trim();return}}voiceCmd(t)}
 const NUM={one:'1',two:'2',to:'',too:'',three:'3',four:'4',for:'4',five:'5',six:'6',seven:'7',eight:'8',ate:'8'},LET={alpha:'a',bravo:'b',bee:'b',be:'b',charlie:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',foxtrot:'f',eff:'f',golf:'g',gee:'g',hotel:'h',aitch:'h',before:'b4'};
 function voiceCmd(raw){let t=' '+raw.toLowerCase().replace(/[.,!?;:]/g,' ')+' ';$('#heard').textContent='Heard: “'+raw.trim()+'”';
@@ -601,40 +657,57 @@ async function lessonMove(P,mv,uci,id){const t=stepTask();let ok=t.ok.includes(u
   else{coachSay(`<p><span class="vd B">Not quite</span>${esc(mv.san)}: ${esc(e.s.slice(0,2).join(' '))}</p><p class="cct">${esc(t.p)}</p>`,[]);say('Not quite. '+e.s[0]+' '+t.p);setTimeout(()=>{if(id!==gid)return;G.undo();last=null;busy=false;renderBoard();acts()},1300)}}
 function showMe(){const t=stepTask();if(!t||over)return;ARW=[{u:t.ok[0],c:'#3aa76d'}];renderBoard();coachSay(`<p>Like this: <b>${esc(sanOf(G.fen(),t.ok[0]))}</b>. Now play it yourself.</p>`,[])}
 
-/* ask the coach (Claude) */
+/* ask the coach: answers are built from Stockfish's analysis plus templates, all on the device, no account or internet needed */
 function facts(fo){const fen=fo||G.fen(),c=new Chess(fen),g=grid(c),me=uc,h=G.history(),mv=[];for(let i=0;i<h.length;i+=2)mv.push(`${i/2+1}. ${h[i]}${h[i+1]?' '+h[i+1]:''}`);
   const dz=hangs(g,me).map(s=>`${PN[g[s].type]} on ${s}`),ls=hangs(g,oth(me)).map(s=>`${PN[g[s].type]} on ${s}`),cc=cct(fen);return{fen,mv:mv.slice(-10).join(' ')||'(start)',dz,ls,cc,turn:c.turn()}}
-async function askSheet(q,auto){const f=facts();const sug=['What should I be thinking about here?','Why is the best move good?','What is my opponent planning?','How do I find moves like this myself?'];
-  sheet(`<h2>Ask the coach</h2><p class="sm mut" style="margin:0 0 10px">${ASK?'Claude answers using Stockfish’s analysis of this position.':'Claude is not available in this view, so I answer with Stockfish’s analysis.'}</p>
+async function askSheet(q,auto){const sug=['What should I be thinking about here?','Why is the best move good?','What is my opponent planning?','How do I find moves like this myself?'];
+  sheet(`<h2>Ask the coach</h2><p class="sm mut" style="margin:0 0 10px">I answer from Stockfish’s analysis of this position, right on your device. Try the questions below, or ask about the best move, threats, who is winning, castling, the opening or the endgame.</p>
   <div class="chips" style="margin-bottom:10px">${sug.map(s=>`<button class="cp" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   <div class="row"><textarea class="inp" id="askq" rows="2" placeholder="Ask anything about this position">${esc(q||'')}</textarea>${DICT?`<button class="fab" id="askmic" aria-label="Speak your question" style="width:52px;height:52px;border-radius:16px"><svg class="i" viewBox="0 0 24 24">${IC.mic}</svg></button>`:''}</div>
-  <button class="btn" data-go2="1" style="margin-top:10px">Ask</button><div class="ans" id="ans" hidden></div>`,b=>{if(b.id==='askmic'){micClick('ask');return}if(b.dataset.q){$('#askq').value=b.dataset.q;runAsk()}if(b.dataset.go2)runAsk()});
+  <button class="btn" data-go2="1" style="margin-top:10px">Ask</button><div class="ans" id="ans" hidden aria-live="polite"></div>`,b=>{if(b.id==='askmic'){micClick('ask');return}if(b.dataset.q){$('#askq').value=b.dataset.q;runAsk()}if(b.dataset.go2)runAsk()});
   if(auto&&q)runAsk()}
+function askKind(q){const t=q.toLowerCase();
+  if(/thinking about|think about|focus|notice|look for|what now/.test(t))return 'think';
+  if(/threat|planning|opponent|their (idea|plan)|what.*(they|he|she) (want|do|play)/.test(t))return 'threat';
+  if(/how.*(find|spot|see|think|look|calculate|improve|get better)|find moves|myself|checklist|process/.test(t))return 'method';
+  if(/winning|losing|ahead|behind|better|worse|evaluat|who.*(stand|win)|score|equal/.test(t))return 'eval';
+  if(/why|reason|explain (this|that|the|my|last)? ?move|explain it/.test(t))return 'why';
+  if(/best|should i|what (move|do i)|hint|next move|play now/.test(t))return 'best';
+  if(/castl/.test(t))return 'castle';
+  if(/opening|develop|early|start/.test(t))return 'open';
+  if(/endgame|end game|promot|passed/.test(t))return 'end';
+  if(/blunder|mistake|hang|loose|protect|defend|safe|danger/.test(t))return 'safety';
+  if(/fork|pin|skewer|tactic|trap|mate/.test(t))return 'tactic';
+  return 'think'}
+async function localAnswer(q){
+  const pv=preview,P=pv?pv.P:preP?await preP:null,f=facts(pv?pv.P.fen:null),ok=!!(P&&P.fen===f.fen),bs=ok?sanOf(P.fen,P.best):'',line=ok?lineText(P.fen,P.pv,5):'',cur=ok?(uc==='w'?P.ew:-P.ew):null,k=askKind(q),t=q.toLowerCase();
+  const note=pv?{san:pv.mv.san,txt:verdict(pv).sp}:notes[G.history().length-2]||notes[G.history().length-1],
+    danger=f.dz.length?`Careful: your ${f.dz.join(' and your ')} ${f.dz.length>1?'are':'is'} not protected enough.`:'',loose=f.ls.length?`Their ${f.ls.join(' and their ')} ${f.ls.length>1?'look':'looks'} loose, so check if you can win ${f.ls.length>1?'one':'it'}.`:'',
+    lists=`Your checks: ${f.cc.ch}. Your captures: ${f.cc.cp}.`,wait='Ask me again when it is your move, and I will look at the position with Stockfish.';
+  switch(k){
+    case 'best':return bs?`Stockfish’s choice here is ${bs}. ${explain(P.fen,P.best).s.join(' ')} ${line?'The idea: '+line:''}`:wait;
+    case 'why':{const o=[];if(note&&(pv||/last|just|that|my move/.test(t)))o.push(`${note.san}: ${note.txt}`);
+      if(bs)o.push(`${bs} is Stockfish’s choice because: ${explain(P.fen,P.best).s.join(' ')}`);return o.length?o.join(' '):wait}
+    case 'eval':{if(cur==null)return wait;const a=Math.abs(cur),w=a>=9000?'There is a forced mate on the board.':a<30?'That is roughly equal.':a<150?`That is a small edge for ${cur>0?'you':'your opponent'}.`:a<400?`That is a clear edge for ${cur>0?'you':'your opponent'}.`:`${cur>0?'You are':'Your opponent is'} winning.`;
+      return `Stockfish rates this position ${fmt(cur)} for you, counted in pawns. ${w} ${cur<-150?'Look for the most stubborn defence and for tricks.':cur>150?'Trade pieces and stay careful about their counterplay.':'Make solid moves and wait for a mistake.'}`}
+    case 'threat':{const o=[];if(G.in_check())return 'You are in check right now, so their threat is already here. Answer the check first.';
+      const p=f.fen.split(' ');p[1]=oth(p[1]);p[3]='-';const nf=p.join(' ');
+      try{const r=await analyse(nf,{ms:600});if(r.best&&r.best!=='(none)')o.push(`If it were their move, they would play ${sanOf(nf,r.best)}. ${explain(nf,r.best).s.slice(0,2).join(' ')}`);else o.push('They have no real threat right now.')}catch(e){}
+      if(danger)o.push(danger);o.push('Before you move, check that your move does not allow what they want.');return o.join(' ')}
+    case 'method':return `Ask yourself four things before every move. One: what did their last move do? Two: is any of my pieces unprotected? Three: what are my checks, captures and threats, in that order? Four: after my move, what can they do to me? Here: ${lists} ${danger}`;
+    case 'castle':return `Castling tucks your king behind a wall of pawns and brings a rook into play. Do it once your knights and bishops are out, ideally within the first ten moves. ${focus(f.fen)}`;
+    case 'open':return `In the opening: fight for the centre with pawns on d4 and e4 (or d5 and e5), bring out your knights and bishops, castle, and avoid moving one piece twice or bringing the queen out early. ${focus(f.fen)}`;
+    case 'end':return 'In the endgame the king becomes a fighting piece: walk it to the centre. Push passed pawns, keep rooks behind them, and count moves to see who promotes first. In king and pawn endings, the opposition often decides the game.';
+    case 'safety':return `${danger||'None of your pieces is hanging right now.'} ${loose} Before every move, ask: after this, is anything of mine undefended?`.trim();
+    case 'tactic':return `Look for forks (one piece attacking two), pins and skewers (attacks along a line), and back-rank mates. Always check every check and capture first. ${lists}`;
+    default:return `${focus(f.fen)} ${lists} ${danger} ${loose}`.replace(/\s+/g,' ').trim()+(bs?` If you want a candidate, Stockfish likes ${bs}.`:'')}}
 let askBusy=false;
 async function runAsk(){const q=($('#askq')||{}).value?.trim();if(!q||askBusy)return;const box=$('#ans');box.hidden=false;box.textContent='Thinking…';askBusy=true;
-  try{const pv=preview;const P=pv?pv.P:preP?await preP:null;const f=facts(pv?pv.P.fen:null),bs=P&&P.fen===f.fen?sanOf(P.fen,P.best):'',line=P&&P.fen===f.fen?lineText(P.fen,P.pv,5):'',evu=P?fmt(uc==='w'?P.ew:-P.ew):'unknown';
-    const lastNote=pv?{san:pv.mv.san,txt:'(the student is only considering this move, not played yet) '+verdict(pv).sp}:notes[G.history().length-2]||notes[G.history().length-1];
-    if(!ASK){const b=P?explain(P.fen,P.best).s.join(' '):'';box.textContent=bs?`Stockfish's choice here is ${bs}. ${b} ${line?'Thinking ahead: '+line:''}`:'Ask me again when it is your move.';say(box.textContent);askBusy=false;return}
-    const prompt=`You are Gambit, a warm, patient chess coach for a beginner who wants to learn HOW to think, not just which move to play. Answer the student's question in plain spoken English: at most 110 words, short sentences, no markdown, no bullet lists, no move lists longer than the engine line given. Teach the thinking process (what to notice, what to ask yourself) and the reason behind moves.
-Use ONLY these facts for concrete moves and evaluations. Never invent other variations or claim a move is good or bad unless the facts say so. If the facts don't cover something, say what the student should look for instead.
-FACTS
-- Position (FEN): ${f.fen}
-- Student plays ${uc==='w'?'White':'Black'}; side to move: ${f.turn==='w'?'White':'Black'}
-- Recent moves: ${f.mv}
-- Stockfish evaluation for the student: ${evu} pawns
-- Stockfish best move: ${bs||'not available'}; its main line: ${line||'not available'}
-- Student's pieces in danger: ${f.dz.join(', ')||'none'}
-- Loose enemy pieces: ${f.ls.join(', ')||'none'}
-- Student's checks: ${f.cc.ch}; captures: ${f.cc.cp}
-- Coach's focus note: ${focus(f.fen)}
-${lastNote?`- Coach's verdict on a recent student move ${lastNote.san}: ${lastNote.txt}`:''}
-STUDENT'S QUESTION: ${q}`;
-    const r=await ASK(prompt,{modelTier:'default',onText:({text})=>{box.textContent=text}});box.textContent=r.text;say(r.text)}
-  catch(e){box.textContent=e&&e.code==='rate_limited'?'The coach needs a short break. Try again in a minute.':e&&e.code==='not_granted'?'Asking Claude was turned off. The rest of the coach still works.':'Could not reach the coach right now.';if(e&&e.code==='not_granted')ASK=null}
+  try{const a=await localAnswer(q);box.textContent=a;say(a)}catch(e){box.textContent='I could not work that out yet. Try again when the engine is ready.'}
   askBusy=false}
 
 /* sheets */
-let onSheet=null;function sheet(h,fn){$('#sheet').innerHTML=h;onSheet=fn;$('#scrim').hidden=false;$('#sheet').scrollTop=0}
+let onSheet=null;function sheet(h,fn){$('#sheet').innerHTML=h;onSheet=fn;$('#scrim').hidden=false;$('#sheet').scrollTop=0;$('#sheet').tabIndex=-1;try{$('#sheet').focus({preventScroll:true})}catch(e){}vLabel()}
 function closeSheet(){$('#scrim').hidden=true;onSheet=null}
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'){if(preview&&!SET.preview){return}closeSheet();return}const b=e.target.closest('button');if(b&&onSheet)onSheet(b,e)});
 $('#sheet').addEventListener('input',e=>{if(onSheet)onSheet(e.target,e)});$('#sheet').addEventListener('change',e=>{if(onSheet)onSheet(e.target,e)});
@@ -651,26 +724,27 @@ const gdesc=g=>g==='teach'?'Before each move I explain their last move, tell you
 function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><input type="checkbox" data-s="${k}"${SET[k]?' checked':''}></label>`;
   sheet(`<h2>Settings</h2><h3>Coach</h3><div class="sm mut" style="margin-bottom:6px">How much help</div>${seg('guide',[['teach','Teach me'],['guide','Guide me'],['test','Test me']],SET.guide)}
   ${tg('preview','Explain each move before I commit it')}${tg('deep','Deeper analysis (slower, about 1.5 s)')}
-  <h3>Voice</h3>${tg('voice','Coach talks out loud')}${tg('opp','Read Stockfish’s moves')}
-  <label class="tg"><span>Coach voice</span><select data-s="vname"><option value="">Default</option>${['buttery','airy','glassy','rounded'].map(v=>`<option value="${v}"${SET.vname===v?' selected':''}>${cap1(v)}</option>`).join('')}</select></label>
+  <h3>Voice</h3>${tg('voice','Coach talks out loud')}${tg('opp','Read Stockfish’s moves')}${tg('natural','Natural voice (about 90 MB, downloaded once)')}
+  <label class="tg"><span>Voice quality</span><select data-s="vq"><option value="natural"${SET.vq!=='fast'?' selected':''}>Natural (best)</option><option value="fast"${SET.vq==='fast'?' selected':''}>Faster (older phones)</option></select></label>
+  <div class="sm mut" id="pvs" style="margin-top:6px"></div>
   <div class="sm mut" style="margin-top:10px">Speaking speed: <span id="rt">${SET.rate}×</span></div><input type="range" min="0.7" max="1.5" step="0.1" value="${SET.rate}" data-s="rate" aria-label="Speaking speed">
   <button class="btn ton" data-s="test">Test the voice</button>
-  <p class="sm mut">${DICT?'Voice: tap the mic, then say a move (“knight f3”, “castle kingside”) or a question (“why is that good?”).':'Speaking moves needs a microphone, which this app view does not offer. The mic button opens Ask the coach instead.'}</p>
+  <p class="sm mut">${DICT?'Voice moves: tap the mic, then say a move (“knight f3”, “castle kingside”) or a question (“why is that good?”). Your browser sends the audio to its speech service, so this needs internet.':'Voice moves need a browser with speech recognition, such as Chrome. Here the mic button opens Ask the coach instead.'}</p>
   <h3>Board</h3>${seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)}${tg('dots','Show legal moves')}${tg('coords','Show coordinates')}${tg('sound','Move sounds')}
   <label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:10em"></label>
   <h3>Data</h3><button class="btn out" data-s="wipe">Reset progress</button>
   <p class="foot" style="margin-top:14px">Engine: Stockfish.js 10 (GPLv3), source at <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only.</p>`,
   (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);applyTheme();renderBoard();return}
-    if(k==='test'&&e.type==='click'){say('Knight f3 develops a piece and points at the center. Before you move, always check what your opponent threatens.',true);return}
-    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';return}
-    if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();renderBoard();return}
+    if(k==='test'&&e.type==='click'){if(SET.natural&&PS==='idle')loadPiper(true);say('Knight f3 develops a piece and points at the center. Before you move, always check what your opponent threatens.',true);return}
+    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';return}
+    if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();renderBoard();if(k==='natural')pvApply();return}
     if(k==='rate'&&e.type==='input'){SET.rate=+b.value;$('#rt').textContent=SET.rate+'×';saveSet();return}
-    if((k==='vname'&&e.type==='change')||(k==='name'&&e.type==='input')){SET[k]=b.value;saveSet();$('#meb').textContent=(SET.name||'A')[0].toUpperCase()}})}
+    if(k==='vq'&&e.type==='change'){SET.vq=b.value==='fast'?'fast':'natural';saveSet();pvApply();return}if(k==='name'&&e.type==='input'){SET[k]=b.value;saveSet();$('#meb').textContent=(SET.name||'A')[0].toUpperCase()}})}
 $('#menu').onclick=()=>{unlock();if(mode==='play')setupSheet();else if(mode==='drill')drillSheet();else settingsSheet()};
 $('#meb').onclick=$('#gear').onclick=()=>{unlock();settingsSheet()};
 const vIcon=()=>{for(const id of['#vb1','#vb2']){$(id).classList.toggle('on',SET.voice);$(id).setAttribute('aria-pressed',SET.voice)}vLabel()};
-$('#vb1').onclick=$('#vb2').onclick=()=>{unlock();SET.voice=!SET.voice;saveSet();vIcon();toast(SET.voice?'Coach voice on':'Coach voice off');if(SET.voice)say('Coach voice on.');else{try{TTS&&TTS.stop();speechSynthesis.cancel()}catch(e){}spk(false)}};
+$('#vb1').onclick=$('#vb2').onclick=()=>{unlock();SET.voice=!SET.voice;saveSet();vIcon();toast(SET.voice?'Coach voice on':'Coach voice off');if(SET.voice)say('Coach voice on.');else stopSpeech()};
 $('#rep').onclick=()=>{unlock();say(lastSay||$('#ctext').textContent,true)};
 $('#vstat').onclick=()=>{unlock();if(!SET.voice){SET.voice=true;saveSet();vIcon();say('Coach voice on.')}else voiceHelp()};
 $('#back').onclick=()=>{unlock();show(mode==='lesson'?'learn':mode==='drill'?'learn':'home')};
@@ -723,6 +797,9 @@ function drawMe(){const L=S.get('last',null),g=S.get('games',[]);let h='';
   $('#mew').innerHTML=h}
 $('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.pz)show('puzzle');if(b.dataset.pl)show('play')});
 
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden&&!(preview&&!SET.preview))closeSheet()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 }
 </script>
