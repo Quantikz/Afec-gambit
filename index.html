@@ -625,7 +625,7 @@ function prepUser(id){busy=false;sel=null;const fen=G.fen(),t=G.turn(),ply=G.his
     if(SET.guide==='test'){pendH+='<p>Your move. I will judge it after you play.</p>';DETAIL=pendD;coachSay(pendH,userChips());say(pend);pend=''}
     else{const it=intro();pendH+=it.html;pendD+=it.dt;DETAIL=pendD;coachSay(pendH,userChips());const sp=[pend,it.sp].filter(Boolean).join(' ');pend='';
       preP.then(P=>{if(id!==gid)return;const ef=engineFocus(P),fo=$('#foc');if(fo)fo.innerHTML='<b>Focus:</b> '+esc(ef);pendH=$('#ctext').innerHTML;
-        if(SET.guide==='teach'){const b=bestHtml(P);coachAdd(b.h);pendH=$('#ctext').innerHTML;pendD+=b.dt;DETAIL=pendD;say(sp+' '+b.sp)}else say(sp+' '+ef)})}}
+        if(SET.guide==='teach'){const b=bestHtml(P);pendH=$('#ctext').innerHTML;pendD+=b.dt;DETAIL=pendD;say(sp+' '+b.sp)}else say(sp+' '+ef)})}}
   preP.then(p=>{if(id!==gid)return;if(ply>=0&&evals[ply]==null)evals[ply]=p.ew;if(mode!=='puzzle'&&mode!=='lesson')setEval(p.ew)});acts()}
 function bestHtml(P){const bs=sanOf(P.fen,P.best),bx=explain(P.fen,P.best).s,line=lineText(P.fen,P.pv,4),me=uc==='w'?P.ew:-P.ew;ARW=[{u:P.best,c:'#3aa76d'}];renderBoard();
   const al=altsTxt(P,P.fen);
