@@ -7,16 +7,19 @@
              POST /mp/api/internal/seat    {room,uid,name,rating}      -> {seat,key}   (fills the open seat)
              POST /mp/api/internal/key     {room,uid}                  -> {seat,key}
    Finished rated games are reported to Traders City (TC_REPORT_URL) from the authoritative room state, with a
-   persisted retry queue, so players cannot spoof a result.  Rooms + queue survive restarts (MP_DATA json file). */
+   persisted retry queue, so players cannot spoof a result.  Rooms + queue survive restarts (MP_DATA json file).
+   Gambit rankings (casual rooms, Glicko-2 on a 500 Elo scale, persisted in RANK_DATA) + Stockfish game analysis:
+             POST /mp/api/analyze {pgn|moves,depth}   POST /mp/api/me {auth}   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {WebSocketServer}=require('ws');
 const {Chess}=require('../chess.js');
+const rank=require('./rankings.js'),an=require('./analyze.js');
 const CFG={port:+process.env.MP_PORT||3043,host:'127.0.0.1',secret:process.env.GAMBIT_SECRET||'',
   tcUrl:process.env.TC_REPORT_URL||'http://127.0.0.1:3010/api/gambit/report',
   dataFile:process.env.MP_DATA||'/opt/afec-gambit/mp-data/state.json',
   origins:(process.env.MP_ORIGINS||'https://gambit.playtraderscity.com,https://playtraderscity.com,https://www.playtraderscity.com,http://localhost:8000,http://127.0.0.1:8000').split(','),
-  maxRooms:5000,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
+  maxRooms:5000,analyzePerHour:40,meLimitPerHour:600,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 const TCS={'none':null,'5+0':{base:300,inc:0},'10+5':{base:600,inc:5},'3+2':{base:180,inc:2}};
 const rooms=new Map(),queue=[];let dirty=false;
@@ -24,21 +27,27 @@ const rid=()=>{for(;;){const s=crypto.randomBytes(6).toString('base64url').repla
 const key=()=>crypto.randomBytes(18).toString('base64url');
 const clean=(n,d)=>{n=String(n==null?'':n).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,20);return n||d};
 const eqSecret=(a,b)=>{a=Buffer.from(String(a||''));b=Buffer.from(String(b||''));return a.length===b.length&&a.length>0&&crypto.timingSafeEqual(a,b)};
-function seatObj(p,guest){return {uid:p&&p.uid||null,name:clean(p&&p.name,guest||'Player'),rating:p&&Number.isFinite(+p.rating)?Math.round(+p.rating):null,key:key(),socks:new Set(),seen:false,discAt:0,present:true}}
+function seatObj(p,guest){return {idn:null,uid:p&&p.uid||null,name:clean(p&&p.name,guest||'Player'),rating:p&&Number.isFinite(+p.rating)?Math.round(+p.rating):null,key:key(),socks:new Set(),seen:false,discAt:0,present:true}}
 function newRoom(o){const tc=TCS[o.tc]?{...TCS[o.tc],label:o.tc}:null;
-  const r={id:rid(),created:Date.now(),act:Date.now(),rated:!!o.rated,tc,seats:{w:null,b:null},status:'waiting',result:null,reason:null,gameNo:1,moves:[],
-    clocks:{w:tc?tc.base*1e3:0,b:tc?tc.base*1e3:0},turnStart:null,drawOffer:null,rematch:{w:false,b:false},ratingResult:null,chess:new Chess(),timer:null,spec:new Set()};
+  const r={id:rid(),created:Date.now(),act:Date.now(),rated:!!o.rated,ranked:o.ranked!==false,tc,seats:{w:null,b:null},status:'waiting',result:null,reason:null,gameNo:1,moves:[],
+    clocks:{w:tc?tc.base*1e3:0,b:tc?tc.base*1e3:0},turnStart:null,drawOffer:null,rematch:{w:false,b:false},ratingResult:null,rank:null,chess:new Chess(),timer:null,spec:new Set()};
   rooms.set(r.id,r);dirty=true;return r}
 const openSeat=r=>!r.seats.w?'w':!r.seats.b?'b':null;
 const plies=r=>r.moves.length;
 function remaining(r,c,now){let v=r.clocks[c];if(r.tc&&r.status==='active'&&r.turnStart&&r.chess.turn()===c)v-=now-r.turnStart;return Math.max(0,v)}
-function pv(s){return s?{name:s.name,rating:s.rating,uid:undefined,online:s.socks.size>0,tc:!!s.uid}:null}
+function pv(s){return s?{name:s.name,rating:s.idn?rank.ratingOf(s.idn.id):s.rating,uid:undefined,online:s.socks.size>0,tc:!!s.uid,rk:!!s.idn,tg:!!(s.idn&&s.idn.kind==='tg')}:null}
+const rankable=r=>!r.rated&&r.ranked!==false&&!!(r.seats.w&&r.seats.b&&r.seats.w.idn&&r.seats.b.idn&&r.seats.w.idn.id!==r.seats.b.idn.id);
+function pgnOf(r){const q=v=>String(v).replace(/[\\"\r\n]/g,"'"),res=r.result||'*',d=new Date(r.created).toISOString().slice(0,10).replace(/-/g,'.');
+  const H=[['Event','Afec Gambit casual game'],['Site','gambit.playtraderscity.com'],['Date',d],['Round','-'],['White',r.seats.w?r.seats.w.name:'?'],['Black',r.seats.b?r.seats.b.name:'?'],['Result',res]];
+  if(r.reason)H.push(['Termination',r.reason]);if(r.tc)H.push(['TimeControl',r.tc.base+'+'+r.tc.inc]);
+  let mt='';r.moves.forEach((m,i)=>{mt+=(i%2===0?(i/2+1)+'. ':'')+m.san+' '});
+  return H.map(x=>'['+x[0]+' "'+q(x[1])+'"]').join('\n')+'\n\n'+(mt+res).trim()}
 function view(r,seat){const now=Date.now();const last=r.moves.length?r.moves[r.moves.length-1]:null;
   return {t:'state',room:r.id,you:seat,rated:r.rated,status:r.status,result:r.result,reason:r.reason,gameNo:r.gameNo,fen:r.chess.fen(),turn:r.chess.turn(),
     moves:r.moves.map(m=>m.san),ucis:r.moves.map(m=>m.uci),last:last?{from:last.uci.slice(0,2),to:last.uci.slice(2,4)}:null,check:r.chess.in_check(),
     players:{w:pv(r.seats.w),b:pv(r.seats.b)},open:openSeat(r),tc:r.tc?{base:r.tc.base,inc:r.tc.inc,label:r.tc.label}:null,
     clocks:r.tc?{w:remaining(r,'w',now),b:remaining(r,'b',now),running:r.status==='active'&&r.turnStart&&plies(r)>=2?r.chess.turn():null}:null,
-    serverNow:now,drawOffer:r.drawOffer,rematch:r.rematch,ratingResult:r.ratingResult}}
+    serverNow:now,drawOffer:r.drawOffer,rematch:r.rematch,ratingResult:r.ratingResult,rk:rankable(r),ranked:!r.rated&&r.ranked!==false,rank:r.rank||null,pgn:r.status==='over'?pgnOf(r):undefined}}
 function push(r){r.act=Date.now();dirty=true;const send=(ws,seat)=>{if(ws.readyState===1)try{ws.send(JSON.stringify(view(r,seat)))}catch(e){}};
   for(const c of['w','b']){const s=r.seats[c];if(s)for(const ws of s.socks)send(ws,c)}for(const ws of r.spec)send(ws,'s')}
 function tell(ws,o){if(ws.readyState===1)try{ws.send(JSON.stringify(o))}catch(e){}}
@@ -56,6 +65,8 @@ function finish(r,result,reason){if(r.status==='over')return;clearTimeout(r.time
   if(r.rated&&decisive&&r.seats.w&&r.seats.b&&r.seats.w.uid&&r.seats.b.uid){
     enqueue({id:r.id+':'+r.gameNo,room:r.id,game:r.gameNo,whiteUid:r.seats.w.uid,blackUid:r.seats.b.uid,result,reason,plies:plies(r),
       moves:r.moves.map(m=>m.uci),pgn:r.chess.pgn(),tc:r.tc&&r.tc.label||'none',at:Date.now(),tries:0,next:0})}
+  if(!r.rated&&r.ranked!==false&&r.moves.length>=2&&(result==='1-0'||result==='0-1'||result==='1/2-1/2')&&rankable(r)){
+    try{const x=rank.applyGame({w:r.seats.w.idn,b:r.seats.b.idn,result,room:r.id,reason,plies:plies(r),pgn:pgnOf(r)});if(x&&x.w)r.rank={w:{rating:x.w.rating,delta:x.w.delta},b:{rating:x.b.rating,delta:x.b.delta}};else r.rank={skipped:true}}catch(e){log('rank failed',e.message)}}
   log('game over',r.id,'#'+r.gameNo,result,reason,'plies',plies(r),r.rated?'rated':'casual');push(r)}
 function applyMove(r,c,m){const now=Date.now();
   if(r.status!=='active')return 'game not active';if(r.chess.turn()!==c)return 'not your turn';
@@ -72,7 +83,7 @@ function applyMove(r,c,m){const now=Date.now();
   if(r.chess.in_draw()){finish(r,'1/2-1/2','50-move rule');return null}
   armFlag(r);push(r);return null}
 function rematchGo(r){const w=r.seats.w;r.seats.w=r.seats.b;r.seats.b=w;for(const c of['w','b'])if(r.seats[c])for(const sk of r.seats[c].socks)if(sk.setSeat)sk.setSeat(c);r.chess=new Chess();r.moves=[];r.gameNo++;r.status='active';r.result=null;r.reason=null;
-  r.clocks={w:r.tc?r.tc.base*1e3:0,b:r.tc?r.tc.base*1e3:0};r.turnStart=null;r.drawOffer=null;r.rematch={w:false,b:false};r.ratingResult=null;push(r)}
+  r.clocks={w:r.tc?r.tc.base*1e3:0,b:r.tc?r.tc.base*1e3:0};r.turnStart=null;r.drawOffer=null;r.rematch={w:false,b:false};r.ratingResult=null;r.rank=null;push(r)}
 /* ---- result reporting to Traders City ---- */
 function enqueue(p){queue.push(p);dirty=true;setTimeout(flushQueue,50)}
 let flushing=false;
@@ -92,9 +103,9 @@ async function flushQueue(){if(flushing||!queue.length)return;flushing=true;
 setInterval(flushQueue,10000).unref();
 /* ---- persistence ---- */
 function save(){if(!dirty)return;dirty=false;try{
-  const out={rooms:[...rooms.values()].map(r=>({id:r.id,created:r.created,act:r.act,rated:r.rated,tc:r.tc,status:r.status,result:r.result,reason:r.reason,gameNo:r.gameNo,moves:r.moves,clocks:r.clocks,
-    turnStart:r.turnStart,rematch:r.rematch,drawOffer:r.drawOffer,ratingResult:r.ratingResult,
-    seats:Object.fromEntries(['w','b'].map(c=>[c,r.seats[c]&&{uid:r.seats[c].uid,name:r.seats[c].name,rating:r.seats[c].rating,key:r.seats[c].key,seen:r.seats[c].seen}]))})),queue};
+  const out={rooms:[...rooms.values()].map(r=>({id:r.id,created:r.created,act:r.act,rated:r.rated,ranked:r.ranked,tc:r.tc,status:r.status,result:r.result,reason:r.reason,gameNo:r.gameNo,moves:r.moves,clocks:r.clocks,
+    turnStart:r.turnStart,rematch:r.rematch,drawOffer:r.drawOffer,ratingResult:r.ratingResult,rank:r.rank,
+    seats:Object.fromEntries(['w','b'].map(c=>[c,r.seats[c]&&{idn:r.seats[c].idn,uid:r.seats[c].uid,name:r.seats[c].name,rating:r.seats[c].rating,key:r.seats[c].key,seen:r.seats[c].seen}]))})),queue};
   fs.mkdirSync(path.dirname(CFG.dataFile),{recursive:true});const t=CFG.dataFile+'.tmp';fs.writeFileSync(t,JSON.stringify(out),{mode:0o600});fs.renameSync(t,CFG.dataFile)}catch(e){log('save failed',e.message);dirty=true}}
 function load(){try{const d=JSON.parse(fs.readFileSync(CFG.dataFile,'utf8'));
   for(const x of d.rooms||[]){const r={...x,chess:new Chess(),timer:null,spec:new Set(),seats:{w:null,b:null}};
@@ -113,23 +124,39 @@ setInterval(()=>{const now=Date.now();for(const r of rooms.values()){
 const hits=new Map();setInterval(()=>hits.clear(),3600e3).unref();
 const clientIp=q=>{const x=q.headers['x-forwarded-for'];return (q.socket.remoteAddress==='127.0.0.1'&&x?x.split(',')[0].trim():q.socket.remoteAddress)||'?'};
 function json(res,code,o,extra){const s=JSON.stringify(o);res.writeHead(code,Object.assign({'content-type':'application/json; charset=utf-8','cache-control':'no-store','content-length':Buffer.byteLength(s)},extra||{}));res.end(s)}
-function body(req){return new Promise((ok,no)=>{let b='';req.on('data',d=>{b+=d;if(b.length>8192){no(new Error('too large'));req.destroy()}});req.on('end',()=>{try{ok(b?JSON.parse(b):{})}catch(e){no(new Error('invalid json'))}});req.on('error',no)})}
+function body(req,lim){lim=lim||8192;return new Promise((ok,no)=>{let b='';req.on('data',d=>{b+=d;if(b.length>lim){no(new Error('too large'));req.destroy()}});req.on('end',()=>{try{ok(b?JSON.parse(b):{})}catch(e){no(new Error('invalid json'))}});req.on('error',no)})}
 const server=http.createServer(async(req,res)=>{
   const origin=req.headers.origin,cors={};if(origin&&CFG.origins.includes(origin)){cors['access-control-allow-origin']=origin;cors.vary='Origin'}
   cors['access-control-allow-methods']='GET, POST, OPTIONS';cors['access-control-allow-headers']='content-type';
   const url=(req.url||'').split('?')[0];
   if(req.method==='OPTIONS'){res.writeHead(204,cors);res.end();return}
   try{
-    if(req.method==='GET'&&url==='/mp/health')return json(res,200,{ok:true,rooms:rooms.size,active:[...rooms.values()].filter(r=>r.status==='active').length,queued:queue.length,uptime:Math.round(process.uptime())},cors);
+    if(req.method==='GET'&&url==='/mp/health')return json(res,200,{ok:true,rooms:rooms.size,active:[...rooms.values()].filter(r=>r.status==='active').length,queued:queue.length,analysis:an.stats(),tg:rank.tgConfigured(),uptime:Math.round(process.uptime())},cors);
     let m;
     if(req.method==='GET'&&(m=/^\/mp\/api\/room\/([a-z0-9]{8})$/.exec(url))){const r=rooms.get(m[1]);if(!r)return json(res,404,{ok:false,error:'room not found'},cors);
       return json(res,200,{ok:true,room:r.id,status:r.status,rated:r.rated,open:openSeat(r),tc:r.tc&&r.tc.label||'none',players:{w:pv(r.seats.w),b:pv(r.seats.b)},result:r.result,gameNo:r.gameNo},cors)}
+    if(req.method==='POST'&&url==='/mp/api/analyze'){
+      if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
+      const ip=clientIp(req),k='az:'+ip,n=(hits.get(k)||0)+1;hits.set(k,n);if(n>CFG.analyzePerHour)return json(res,429,{ok:false,error:'Too many analyses this hour, try later'},cors);
+      const b=await body(req,48000);
+      try{const out=await an.analyze({pgn:b.pgn,moves:b.moves,fen:b.fen,depth:b.depth});return json(res,200,out,cors)}
+      catch(e){return json(res,e.code==='bad'?400:e.code==='busy'?503:500,{ok:false,error:String(e.message||e).slice(0,160)},cors)}}
+    if(req.method==='POST'&&url==='/mp/api/me'){
+      if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
+      const ip=clientIp(req),k='me:'+ip,n=(hits.get(k)||0)+1;hits.set(k,n);if(n>CFG.meLimitPerHour)return json(res,429,{ok:false,error:'slow down'},cors);
+      const b=await body(req,6000),idn=rank.identify(b.auth);if(idn)rank.setHandle(idn);
+      return json(res,200,{ok:true,tgConfigured:rank.tgConfigured(),tgInvalid:!!(b.auth&&b.auth.init&&(!idn||idn.kind!=='tg')),identity:idn?{kind:idn.kind,name:rank.rec(idn.id)&&rank.rec(idn.id).name||idn.name,username:idn.username,verified:idn.verified}:null,card:rank.card(idn),history:rank.history(idn)},cors)}
+    if(url==='/mp/api/leaderboard'&&(req.method==='GET'||req.method==='POST')){
+      const ip=clientIp(req),k='lb:'+ip,n=(hits.get(k)||0)+1;hits.set(k,n);if(n>CFG.meLimitPerHour)return json(res,429,{ok:false,error:'slow down'},cors);
+      let idn=null,limit=50;if(req.method==='POST'){if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});const b=await body(req,6000);idn=rank.identify(b.auth);limit=+b.limit||50}
+      else{const q=new URL(req.url,'http://x').searchParams;limit=+q.get('limit')||50}
+      return json(res,200,Object.assign({ok:true},rank.leaderboard(limit,idn&&idn.id),{me:idn?rank.card(idn):null}),cors)}
     if(req.method==='POST'&&url==='/mp/api/create'){
       if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
       const ip=clientIp(req),n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>CFG.createPerHour)return json(res,429,{ok:false,error:'too many rooms, try later'},cors);
       if(rooms.size>=CFG.maxRooms)return json(res,503,{ok:false,error:'server full'},cors);
       const b=await body(req);let side=b.side==='w'||b.side==='b'?b.side:(crypto.randomInt(2)?'w':'b');const tc=Object.prototype.hasOwnProperty.call(TCS,b.tc)?b.tc:'none';
-      const r=newRoom({tc,rated:false});const s=seatObj({name:b.name},'Guest');s.seen=false;r.seats[side]=s;
+      const r=newRoom({tc,rated:false,ranked:b.ranked!==false&&b.ranked!==0&&b.ranked!=='0'});const s=seatObj({name:b.name},'Guest');s.seen=false;r.seats[side]=s;
       return json(res,200,{ok:true,room:r.id,seat:side,key:s.key,tc,link:'https://gambit.playtraderscity.com/?room='+r.id},cors)}
     if(url.startsWith('/mp/api/internal/')){
       if(!eqSecret(req.headers['x-gambit-secret'],CFG.secret))return json(res,401,{ok:false,error:'unauthorized'});
@@ -150,7 +177,7 @@ const server=http.createServer(async(req,res)=>{
     json(res,404,{ok:false,error:'not found'},cors)}
   catch(e){json(res,400,{ok:false,error:String(e.message||e).slice(0,80)},cors)}});
 /* ---- websocket ---- */
-const wss=new WebSocketServer({noServer:true,maxPayload:4096});
+const wss=new WebSocketServer({noServer:true,maxPayload:8192});
 server.on('upgrade',(req,sock,head)=>{const o=req.headers.origin;if((req.url||'').split('?')[0]!=='/mp/ws'||(o&&!CFG.origins.includes(o))){sock.write('HTTP/1.1 403 Forbidden\r\n\r\n');sock.destroy();return}
   wss.handleUpgrade(req,sock,head,ws=>wss.emit('connection',ws,req))});
 wss.on('connection',ws=>{ws.alive=true;ws.on('pong',()=>{ws.alive=true});let room=null,seat=null,tok=30,tu=Date.now();ws.setSeat=c=>{seat=c};
@@ -164,7 +191,8 @@ wss.on('connection',ws=>{ws.alive=true;ws.on('pong',()=>{ws.alive=true});let roo
       if(!c){const o=openSeat(r);if(o&&!r.rated&&r.status==='waiting'){r.seats[o]=seatObj({name:m.name},'Guest');c=o;tell(ws,{t:'seat',seat:o,key:r.seats[o].key})}}
       room=r;seat=c||'s';
       if(seat==='s'){r.spec.add(ws);if(r.spec.size>50){r.spec.delete(ws);return ws.close(1008,'full')}}
-      else{const s=r.seats[seat];for(const old of s.socks)if(old!==ws){tell(old,{t:'err',error:'Opened in another tab',fatal:true});old.close()}s.socks.clear();s.socks.add(ws);s.seen=true;s.discAt=0;if(m.name&&!s.uid)s.name=clean(m.name,s.name);startIfReady(r)}
+      else{const s=r.seats[seat];for(const old of s.socks)if(old!==ws){tell(old,{t:'err',error:'Opened in another tab',fatal:true});old.close()}s.socks.clear();s.socks.add(ws);s.seen=true;s.discAt=0;if(m.name&&!s.uid)s.name=clean(m.name,s.name);
+        if(!s.uid&&!r.rated){const idn=rank.identify(m.auth);if(idn){s.idn=idn;s.name=idn.name}}startIfReady(r)}
       return push(r)}
     if(!room)return;const r=room;
     if(seat==='s')return tell(ws,{t:'err',error:'Spectators cannot do that'});
@@ -183,4 +211,4 @@ if(require.main===module){
   if(!CFG.secret)log('WARNING: GAMBIT_SECRET not set, internal API is disabled');
   load();server.listen(CFG.port,CFG.host,()=>log('afec-gambit-mp on',CFG.host+':'+CFG.port));
   const bye=()=>{dirty=true;save();process.exit(0)};process.on('SIGTERM',bye);process.on('SIGINT',bye)}
-module.exports={server,rooms,CFG,queue,flushQueue};
+module.exports={server,rooms,CFG,queue,flushQueue,rank};

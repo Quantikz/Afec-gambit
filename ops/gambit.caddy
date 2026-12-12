@@ -25,7 +25,7 @@ gambit.playtraderscity.com {
 	}
 	handle {
 		root * /opt/afec-gambit/src
-		@nocache path / /index.html /sw.js /manifest.webmanifest /mp.js
+		@nocache path / /index.html /sw.js /manifest.webmanifest /mp.js /ga.js /play.html
 		header @nocache Cache-Control "no-cache"
 		header /manifest.webmanifest Content-Type "application/manifest+json"
 		file_server

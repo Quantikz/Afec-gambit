@@ -92,7 +92,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .phead{padding:4px 16px 10px;display:flex;align-items:flex-end;gap:12px}.phead div:first-child{flex:1}.phead small{display:block;font-size:13px;color:var(--pr);font-weight:700}.phead strong{font-size:20px;font-weight:800;line-height:1.2}
 </style>
 <section id="bs" class="scr" hidden>
-<header class="bar" style="padding-left:4px"><button class="ib" id="back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h1 id="bt" style="font-size:18px;font-weight:600">Coached game</h1><span class="chip" id="bchip"></span><div class="pb hpb" id="barT"></div><button class="ib on" id="vb2" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ib fsb" id="fsb" aria-label="Full screen" title="Full screen"><svg class="i in" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="i out" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ib" id="menu" aria-label="Game menu"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></header>
+<header class="bar" style="padding-left:4px"><button class="ib" id="hb" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button><button class="ib" id="back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h1 id="bt" style="font-size:18px;font-weight:600">Coached game</h1><span class="chip" id="bchip"></span><div class="pb hpb" id="barT"></div><button class="ib on" id="vb2" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ib fsb" id="fsb" aria-label="Full screen" title="Full screen"><svg class="i in" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="i out" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ib" id="menu" aria-label="Game menu"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></header>
 <div class="stage">
 <div class="seg3" id="ptabs" role="tablist"><button role="tab" data-pt="you">For you</button><button role="tab" data-pt="daily">Daily</button><button role="tab" data-pt="rush">Rush 3 min</button></div>
 <div class="phead" id="phead"></div>
@@ -155,6 +155,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #bs.wn{height:auto!important;padding-bottom:calc(80px + var(--app-bottom))}
 .tgapp #app{padding-top:var(--app-top)}
 .tgapp .fsb,.tgapp #bs>header #back{display:none}
+#bs>header #hb{width:auto;height:36px;padding:0 12px 0 8px;margin:0 2px 0 4px;border-radius:18px;background:var(--s2);font-size:13px;font-weight:700;display:flex;flex-direction:row;gap:4px;align-items:center;flex:none;white-space:nowrap}#bs>header #hb svg.i{width:20px;height:20px}
 #bs>header.bar{height:48px;padding:0 4px;gap:2px;position:relative;flex:none}
 #bs>header.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #bs>header .ib{width:42px;height:44px}
@@ -810,16 +811,18 @@ function end(){const hl=G.history().length;let res=null;
   finish(r,why);return true}
 const avg=o=>{const v=Object.values(o);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
 function engAcc(){const out=[],h=G.history({verbose:true});h.forEach((m,i)=>{if(m.color!==uc&&evals[i]!=null){const b=i>0?evals[i-1]:20;if(b!=null)out.push(accOf(b,evals[i],m.color))}});return out.length?Math.round(out.reduce((a,b)=>a+b,0)/out.length):null}
+let LASTPGN='';
 function finish(r,why){over=true;busy=true;gid++;stopEng();if(CK)CK.on=false;
   const a=avg(acc),ea=engAcc(),g=S.get('games',[]);g.push({d:today(),l:lvl,r,a,b:tally.B||0,m:tally.M||0});S.set('games',g.slice(-80));S.set('game',null);
+  let pgn='';try{pgn=GGA.makePgn({white:uc==='w'?(SET.name||'You'):'Stockfish level '+lvl,black:uc==='w'?'Stockfish level '+lvl:(SET.name||'You'),result:r==='Draw'?'1/2-1/2':(r==='Win')===(uc==='w')?'1-0':'0-1',sans:G.history(),fen:startFen,event:'Afec Gambit vs Stockfish'});LASTPGN=pgn;GGA.recordLocal(pgn,'vs Stockfish L'+lvl+' · '+r)}catch(e){}
   const ev=G.history().map((_,i)=>evals[i]??null),mom=Object.keys(notes).filter(k=>notes[k].tag==='B'||notes[k].tag==='M').map(k=>({ply:+k,san:notes[k].san,tag:notes[k].tag,txt:notes[k].txt}));
-  S.set('last',{d:today(),r,why,l:lvl,a,ea,n:G.history().length,ev,cnt:{...tally,best:Object.values(marks).filter(t=>t==='').length},mom,uc});
+  S.set('last',{pgn,d:today(),r,why,l:lvl,a,ea,n:G.history().length,ev,cnt:{...tally,best:Object.values(marks).filter(t=>t==='').length},mom,uc});
   sndEnd(r==='Win');renderBoard();acts();const head=r==='Win'?'You won':r==='Loss'?'You lost':'Draw';
   say([pend,`${head} ${why}.`,a!=null?`Your accuracy was ${a} percent with ${tally.B||0} blunders.`:''].filter(Boolean).join(' '));pend='';
   pendH=`<p><b>${head}</b> ${esc(why)}. Tap any move in the list to see what I said about it, or open your report in Me.</p>`;coachSay(pendH,userChips());
   sheet(`<h2>${head}</h2><p class="sm mut" style="margin:0">${esc(why)} · Stockfish level ${lvl}</p><div class="res"><div><b>${a??'–'}${a!=null?'%':''}</b><span>Your accuracy</span></div><div><b style="color:var(--blt)">${tally.B||0}</b><span>Blunders</span></div><div><b style="color:var(--mit)">${tally.M||0}</b><span>Mistakes</span></div></div>
-    <p class="sm mut">Accuracy uses the lichess-style win-chance formula on quick Stockfish checks, so treat it as a guide.</p><button class="btn" data-x="rp">See the full report</button><div class="row" style="margin-top:8px"><button class="btn ton" data-x="re">Rematch</button><button class="btn out" data-x="nw">New settings</button></div>`,
-    b=>{const x=b.dataset.x;if(!x)return;closeSheet();if(x==='re')newGame();if(x==='rp')show('me');if(x==='nw')setupSheet()})}
+    <p class="sm mut">Accuracy uses the lichess-style win-chance formula on quick Stockfish checks, so treat it as a guide.</p><button class="btn" data-x="rp">See the full report</button><div class="row" style="margin-top:8px"><button class="btn ton" data-x="an">Analyze with Stockfish</button><button class="btn out" data-x="cp">Copy PGN</button></div><div class="row" style="margin-top:8px"><button class="btn ton" data-x="re">Rematch</button><button class="btn out" data-x="nw">New settings</button></div><div class="row" style="margin-top:8px"><button class="btn out" data-x="hm">Back to Home</button></div>`,
+    b=>{const x=b.dataset.x;if(!x)return;if(x==='cp'){GGA.copy(LASTPGN,'PGN copied');return}closeSheet();if(x==='re')newGame();if(x==='rp')show('me');if(x==='nw')setupSheet();if(x==='an')GGA.openAnalyze({pgn:LASTPGN,title:'vs Stockfish level '+lvl});if(x==='hm')show('home')})}
 function initClock(k,st){if(!k||k==='none'){CK=null;return}const[m,i]=k.split('+').map(Number);CK=st||{w:m*60000,b:m*60000,inc:i*1000};CK.on=false;CK.ts=0;CK.paused=false}
 function clockAfter(col){if(!CK||mode!=='play')return;CK[col]+=CK.inc;CK.on=true;CK.ts=performance.now()}
 setInterval(()=>{if(!CK||!CK.on||CK.paused||over||mode!=='play'||scr!=='bs'){if(CK)CK.ts=performance.now();return}const now=performance.now(),t=G.turn();CK[t]-=now-CK.ts;CK.ts=now;
@@ -968,6 +971,9 @@ $('#vb1').onclick=$('#vb2').onclick=()=>{unlock();SET.voice=!SET.voice;saveSet()
 $('#rep').onclick=()=>{unlock();say(lastSay||$('#ctext').textContent,true)};
 $('#vstat').onclick=()=>{unlock();if(!SET.voice){SET.voice=true;saveSet();vIcon();say('Coach voice on.')}else voiceHelp()};
 $('#back').onclick=()=>{unlock();show(mode==='lesson'?'learn':mode==='drill'?'learn':'home')};
+$('#hb').onclick=()=>{unlock();goHomeAll()};
+function goHomeAll(){try{stopSpeech()}catch(e){}try{if(!$('#scrim').hidden){if(preview&&!SET.preview)return;closeSheet()}}catch(e){}try{window.GGA&&GGA.closeAll()}catch(e){}try{window.GMP&&GMP.close&&GMP.close()}catch(e){}show('home')}
+window.gambitHome=goHomeAll;
 
 /* screens */
 function mini(fen,size){const g=grid(new Chess(fen)),t=THEMES[SET.theme]||THEMES.slate;let h=`<div class="mini" style="width:${size}px;height:${size}px">`;for(let r=7;r>=0;r--)for(let f=0;f<8;f++){const s=F[f]+(r+1),p=g[s];h+=`<div style="background:${(f+r)%2?t[0]:t[1]}">${p?`<img src="${PC[p.color+p.type.toUpperCase()]}" alt="">`:''}</div>`}return h+'</div>'}
@@ -996,7 +1002,7 @@ function show(s){if(scr==='bs'&&mode==='play'&&!over){if(preview){G.undo();previ
   if(s==='play'){if(!(mode==='play'&&scr==='bs')){if(!restore())newGame();else{setMode();go()}}s='bs'}else if(s==='puzzle'){rush=null;pt='you';const L=puzList(),sv=S.get('solved',{}),i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?0:i);s='bs'}
   else{gid++;stopEng();LV=null;rush=null}
   scr=s;for(const id of['home','bs','learn','me'])$('#'+id).hidden=id!==s;if(s!=='bs')$('#nav').hidden=false;else setMode();navSel();window.scrollTo(0,0);
-  if(s==='home')drawHome();if(s==='learn')drawLearn();if(s==='me')drawMe()}
+  if(s==='home'){drawHome();homeRank()}if(s==='learn')drawLearn();if(s==='me')drawMe()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('.nv');if(b){unlock();show(b.dataset.go)}});
 function drawHome(){const d=dayNo(),P=PLAN[d-1],done=S.get('plan',{}),nd=P.k.filter((_,j)=>done[(d-1)+'-'+j]).length,hr=new Date().getHours(),g=S.get('games',[]),sg=S.get('game',null),mo=S.get('motifs',{}),top=Object.keys(mo).sort((a,b)=>mo[b]-mo[a])[0],les=S.get('lessons',{}),nl=LES.findIndex((_,i)=>!les[i]);
   const l5=g.slice(-5),f5=g.slice(0,5),acA=l5.filter(x=>x.a!=null),bpg=a=>a.length?(a.reduce((s,x)=>s+x.b,0)/a.length).toFixed(1):'–';
@@ -1006,9 +1012,11 @@ function drawHome(){const d=dayNo(),P=PLAN[d-1],done=S.get('plan',{}),nd=P.k.fil
   ${P.k.map((k,j)=>`<label class="task"><input type="checkbox" data-t="${d-1}-${j}"${done[(d-1)+'-'+j]?' checked':''}><span>${esc(k)}</span></label>`).join('')}
   <button class="btn" data-h="${nl>=0?'lesson':'play'}">${nl>=0?`Continue learning: ${esc(LES[nl].t)}`:'Play a coached game'}</button></section>${cont}
   <section class="card"><h2>Play a friend</h2><div class="sm mut">Create a room, send the invite link, and play live with clocks, draw offers and rematch.</div><button class="btn ton" data-h="mp">Play a friend (multiplayer)</button></section>
+  <section class="card"><h2>Rankings</h2><div class="sm mut" id="rkl">Ranked games change your Elo (start 500). In Telegram you are signed in automatically.</div><div class="row"><button class="btn ton" data-h="rank">Leaderboard</button><button class="btn ton" data-h="an">Analyze Game / PGN</button></div></section>
   <section class="insight"><svg class="i" viewBox="0 0 24 24" style="stroke:var(--pr)">${IC.bulb}</svg><div>${top?`Your most common mistake so far: <b>${esc(MOT[top].toLowerCase())}</b> (${mo[top]}×). Your puzzles now start with positions from your own games.`:'Play a coached game and I will start spotting your patterns, then turn your mistakes into puzzles.'}</div></section>
   <section class="stats"><div class="stat"><b>${acA.length?Math.round(acA.reduce((s,x)=>s+x.a,0)/acA.length)+'%':'–'}</b><span>Accuracy, last 5</span></div><div class="stat"><b>${bpg(l5)}</b><span>Blunders a game</span>${g.length>=6?`<em>first 5: ${bpg(f5)}</em>`:''}</div><div class="stat"><b>${S.get('streak',0)}</b><span>Puzzle streak</span></div></section>`}
-$('#homew').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;unlock();const h=b.dataset.h;if(h==='play')show('play');if(h==='mp'&&window.GMP)GMP.open();if(h==='lesson'){const les=S.get('lessons',{});openLessonScr(LES.findIndex((_,i)=>!les[i]))}});
+function homeRank(){const el=$('#rkl');if(!el||!window.GGA||!GGA.mine)return;GGA.mine().then(m=>{const e2=$('#rkl');if(!e2||!m||!m.ok||!m.card)return;const c=m.card,id=m.identity;e2.textContent=(id?(id.kind==='tg'?'Telegram '+(id.username?'@'+id.username:id.name):id.name):'Guest')+' · Elo '+c.rating+(c.rank?' · rank #'+c.rank+' of '+c.total:' · play a ranked game to enter the board')})}
+$('#homew').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;unlock();const h=b.dataset.h;if(h==='play')show('play');if(h==='mp'&&window.GMP)GMP.open();if(h==='rank'&&window.GGA)GGA.openLeaderboard();if(h==='an'&&window.GGA)GGA.openAnalyze({});if(h==='lesson'){const les=S.get('lessons',{});openLessonScr(LES.findIndex((_,i)=>!les[i]))}});
 $('#homew').addEventListener('change',e=>{const k=e.target.dataset.t;if(!k)return;const d=S.get('plan',{});d[k]=e.target.checked;S.set('plan',d);drawHome()});
 function openLessonScr(i){scr='bs';for(const id of['home','learn','me'])$('#'+id).hidden=true;$('#bs').hidden=false;openLesson(Math.max(0,i));window.scrollTo(0,0)}
 function drawLearn(){const d=dayNo(),les=S.get('lessons',{}),w=S.get('drills',{}),mo=S.get('motifs',{}),tot=Object.values(mo).reduce((a,b)=>a+b,0);
@@ -1028,11 +1036,12 @@ function drawMe(){const L=S.get('last',null),g=S.get('games',[]);let h='';
     <section class="card" style="padding:12px"><div class="row sm mut" style="justify-content:space-between"><span>Evaluation</span><span>White ahead above the line</span></div><svg viewBox="0 0 356 96" style="width:100%;height:auto;display:block" aria-label="Evaluation over the game"><rect width="356" height="96" rx="8" fill="#2a2f36"/>${pts.length?`<path d="M0 96 L${pts.join(' L')} L${((ev.length-1)*356/(n-1)).toFixed(1)} 96 Z" fill="#e6e8eb"/>`:''}<line x1="0" y1="48" x2="356" y2="48" stroke="#7d8590" stroke-dasharray="3 3"/></svg></section>
     <section class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="stat"><b style="color:var(--pr)">${c.best||0}</b><span>Good or best</span></div><div class="stat"><b style="color:var(--in)">${c.I||0}</b><span>Inaccuracy</span></div><div class="stat"><b style="color:var(--mit)">${c.M||0}</b><span>Mistake</span></div><div class="stat"><b style="color:var(--blt)">${c.B||0}</b><span>Blunder</span></div></section>
     <section class="card"><h2>Key moments</h2>${(L.mom||[]).length?L.mom.map(m=>`<div class="li"><span class="vd ${m.tag}">${mk(m.tag)}</span><span style="font-size:14px"><b>${Math.floor(m.ply/2)+1}. ${esc(m.san)}</b> ${esc(m.txt)}</span></div>`).join(''):'<p class="sm mut" style="margin:0">No mistakes or blunders. Clean game.</p>'}
-    ${(L.mom||[]).length?'<button class="btn" data-pz="1">Practise these moments as puzzles</button>':''}</section>`}
+    ${(L.mom||[]).length?'<button class="btn" data-pz="1">Practise these moments as puzzles</button>':''}</section>
+    ${L.pgn?'<section class="card"><h2>Full game analysis</h2><div class="sm mut">Stockfish 17.1 checks every move of this game and lists each as best, good, inaccuracy, mistake or blunder.</div><button class="btn" data-an="1">Analyze with Stockfish</button><button class="btn out" data-cpg="1">Copy PGN</button></section>':''}`}
   else h+='<section class="card"><h2>No games yet</h2><p class="sm mut" style="margin:0">Finish a coached game and your report appears here: accuracy, the evaluation graph and the key moments.</p><button class="btn" data-pl="1">Play a coached game</button></section>';
   h+=`<section class="card"><h2>All games</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th class="n">Level</th><th>Result</th><th class="n">Acc.</th><th class="n">Blund.</th></tr></thead><tbody>${g.slice(-15).reverse().map(x=>`<tr><td>${esc(x.d)}</td><td class="n">${+x.l}</td><td>${esc(x.r)}</td><td class="n">${x.a!=null?+x.a+'%':'–'}</td><td class="n">${+x.b}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">None yet</td></tr>'}</tbody></table></div></section>`;
   $('#mew').innerHTML=h}
-$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.pz)show('puzzle');if(b.dataset.pl)show('play')});
+$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L0=S.get('last',null);if(b.dataset.an&&L0&&L0.pgn)GGA.openAnalyze({pgn:L0.pgn,title:'Last game'});if(b.dataset.cpg&&L0&&L0.pgn)GGA.copy(L0.pgn,'PGN copied');if(b.dataset.pz)show('puzzle');if(b.dataset.pl)show('play')});
 
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden&&!(preview&&!SET.preview))closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
@@ -1067,4 +1076,5 @@ console.log('Afec Gambit build __BUILD__');applyTheme();vIcon();$('#meb').textCo
 }
 </script>
 <script src="mp.js"></script>
+<script src="ga.js"></script>
 </body></html>
