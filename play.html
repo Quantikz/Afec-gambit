@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1114"><meta name="robots" content="noindex">
+<title>Gambit multiplayer</title>
+<style>
+/* Lean multiplayer-only page (Traders City embed). Loads only chess.js, mp.js and the 12 piece SVGs:
+   no Stockfish, WASM, voice, coach or service worker. */
+html,body{margin:0;height:100%;height:100dvh;background:#0f1114;color:#e6e8eb;font:16px/1.45 system-ui,Roboto,sans-serif;overflow:hidden}
+</style>
+</head><body>
+<script>var PC={"wK":"assets/pieces/wK.svg","wQ":"assets/pieces/wQ.svg","wR":"assets/pieces/wR.svg","wB":"assets/pieces/wB.svg","wN":"assets/pieces/wN.svg","wP":"assets/pieces/wP.svg","bK":"assets/pieces/bK.svg","bQ":"assets/pieces/bQ.svg","bR":"assets/pieces/bR.svg","bB":"assets/pieces/bB.svg","bN":"assets/pieces/bN.svg","bP":"assets/pieces/bP.svg"};</script>
+<script src="chess.js"></script>
+<script src="mp.js"></script>
+<script>
+/* no room in the link: show the multiplayer lobby */
+if(!/[?&]room=[a-z0-9]{8}/i.test(location.search)&&window.GMP)GMP.open();
+</script>
+</body></html>

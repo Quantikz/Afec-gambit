@@ -33,7 +33,7 @@ function keyGet(r){try{return localStorage.getItem('gmp.k.'+r)}catch(e){return n
 function linkFor(r){return location.origin+'/?room='+r}
 function show(){root.hidden=false}
 function leave(){closed=true;if(ws)try{ws.close()}catch(e){}ws=null;S=null;room=null;clearInterval(tick);sel=null;
-  if(EMBED){parentMsg({event:'close'});return}
+  if(EMBED&&window.parent!==window){parentMsg({event:'close'});return}
   root.hidden=true;try{var u=new URL(location.href);u.searchParams.delete('room');u.searchParams.delete('sk');history.replaceState(null,'',u.pathname+(u.search||''))}catch(e){}}
 /* ---------- lobby ---------- */
 function lobby(){show();var seg=function(id,items,cur){return '<div class="seg" id="'+id+'">'+items.map(function(x){return '<button data-v="'+x[0]+'" class="'+(x[0]===cur?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'};
