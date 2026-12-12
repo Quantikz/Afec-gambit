@@ -1,0 +1,33 @@
+# /etc/caddy/gambit.caddy on the Contabo VPS (copy kept here for reference; not deployed from git)
+# Afec Gambit: web app (static files from the git clone) + engine API (3040) + multiplayer rooms/WebSocket (3043) + Telegram bot webhook (3042)
+gambit.playtraderscity.com {
+	encode zstd gzip
+	header {
+		# the game may be framed by Telegram and by Traders City (in-game Gambit overlay)
+		Content-Security-Policy "frame-ancestors 'self' https://*.telegram.org https://playtraderscity.com https://www.playtraderscity.com"
+	}
+	@private path /server/* /src/* /ops/* /node_modules/* /mp-data/* /package.json /package-lock.json /.git/* /ecosystem.config.js /build.py
+	handle @private {
+		respond 404
+	}
+	handle /engine/* {
+		reverse_proxy 127.0.0.1:3040
+	}
+	handle /mp/* {
+		# REST + WebSocket upgrade (/mp/ws): Caddy proxies Upgrade requests transparently
+		reverse_proxy 127.0.0.1:3043 {
+			stream_timeout 12h
+			stream_close_delay 5s
+		}
+	}
+	handle /tg/webhook {
+		reverse_proxy 127.0.0.1:3042
+	}
+	handle {
+		root * /opt/afec-gambit/src
+		@nocache path / /index.html /sw.js /manifest.webmanifest /mp.js
+		header @nocache Cache-Control "no-cache"
+		header /manifest.webmanifest Content-Type "application/manifest+json"
+		file_server
+	}
+}

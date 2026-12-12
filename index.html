@@ -1005,9 +1005,10 @@ function drawHome(){const d=dayNo(),P=PLAN[d-1],done=S.get('plan',{}),nd=P.k.fil
   <section class="card"><div class="row"><div class="prog" style="flex:1"><i style="width:${Math.round(nd/P.k.length*100)}%"></i></div><span class="sm mut">${nd} of ${P.k.length} done</span></div>
   ${P.k.map((k,j)=>`<label class="task"><input type="checkbox" data-t="${d-1}-${j}"${done[(d-1)+'-'+j]?' checked':''}><span>${esc(k)}</span></label>`).join('')}
   <button class="btn" data-h="${nl>=0?'lesson':'play'}">${nl>=0?`Continue learning: ${esc(LES[nl].t)}`:'Play a coached game'}</button></section>${cont}
+  <section class="card"><h2>Play a friend</h2><div class="sm mut">Create a room, send the invite link, and play live with clocks, draw offers and rematch.</div><button class="btn ton" data-h="mp">Play a friend (multiplayer)</button></section>
   <section class="insight"><svg class="i" viewBox="0 0 24 24" style="stroke:var(--pr)">${IC.bulb}</svg><div>${top?`Your most common mistake so far: <b>${esc(MOT[top].toLowerCase())}</b> (${mo[top]}×). Your puzzles now start with positions from your own games.`:'Play a coached game and I will start spotting your patterns, then turn your mistakes into puzzles.'}</div></section>
   <section class="stats"><div class="stat"><b>${acA.length?Math.round(acA.reduce((s,x)=>s+x.a,0)/acA.length)+'%':'–'}</b><span>Accuracy, last 5</span></div><div class="stat"><b>${bpg(l5)}</b><span>Blunders a game</span>${g.length>=6?`<em>first 5: ${bpg(f5)}</em>`:''}</div><div class="stat"><b>${S.get('streak',0)}</b><span>Puzzle streak</span></div></section>`}
-$('#homew').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;unlock();const h=b.dataset.h;if(h==='play')show('play');if(h==='lesson'){const les=S.get('lessons',{});openLessonScr(LES.findIndex((_,i)=>!les[i]))}});
+$('#homew').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;unlock();const h=b.dataset.h;if(h==='play')show('play');if(h==='mp'&&window.GMP)GMP.open();if(h==='lesson'){const les=S.get('lessons',{});openLessonScr(LES.findIndex((_,i)=>!les[i]))}});
 $('#homew').addEventListener('change',e=>{const k=e.target.dataset.t;if(!k)return;const d=S.get('plan',{});d[k]=e.target.checked;S.set('plan',d);drawHome()});
 function openLessonScr(i){scr='bs';for(const id of['home','learn','me'])$('#'+id).hidden=true;$('#bs').hidden=false;openLesson(Math.max(0,i));window.scrollTo(0,0)}
 function drawLearn(){const d=dayNo(),les=S.get('lessons',{}),w=S.get('drills',{}),mo=S.get('motifs',{}),tot=Object.values(mo).reduce((a,b)=>a+b,0);
@@ -1065,4 +1066,5 @@ console.log('Afec Gambit build f18e687');applyTheme();vIcon();$('#meb').textCont
   s.onload=()=>{if(window.Telegram&&window.Telegram.WebApp)start(window.Telegram.WebApp)};document.head.appendChild(s)})();
 }
 </script>
+<script src="mp.js"></script>
 </body></html>
