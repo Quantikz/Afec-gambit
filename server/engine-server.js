@@ -8,7 +8,7 @@
 const http=require('http'),{spawn}=require('child_process'),path=require('path'),fs=require('fs');
 const {Chess}=require('../chess.js');
 const CFG={port:+process.env.PORT||3040,host:'127.0.0.1',
-  bin:process.env.SF_BIN||(fs.existsSync('/opt/afec-gambit/bin/stockfish18')?'/opt/afec-gambit/bin/stockfish18':'/opt/afec-gambit/bin/stockfish17'),
+  bin:process.env.SF_BIN||(['stockfish19','stockfish18','stockfish17'].map(n=>'/opt/afec-gambit/bin/'+n).find(p=>fs.existsSync(p))||'/opt/afec-gambit/bin/stockfish17'),
   pool:+process.env.POOL||2,hashMb:+process.env.HASH_MB||32,
   cpus:process.env.CPUS||'2,3',nice:process.env.NICE||'15',          // low priority, pinned to two cores
   maxMovetime:3000,maxDepth:22,maxNodes:3e6,maxMultipv:12,defaultMovetime:700,
