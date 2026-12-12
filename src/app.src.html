@@ -127,7 +127,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #heard{text-align:center;font-size:13px;color:var(--mut);min-height:0;padding:0 16px}
 </style>
 <div class="side">
-<section class="coach" aria-live="polite"><div class="bym" id="bym" hidden></div><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 17.1)</span><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div>
+<section class="coach" aria-live="polite"><div class="bym" id="bym" hidden></div><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 18)</span><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div>
 </section>
 <div class="chips" id="chips"></div>
 <div id="heard"></div>
@@ -295,7 +295,7 @@ const dayNo=()=>{const a=new Date(S.get('start',today())+'T00:00:00'),b=new Date
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
 $('#lg').src=PC.wN;$('#cav').src=PC.wN;
 
-/* engine: native Stockfish 17 on our server first; the Stockfish 19 lite WASM engine in the browser is the offline fallback */
+/* engine: native Stockfish 18 on our server first; the Stockfish 19 lite WASM engine in the browser is the offline fallback */
 const ENG_URL=(location.hostname==='gambit.playtraderscity.com'?'':'https://gambit.playtraderscity.com')+'/engine/analyse';
 let srvDownUntil=0,newGameFlag=true,srvOk=null;
 const setDot=(c,t)=>{const d=$('#edot');if(d){d.style.background=c;d.title=t}};
@@ -345,7 +345,7 @@ async function localAnalyse(fen,cfg,ms,ng){
   return{best:u,s:{type:'cp',value:0},pv:[u],lines:[{v:0,m:u}]}}
 let Q=Promise.resolve();
 function analyse(fen,o={}){const run=async()=>{const lv=o.coach?20:(o.skill??20),cfg=levelCfg(lv);if(o.coach){cfg.mp=3;if(o.depth)cfg.depth=o.depth;if(o.search)cfg.search=o.search}if(o.stale&&o.stale())return{t:'cp',v:0,best:null,pv:[],lines:[],stale:true};const ms=o.ms||700,ng=newGameFlag;newGameFlag=false;let r=null;
-    if(Date.now()>=srvDownUntil){try{r=await srvAnalyse(fen,cfg,ms,ng);if(srvOk!==true){srvOk=true;setDot('var(--pr)','Stockfish 17 on the Gambit server');coachLabel('server')}}catch(e){if(Date.now()>=srvDownUntil)srvDownUntil=Date.now()+15000;if(srvOk!==false){srvOk=false;setDot('var(--in)','Offline engine (Stockfish 19 in your browser)');coachLabel('browser')}}}
+    if(Date.now()>=srvDownUntil){try{r=await srvAnalyse(fen,cfg,ms,ng);if(srvOk!==true){srvOk=true;setDot('var(--pr)','Stockfish 18 on the Gambit server');coachLabel('server')}}catch(e){if(Date.now()>=srvDownUntil)srvDownUntil=Date.now()+15000;if(srvOk!==false){srvOk=false;setDot('var(--in)','Offline engine (Stockfish 19 in your browser)');coachLabel('browser')}}}
     if(!r)r=await localAnalyse(fen,cfg,ms,ng);
     let best=r.best,pv=r.pv;
     if(cfg.weak){const legal=new Chess(fen).moves({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));best=weakPick(r.lines,legal,cfg.weak);pv=[best]}
@@ -378,7 +378,7 @@ const oppName=()=>mode==='play'||mode==='drill'?'Stockfish':(oth(uc)==='w'?'Whit
 /* coach engine context: the coach always judges at full strength, never at the opponent's level.
    It asks for 3 lines (multipv) so it can compare the best move with the alternatives. */
 let lastX=null;
-function coachLabel(src){const e=$('#clab');if(e)e.textContent=src==='browser'?'Coach (Stockfish 19, offline)':'Coach (Stockfish 17.1)'}
+function coachLabel(src){const e=$('#clab');if(e)e.textContent=src==='browser'?'Coach (Stockfish 19, offline)':'Coach (Stockfish 18)'}
 const bCache=new Map();
 function coachAnalyse(fen,ms,depth,search,stale){const key=fen+'|'+(depth||ms)+'|'+(search||'');if(bCache.has(key))return Promise.resolve(bCache.get(key));
   return analyse(fen,{ms:ms||ANms(),coach:true,depth,search,stale}).then(P=>{P.ew=ew(P,new Chess(fen).turn());P.fen=fen;if(!P.stale){bCache.set(key,P);if(bCache.size>120)bCache.delete(bCache.keys().next().value)}return P})}
@@ -955,7 +955,7 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   <h3>Board</h3>${seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)}${tg('dots','Show legal moves')}${tg('coords','Show coordinates')}${tg('sound','Move sounds')}
   <label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:10em"></label>
   <h3>Data</h3><button class="btn out" data-s="wipe">Reset progress</button>
-  <p class="foot" style="margin-top:14px">Engine: Stockfish 17.1 on the Gambit server, and Stockfish.js 19 (GPLv3) in your browser when offline, source at <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only.</p>`,
+  <p class="foot" style="margin-top:14px">Engine: Stockfish 18 on the Gambit server, and Stockfish.js 19 (GPLv3) in your browser when offline, source at <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only.</p>`,
   (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);applyTheme();renderBoard();return}
     if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
@@ -1037,7 +1037,7 @@ function drawMe(){const L=S.get('last',null),g=S.get('games',[]);let h='';
     <section class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="stat"><b style="color:var(--pr)">${c.best||0}</b><span>Good or best</span></div><div class="stat"><b style="color:var(--in)">${c.I||0}</b><span>Inaccuracy</span></div><div class="stat"><b style="color:var(--mit)">${c.M||0}</b><span>Mistake</span></div><div class="stat"><b style="color:var(--blt)">${c.B||0}</b><span>Blunder</span></div></section>
     <section class="card"><h2>Key moments</h2>${(L.mom||[]).length?L.mom.map(m=>`<div class="li"><span class="vd ${m.tag}">${mk(m.tag)}</span><span style="font-size:14px"><b>${Math.floor(m.ply/2)+1}. ${esc(m.san)}</b> ${esc(m.txt)}</span></div>`).join(''):'<p class="sm mut" style="margin:0">No mistakes or blunders. Clean game.</p>'}
     ${(L.mom||[]).length?'<button class="btn" data-pz="1">Practise these moments as puzzles</button>':''}</section>
-    ${L.pgn?'<section class="card"><h2>Full game analysis</h2><div class="sm mut">Stockfish 17.1 checks every move of this game and lists each as best, good, inaccuracy, mistake or blunder.</div><button class="btn" data-an="1">Analyze with Stockfish</button><button class="btn out" data-cpg="1">Copy PGN</button></section>':''}`}
+    ${L.pgn?'<section class="card"><h2>Full game analysis</h2><div class="sm mut">Stockfish 18 checks every move of this game and lists each as best, good, inaccuracy, mistake or blunder.</div><button class="btn" data-an="1">Analyze with Stockfish</button><button class="btn out" data-cpg="1">Copy PGN</button></section>':''}`}
   else h+='<section class="card"><h2>No games yet</h2><p class="sm mut" style="margin:0">Finish a coached game and your report appears here: accuracy, the evaluation graph and the key moments.</p><button class="btn" data-pl="1">Play a coached game</button></section>';
   h+=`<section class="card"><h2>All games</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th class="n">Level</th><th>Result</th><th class="n">Acc.</th><th class="n">Blund.</th></tr></thead><tbody>${g.slice(-15).reverse().map(x=>`<tr><td>${esc(x.d)}</td><td class="n">${+x.l}</td><td>${esc(x.r)}</td><td class="n">${x.a!=null?+x.a+'%':'–'}</td><td class="n">${+x.b}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">None yet</td></tr>'}</tbody></table></div></section>`;
   $('#mew').innerHTML=h}

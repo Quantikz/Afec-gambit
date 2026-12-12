@@ -16,7 +16,7 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 
 ## Engine
 
-- **Main:** native **Stockfish 17.1** runs on our server (`server/engine-server.js`, a small dependency-free Node service under pm2 as `afec-gambit-engine`) and the page talks to it over HTTPS: `POST /engine/analyse` and `GET /engine/health`.
+- **Main:** native **Stockfish 18** runs on our server (`server/engine-server.js`, a small dependency-free Node service under pm2 as `afec-gambit-engine`) and the page talks to it over HTTPS: `POST /engine/analyse` and `GET /engine/health`.
 - **Offline fallback:** if the server can't be reached, the page switches to **Stockfish 19 lite** (single-threaded WASM, 1.8 MB, `stockfish-19-lite-single.js/.wasm`) running in the browser. It needs no special headers, so it also works on GitHub Pages.
 - **Watchdog:** a stuck engine (server or browser) is killed and restarted and the analysis is retried once; as a last resort the app plays a legal move so a game never freezes. `ucinewgame` is sent at the start of every game, puzzle, drill and lesson.
 - **Strength:** levels 0 to 3 are deliberately weak: a very shallow search, then a random pick among the top moves, with an occasional plain blunder (measured against Stockfish's 1320 limiter: roughly 450, 650, 850 and 1100). Levels 4 to 19 use Stockfish's rating limiter (1320 up to 3075). Level 20 is full strength.
@@ -33,7 +33,7 @@ The page is static. For the offline engine only, serve the folder with any web s
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-To run the engine service yourself: put a Stockfish 17 binary at `/opt/afec-gambit/bin/stockfish17` (or set `SF_BIN`), then `node server/engine-server.js` (or `pm2 start ecosystem.config.js`). Put a reverse proxy in front that forwards `/engine/` to port 3040. GitHub Pages works as a mirror (Settings › Pages › `main` branch root); it uses the hosted engine, or the browser engine if that is unreachable.
+To run the engine service yourself: put the Stockfish 18 binary at `/opt/afec-gambit/bin/stockfish18` (falls back to `stockfish17`) (or set `SF_BIN`), then `node server/engine-server.js` (or `pm2 start ecosystem.config.js`). Put a reverse proxy in front that forwards `/engine/` to port 3040. GitHub Pages works as a mirror (Settings › Pages › `main` branch root); it uses the hosted engine, or the browser engine if that is unreachable.
 
 ## Voice
 
@@ -50,7 +50,7 @@ Edit `src/app.src.html`, then run `python3 build.py` to regenerate `index.html` 
 
 ## Credits and licences
 
-- Engine: [Stockfish](https://stockfishchess.org) 17.1 on the server and [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 (lite, single-threaded WASM) in the browser, both GPLv3 (`COPYING-stockfish.txt`). This project is released under the GPLv3 (see `LICENSE`); the server source is in `server/`.
+- Engine: [Stockfish](https://stockfishchess.org) 18 on the server and [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 (lite, single-threaded WASM) in the browser, both GPLv3 (`COPYING-stockfish.txt`). This project is released under the GPLv3 (see `LICENSE`); the server source is in `server/`.
 - Pieces: cburnett set by Colin M.L. Burnett (GPLv2+), via [lichess](https://github.com/lichess-org/lila).
 - Rules: [chess.js](https://github.com/jhlywa/chess.js) 0.10.3 (BSD-2-Clause).
 - Voice: [Piper](https://github.com/rhasspy/piper) (MIT), voice model en_US-ljspeech-medium trained on the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) dataset; [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.18 (MIT); espeak-ng phonemizer via [piper-wasm](https://github.com/diffusionstudio/piper-wasm) (GPLv3).

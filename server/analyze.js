@@ -1,9 +1,11 @@
-/* Afec Gambit full-game analysis with native Stockfish 17.1 (one short-lived UCI process per job, bounded queue).
+/* Afec Gambit full-game analysis with native Stockfish 18 (one short-lived UCI process per job, bounded queue).
    analyze({pgn|moves,fen,depth}) -> {ok, ...}  |  throws Error with .code ('bad'|'busy'|'engine')  */
 'use strict';
 const {spawn}=require('child_process'),crypto=require('crypto');
+// prefer Stockfish 18, fall back to 17.1 if the 18 binary is missing
+const fsx=require('fs');const SF18='/opt/afec-gambit/bin/stockfish18';
 const {Chess}=require('../chess.js');
-const CFG={bin:process.env.SF_BIN||'/opt/afec-gambit/bin/stockfish17',nice:process.env.AN_NICE||'15',conc:+process.env.AN_CONC||2,maxQueue:+process.env.AN_QUEUE||6,
+const CFG={bin:process.env.SF_BIN||(fsx.existsSync(SF18)?SF18:'/opt/afec-gambit/bin/stockfish17'),nice:process.env.AN_NICE||'15',conc:+process.env.AN_CONC||2,maxQueue:+process.env.AN_QUEUE||6,
   hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,jobMs:+process.env.AN_JOB_MS||110000,maxPlies:300};
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const bad=m=>{const e=new Error(m);e.code='bad';return e};
@@ -79,7 +81,7 @@ function build(game,r,depth){
   const W=side(sides.w),B=side(sides.b);
   const turning=moves.filter(m=>m.cls==='blunder'||m.cls==='mistake').sort((a,b)=>b.drop-a.drop).slice(0,5).sort((a,b)=>a.ply-b.ply)
     .map(m=>({ply:m.ply,color:m.color,san:m.san,cls:m.cls,drop:m.drop,best:m.best&&m.best.san||null,eval:m.eval}));
-  return {ok:true,engine:'Stockfish 17.1',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,
+  return {ok:true,engine:'Stockfish 18',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,
     white:W,black:B,summary:{blunders:W.counts.blunder+B.counts.blunder,mistakes:W.counts.mistake+B.counts.mistake,inaccuracies:W.counts.inaccuracy+B.counts.inaccuracy},
     turning,moves,series:r.ev.map(e=>cpOf(e)),evalStart:ev2(r.ev[0])}}
 const a_=x=>x;

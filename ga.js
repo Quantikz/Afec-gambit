@@ -1,7 +1,7 @@
 /* Afec Gambit: player identity, Rankings (leaderboard) and Stockfish game analysis (PGN / moves).  Plain JS, needs chess.js (Chess).
    GGA.auth()            {init, pid, handle}: Telegram initData (verified by the server), a private local player id, an editable handle
    GGA.openLeaderboard() top players + your rating card + your recent games
-   GGA.openAnalyze(o)    o={pgn|moves,fen,title}: full Stockfish 17.1 game analysis; with no game it shows a paste box + recent games
+   GGA.openAnalyze(o)    o={pgn|moves,fen,title}: full Stockfish 18 game analysis; with no game it shows a paste box + recent games
    GGA.makePgn(o)        build a PGN;  GGA.recordLocal(pgn,title) remember a game for the "recent games" list;  GGA.copy(text,msg) */
 (function(){'use strict';
 var API='/mp/api',LS=function(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x}localStorage.setItem(k,v)}catch(e){return null}};
@@ -78,7 +78,7 @@ function openAnalyze(o){o=o||{};++gen;root.hidden=false;A=null;
   var recent=loc.map(function(x,i){return '<button class="b out sm" data-l="'+i+'" style="justify-content:flex-start;text-align:left">'+esc(x.t)+' · '+esc(x.d)+'</button>'}).join('');
   root.innerHTML=HDR('Analyze a game')+'<div class="c"><h2>Paste a PGN or a list of moves</h2><textarea id="ap" rows="7" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..."></textarea>'
    +'<div class="row"><span class="sm mut">Depth</span><div class="row" id="dp">'+[[10,'Quick'],[12,'Standard'],[14,'Deep']].map(function(x){return '<button class="b sm '+(depthPick===x[0]?'':'out')+'" data-d="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'
-   +'<button class="b" id="ar">Analyze with Stockfish 17.1</button><div class="sm" id="ae" style="color:#ffb4b4"></div></div>'
+   +'<button class="b" id="ar">Analyze with Stockfish 18</button><div class="sm" id="ae" style="color:#ffb4b4"></div></div>'
    +'<div class="c"><h2>Recent games</h2><div class="sm mut">Games you played against Stockfish on this phone'+(h.length?' and your recent ranked games':'')+'.</div>'+(recent||'<div class="sm mut">None yet. Finish a game and it appears here.</div>')
    +(h.length?h.map(function(x,i){return '<button class="b out sm" data-h="'+i+'" style="justify-content:flex-start;text-align:left">Ranked vs '+esc(x.opp)+' · '+x.res+' '+(x.delta>=0?'+':'')+x.delta+'</button>'}).join(''):'')+'</div>';
   hdrWire();
@@ -88,7 +88,7 @@ function openAnalyze(o){o=o||{};++gen;root.hidden=false;A=null;
   $('#ar').onclick=function(){var t=($('#ap').value||'').trim();if(t.length<4){$('#ae').textContent='Paste a PGN or moves first.';return}
     if(/^\s*(\[|\d+\s*\.)/.test(t)||/[a-h][1-8]/.test(t)&&t.indexOf('.')>=0)run({pgn:t,title:'Pasted game'});else run({moves:t.replace(/\d+\.(\.\.)?/g,' ').split(/\s+/).filter(Boolean),title:'Pasted game'})}}
 function run(o){var my=++gen;root.hidden=false;var title=o.title||'Game analysis';
-  root.innerHTML=HDR(title)+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Stockfish 17.1 is analysing every move…</div><div class="sm mut" style="text-align:center">Usually 5 to 30 seconds depending on the game length.</div></div>';hdrWire();
+  root.innerHTML=HDR(title)+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Stockfish 18 is analysing every move…</div><div class="sm mut" style="text-align:center">Usually 5 to 30 seconds depending on the game length.</div></div>';hdrWire();
   post('/analyze',{pgn:o.pgn,moves:o.moves,fen:o.fen,depth:depthPick},120000).then(function(j){
     if(my!==gen)return;if(!j.ok){root.innerHTML=HDR(title)+'<div class="c"><div style="color:#ffb4b4">'+esc(j.error||'Analysis failed')+'</div><button class="b" id="rb">Try again</button><button class="b out" id="nb">Analyze a different game</button></div>';hdrWire();$('#rb').onclick=function(){run(o)};$('#nb').onclick=function(){openAnalyze({})};return}
     A=j;A.title=title;A.pgn=o.pgn||null;sel=0;buildFens();drawA()})}
@@ -108,7 +108,7 @@ function drawA(){var hd=A.headers||{},wn=hd.White||'White',bn=hd.Black||'Black',
     :'<div class="sm mut">Start position. Use ◀ ▶ or tap a move.</div>';
   var tp=A.turning.length?A.turning.map(function(t){return '<button class="b out sm" data-p="'+t.ply+'" style="justify-content:flex-start;text-align:left;height:auto;padding:8px 12px"><span class="tag '+t.cls+'">'+LBL[t.cls]+'</span> '+(Math.floor((t.ply-1)/2)+1)+(t.color==='w'?'. ':'… ')+esc(t.san)+' <span class="sm mut">→ best '+esc(t.best||'?')+' (−'+t.drop+'%)</span></button>'}).join(''):'<div class="sm mut">No mistakes or blunders. Clean game.</div>';
   var pgn=A.pgn||('[White "'+wn+'"]\n[Black "'+bn+'"]\n\n'+A.sans.map(function(s,i){return (i%2?'':(i/2+1)+'. ')+s}).join(' '));
-  root.innerHTML=HDR(A.title)+'<div class="c"><div class="g2">'+sideCard(wn,A.white)+sideCard(bn,A.black)+'</div><div class="sm mut">Stockfish 17.1 · depth '+A.depth+' · '+A.plies+' plies · '+A.summary.blunders+' blunders, '+A.summary.mistakes+' mistakes, '+A.summary.inaccuracies+' inaccuracies'+(A.cached?' · cached':'')+'</div></div>'
+  root.innerHTML=HDR(A.title)+'<div class="c"><div class="g2">'+sideCard(wn,A.white)+sideCard(bn,A.black)+'</div><div class="sm mut">Stockfish 18 · depth '+A.depth+' · '+A.plies+' plies · '+A.summary.blunders+' blunders, '+A.summary.mistakes+' mistakes, '+A.summary.inaccuracies+' inaccuracies'+(A.cached?' · cached':'')+'</div></div>'
    +'<div class="c" style="padding:10px"><div class="row sm mut" style="justify-content:space-between"><span>Evaluation</span><span>White ahead above the line</span></div>'+graph()+'</div>'
    +'<div class="c" style="padding:10px"><div class="bd" id="ab">'+board(sel)+'</div><div class="row" style="justify-content:center"><button class="b ton sm" id="pf">⏮</button><button class="b ton sm" id="pp">◀</button><button class="b ton sm" id="pn">▶</button><button class="b ton sm" id="pl">⏭</button></div>'+info+'</div>'
    +'<div class="c"><h2>Key moments</h2>'+tp+'</div><div class="c"><h2>Moves</h2><div class="mvs" id="amv">'+mvs+'</div></div>'
