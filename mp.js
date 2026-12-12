@@ -3,7 +3,7 @@
    GMP.openRoom(id,sk) join / rejoin a room (invite links are  /?room=<id>; Traders City adds &sk=<seat key>&embed=tc)  */
 (function(){'use strict';
 var P=new URLSearchParams(location.search),EMBED=P.get('embed')==='tc',HOST=location.host,API='/mp/api',WSU=(location.protocol==='https:'?'wss://':'ws://')+HOST+'/mp/ws';
-var css='#gmp{position:fixed;inset:0;z-index:200;background:#0f1114;color:#e6e8eb;display:flex;flex-direction:column;overflow-y:auto;font:15px/1.4 Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#gmp[hidden]{display:none}'
+var css='#gmp{position:fixed;inset:0;padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px),var(--tg-content-safe-top,0px));z-index:200;background:#0f1114;color:#e6e8eb;display:flex;flex-direction:column;overflow-y:auto;font:15px/1.4 Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#gmp[hidden]{display:none}'
 +'#gmp .mh{display:flex;align-items:center;gap:8px;padding:8px 10px;min-height:56px}#gmp .mh h1{flex:1;margin:0;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
 +'#gmp .mb{border:0;border-radius:22px;min-height:44px;padding:0 18px;background:#66d9b8;color:#00382b;font-weight:700;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}'
 +'#gmp .mb.ton{background:#2b3a35;color:#a6f2d9}#gmp .mb.out{background:transparent;border:1px solid #3a4048;color:#e6e8eb}#gmp .mb.red{background:#5a2a2a;color:#ffb4b4}#gmp .mb.sm{min-height:38px;padding:0 14px;font-size:14px}#gmp .mb[disabled]{opacity:.45}'
@@ -24,7 +24,8 @@ var css='#gmp{position:fixed;inset:0;z-index:200;background:#0f1114;color:#e6e8e
 +'#gmp .pro{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:8px;z-index:5}#gmp .pro button{width:20%;aspect-ratio:1;border-radius:12px;border:0;background:#e6e8eb;display:grid;place-items:center;cursor:pointer}#gmp .pro img{width:90%}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var root=document.createElement('div');root.id='gmp';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-label','Multiplayer');document.body.appendChild(root);
-var ws=null,S=null,room=null,myKey=null,recv=0,tick=null,sel=null,legal=[],promo=null,pend=null,retry=0,closed=false,pickSide='r',pickTc='none',errMsg='',joinErr='';
+var ws=null,S=null,room=null,myKey=null,recv=0,tick=null,sel=null,legal=[],promo=null,pend=null,retry=0,closed=false,wd=null,gotState=false,connIssue='',fails=0,pickSide='r',pickTc='none',errMsg='',joinErr='';
+var PS=function(id){try{if(typeof PC!=='undefined'&&PC&&PC[id])return PC[id]}catch(e){}return 'assets/pieces/'+id+'.svg'};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var $=function(s){return root.querySelector(s)};
 function myName(){try{return (typeof SET!=='undefined'&&SET.name)||'Guest'}catch(e){return 'Guest'}}
@@ -52,30 +53,33 @@ function create(){var b=$('#mc');b.disabled=true;errMsg='';
    .catch(function(){errMsg='Network error, try again';lobby()})}
 /* ---------- connection ---------- */
 function openRoom(id,sk){show();closed=false;room=id;myKey=sk||keyGet(id);S=null;sel=null;retry=0;connect();draw()}
-function connect(){if(closed||!room)return;try{ws&&ws.close()}catch(e){}
+function armWatch(){clearTimeout(wd);wd=setTimeout(function(){if(S||closed)return;connIssue=(ws&&ws.readyState===1)?'The game server did not answer.':'Could not reach the game server.';fails++;draw()},8000)}
+function connect(){if(closed||!room)return;armWatch();try{ws&&ws.close()}catch(e){}
   ws=new WebSocket(WSU);var me=ws;
   me.onopen=function(){retry=0;me.send(JSON.stringify({t:'hello',room:room,sk:myKey||undefined,name:myName()}))};
   me.onmessage=function(ev){var m;try{m=JSON.parse(ev.data)}catch(e){return}
     if(m.t==='seat'){myKey=m.key;keySet(room,m.key)}
-    else if(m.t==='state'){S=m;recv=Date.now();pend=null;if(sel&&(S.turn!==S.you||S.status!=='active')){sel=null;legal=[]}parentMsg({event:'state',status:S.status,result:S.result,you:S.you,room:S.room});draw()}
+    else if(m.t==='state'){gotState=true;clearTimeout(wd);S=m;recv=Date.now();pend=null;if(sel&&(S.turn!==S.you||S.status!=='active')){sel=null;legal=[]}parentMsg({event:'state',status:S.status,result:S.result,you:S.you,room:S.room});draw()}
     else if(m.t==='err'){errMsg=m.error;if(m.fatal){closed=true;S={fatal:m.error}}else{var el=$('#mer');if(el){el.textContent=m.error;setTimeout(function(){if(el.textContent===m.error)el.textContent=''},2500)}}draw()}};
-  me.onclose=function(){if(closed||ws!==me)return;var el=$('#mst');if(el)el.textContent='Reconnecting…';setTimeout(connect,Math.min(5000,500*Math.pow(2,retry++)))}}
+  me.onerror=function(){};
+  me.onclose=function(){if(closed||ws!==me)return;fails++;if(!S){connIssue='Connection lost. Retrying…';draw()}var el=$('#mst');if(el)el.textContent='Reconnecting…';setTimeout(connect,Math.min(5000,500*Math.pow(2,retry++)))}}
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 /* ---------- rendering ---------- */
 function fmt(ms){ms=Math.max(0,Math.ceil(ms/1000));var m=Math.floor(ms/60),s=ms%60;return m+':'+(s<10?'0':'')+s}
 function clockOf(c){if(!S||!S.clocks)return null;var v=S.clocks[c];if(S.clocks.running===c)v-=Date.now()-recv;return Math.max(0,v)}
 function sqName(i){return 'abcdefgh'[i%8]+(8-Math.floor(i/8))}
 function pieceAt(fen){var b=[],rows=fen.split(' ')[0].split('/');rows.forEach(function(r){for(var i=0;i<r.length;i++){var ch=r[i];if(/\d/.test(ch)){for(var k=0;k<+ch;k++)b.push(null)}else b.push((ch===ch.toUpperCase()?'w':'b')+ch.toUpperCase())}});return b}
-function draw(){
+function draw(){try{drawInner()}catch(e){root.innerHTML='<div class="mh"><button class="mb out sm" id="mx">‹ Back</button><h1>Something went wrong</h1></div><div class="mc"><div>'+esc(e&&e.message||e)+'</div><button class="mb" id="mrt">Reload</button></div>';$('#mx').onclick=leave;$('#mrt').onclick=function(){location.reload()}}}
+function drawInner(){
   if(!room){return}
-  if(!S){root.innerHTML='<div class="mh"><button class="mb out sm" id="mx">‹ Back</button><h1>Connecting…</h1></div><div class="mc" id="mst">Joining the game…</div>';$('#mx').onclick=leave;return}
+  if(!S){root.innerHTML='<div class="mh"><button class="mb out sm" id="mx">‹ Back</button><h1>Connecting…</h1></div><div class="mc" id="mst">'+(connIssue?esc(connIssue):'Joining the game…')+'</div>'+(connIssue?'<div class="acts"><button class="mb" id="mrt">Retry now</button></div>':'')+'<div class="sm mut" style="text-align:center">'+(fails>1?'If this keeps happening, check your internet connection and tap Retry.':'')+'</div>';$('#mx').onclick=leave;var rb=$('#mrt');if(rb)rb.onclick=function(){connIssue='';retry=0;connect()};return}
   if(S.fatal){root.innerHTML='<div class="mh"><button class="mb out sm" id="mx">‹ Back</button><h1>Game not found</h1></div><div class="mc"><div>'+esc(S.fatal)+'</div><button class="mb" id="ml">Create a new game</button></div>';$('#mx').onclick=leave;$('#ml').onclick=function(){closed=false;room=null;S=null;errMsg='';EMBED?leave():lobby()};return}
   var you=S.you,flip=you==='b',top=flip?'w':'b',bot=flip?'b':'w',pb=pieceAt(S.fen),over=S.status==='over',myTurn=S.status==='active'&&S.turn===you;
   var pl=function(c,id){var p=S.players[c],cl=clockOf(c);return '<div class="pl"><span class="nm"><span class="dot'+(p&&p.online?' on':'')+'"></span>'+(p?esc(p.name):'Waiting…')+(p&&p.rating!=null?'<small>'+p.rating+'</small>':'')+(S.you===c?'<small>you</small>':'')+'</span>'+(S.clocks?'<span class="ck'+(S.clocks.running===c?' run':'')+(cl!=null&&cl<20000?' low':'')+'" id="'+id+'">'+fmt(cl)+'</span>':'')+'</div>'};
   var cells='';for(var r=0;r<8;r++)for(var f=0;f<8;f++){var rr=flip?7-r:r,ff=flip?7-f:f,i=rr*8+ff,n=sqName(i),pc=pb[i],cls='sq '+(((rr+ff)%2)?'d':'l');
     if(S.last&&(S.last.from===n||S.last.to===n))cls+=' lm';if(sel===n)cls+=' sel';
     if(S.check&&pc&&pc[1]==='K'&&pc[0]===S.turn)cls+=' ck2';var dm=legal.find(function(m){return m.to===n});if(dm)cls+=' dst'+(dm.captured||pc?' cap':'');
-    cells+='<div class="'+cls+'" data-sq="'+n+'">'+(pc?'<img alt="" src="'+PC[pc]+'" draggable="false">':'')+(f===0?'<span class="co r">'+(8-rr)+'</span>':'')+(r===7?'<span class="co f">'+'abcdefgh'[ff]+'</span>':'')+'</div>'}
+    cells+='<div class="'+cls+'" data-sq="'+n+'">'+(pc?'<img alt="" src="'+PS(pc)+'" draggable="false">':'')+(f===0?'<span class="co r">'+(8-rr)+'</span>':'')+(r===7?'<span class="co f">'+'abcdefgh'[ff]+'</span>':'')+'</div>'}
   var banner='';
   if(S.status==='waiting'){var open=S.open;banner=open?'<div class="mc"><h2>Waiting for your opponent</h2><div class="sm mut">Send this link to a friend. They open it and the game starts right away.</div><div class="inv"><code>'+esc(linkFor(S.room))+'</code></div><div class="acts" style="padding:0"><button class="mb" id="mcp">Copy invite link</button><button class="mb ton" id="msh">Share</button></div>'+(S.rated?'<div class="sm mut">Ranked game: your friend must open it from Traders City.</div>':'')+'</div>':'<div class="ban">Waiting for both players to connect…</div>'}
   if(over){var w=S.result==='1-0'?'w':S.result==='0-1'?'b':null,msg=S.result==='*'?'Game aborted':w?((w===you?'You won':(you==='s'?(S.players[w]&&S.players[w].name)+' won':'You lost'))+' · '+S.reason):'Draw · '+S.reason,cl2=w&&you!=='s'?(w===you?' win':' loss'):'';
@@ -106,11 +110,18 @@ function tap(n){if(!S||S.status!=='active'||S.turn!==S.you)return;if(promo)retur
       send({t:'move',from:sel,to:n});sel=null;legal=[];draw();return}}
   if(pc&&pc.color===S.you){sel=n;legal=ch.moves({square:n,verbose:true})}else{sel=null;legal=[]}draw()}
 function showPromo(from,to){var bd=$('#mbd');var d=document.createElement('div');d.className='pro';
-  d.innerHTML=['q','r','b','n'].map(function(p){return '<button data-p="'+p+'"><img alt="'+p+'" src="'+PC[S.you+p.toUpperCase()]+'"></button>'}).join('');
+  d.innerHTML=['q','r','b','n'].map(function(p){return '<button data-p="'+p+'"><img alt="'+p+'" src="'+PS(S.you+p.toUpperCase())+'"></button>'}).join('');
   d.onclick=function(e){var b=e.target.closest('[data-p]');if(!b)return;send({t:'move',from:from,to:to,promotion:b.dataset.p});sel=null;legal=[];promo=null;draw()};promo=1;bd.appendChild(d)}
 function tickClocks(){clearInterval(tick);if(!S||!S.clocks)return;tick=setInterval(function(){if(!S||!S.clocks){clearInterval(tick);return}
   var flip=S.you==='b',t=document.getElementById('ckT'),b=document.getElementById('ckB'),top=flip?'w':'b',bot=flip?'b':'w';
   if(t){t.textContent=fmt(clockOf(top));t.classList.toggle('low',clockOf(top)<20000)}if(b){b.textContent=fmt(clockOf(bot));b.classList.toggle('low',clockOf(bot)<20000)}},250)}
+/* Telegram Mini App: keep the header below the status bar and Telegram's own top bar (safeAreaInset + contentSafeAreaInset, Bot API 8.0) */
+(function(){var tgApp=false;try{tgApp=/tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy}catch(e){}
+ if(!tgApp||EMBED)return;document.documentElement.classList.add('gmp-tg');
+ var apply=function(){try{var w=window.Telegram&&window.Telegram.WebApp;if(!w)return;var a=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};var top=(+a.top||0)+(+c.top||0);if(top>0)document.documentElement.style.setProperty('--tg-safe-top',top+'px')}catch(e){}};
+ var start=function(w){apply();try{w.onEvent('safeAreaChanged',apply);w.onEvent('contentSafeAreaChanged',apply)}catch(e){}};
+ if(window.Telegram&&window.Telegram.WebApp)return start(window.Telegram.WebApp);
+ var s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.async=true;s.onload=function(){if(window.Telegram&&window.Telegram.WebApp)start(window.Telegram.WebApp)};document.head.appendChild(s)})();
 window.GMP={open:lobby,openRoom:openRoom,embed:EMBED};
 /* auto-open from an invite link:  /?room=<id>  (Traders City adds &sk=<seat key>&embed=tc) */
 var rp=P.get('room');if(rp&&/^[a-z0-9]{8}$/i.test(rp)){var go=function(){openRoom(rp.toLowerCase(),P.get('sk')||undefined)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
