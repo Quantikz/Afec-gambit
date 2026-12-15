@@ -13,7 +13,8 @@
    IDEA: the approved Gambit design: player bars round an edge-to-edge board, a talking coach card, a bottom bar.
    PICTURE: the live board, full width of the phone.
    COLOUR and TYPE: graphite #0f1114, mint #66d9b8 primary, verdict reds/oranges/yellows; Roboto.
-   LAYOUT: one phone column (max 520px) centred on any screen; tab bar on Home, Puzzles, Learn, Me. */
+   LAYOUT: phone first. Today, Play, Practice and You have the bottom menu; the board screen has the board, one coach message and one main button.
+   The rules in the "phone-first layout" style block near the end win over the older ones here. */
 :root{color-scheme:dark;--bg:#0f1114;--s1:#1a1d21;--s2:#23272c;--ln:#2a2f36;--ln2:#3a4048;--ink:#e6e8eb;--mut:#a3aab3;--pr:#66d9b8;--onpr:#00382b;--pc:#0f4d3d;--onpc:#d4fbec;--bl:#e5484d;--blt:#ff6b7f;--mi:#f08c2e;--mit:#ffa24c;--in:#f2cc4a;--gd:#9bc58a;--blue:#3d7bfd;--l:#dfe5ea;--d:#7f98ab}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -63,12 +64,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .skill{display:flex;flex-direction:column;gap:3px;font-size:14px}.skill div:first-child{display:flex;justify-content:space-between}
 </style>
 <section id="home" class="scr">
-<header class="bar"><div class="logo"><img id="lg" alt=""></div><h1>Gambit</h1><span class="dot" id="edot" title="Engine loading" style="width:9px;height:9px;border-radius:5px;background:var(--in)"></span><button class="ib on" id="vb1" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ava" id="meb" aria-label="Settings">A</button></header>
+<header class="bar"><div class="logo"><img id="lg" alt=""></div><h1 style="font-size:20px;font-weight:700;letter-spacing:0;margin-left:6px">Gambit</h1><button class="ib on" id="vb1" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ava" id="meb" aria-label="Settings">A</button></header>
 <div class="wrap" id="homew"></div>
 </section>
+<section id="ph" class="scr" hidden><header class="bar"><h1>Play</h1></header><div class="wrap" id="phw"></div></section>
 
 <style>
-#bs{display:flex;flex-direction:column;height:100dvh;overflow:hidden}#bs.wn{height:calc(100dvh - 80px - env(safe-area-inset-bottom))}#bs>*{flex:none}#bs .bar{height:52px}#bs .pb{height:44px}#bs .pb .av{width:32px;height:32px;border-radius:8px}#bs .pb .av img{width:26px;height:26px}#bs .clk{height:34px;font-size:19px;min-width:78px}#bs .gbar{height:calc(70px + env(safe-area-inset-bottom))}#bs .fab{width:56px;height:56px;border-radius:18px}#bs .ga{min-height:50px}.ctx{font-size:14.5px!important;line-height:1.4!important}.ctx p{margin:0 0 4px!important}.coach{position:relative}#bwrap{margin:0 auto;width:100%}
+#board{width:100%}
 .pb{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;flex:none}
 .pb .av{width:40px;height:40px;border-radius:10px;background:var(--s2);display:grid;place-items:center;flex:none;font-weight:700}.pb .av img{width:32px;height:32px}
 .pb .nm{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.pb .nm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pb .nm b span{font-weight:500;color:var(--mut)}
@@ -92,104 +94,23 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .phead{padding:4px 16px 10px;display:flex;align-items:flex-end;gap:12px}.phead div:first-child{flex:1}.phead small{display:block;font-size:13px;color:var(--pr);font-weight:700}.phead strong{font-size:20px;font-weight:800;line-height:1.2}
 </style>
 <section id="bs" class="scr" hidden>
-<header class="bar" style="padding-left:4px"><button class="ib" id="hb" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button><button class="ib" id="back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h1 id="bt" style="font-size:18px;font-weight:600">Coached game</h1><span class="chip" id="bchip"></span><div class="pb hpb" id="barT"></div><button class="ib on" id="vb2" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ib fsb" id="fsb" aria-label="Full screen" title="Full screen"><svg class="i in" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="i out" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ib" id="menu" aria-label="Game menu"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></header>
+<header><button class="ib" id="back" aria-label="Leave"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="gtt"><h1 id="bt">Coached game</h1><span id="bchip"></span></div><button class="ib on" id="vb2" aria-label="Voice coach on or off"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><button class="ib" id="menu" aria-label="Game menu"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></header>
 <div class="stage">
-<div class="seg3" id="ptabs" role="tablist"><button role="tab" data-pt="you">For you</button><button role="tab" data-pt="daily">Daily</button><button role="tab" data-pt="rush">Rush 3 min</button></div>
-<div class="phead" id="phead"></div>
 <div id="bwrap"><div class="evs" id="evs"><i id="evi"></i></div>
 <div id="board"><div id="sqs" role="grid" aria-label="Chess board. Use the arrow keys to move around, Enter to select or move." aria-rowcount="8" aria-colcount="8"></div><div id="pcs" aria-hidden="true"></div><svg id="arw" viewBox="0 0 800 800"></svg><div id="bdg"></div></div></div>
-<div class="pb" id="barB"></div><button class="vpill" id="vstat"><span>Voice starting</span><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+<div id="strip"></div>
 </div>
-
-<style>
-.coach{margin:6px 12px;background:var(--s1);border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto!important;min-height:90px}.coach .hd{flex:none}.vpill{position:absolute;right:8px;left:auto;bottom:4px;top:auto;margin-top:0;height:22px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.45);border:1px solid var(--ln2)}.stage{position:relative}#bs .stage:has(>.vpill:not(.ok)) #barB{padding-right:140px}.vpill.ok{display:none}.vpill.talk{display:inline-flex;color:var(--pr)}.vpill.talk{color:var(--pr)}.vpill .wv{display:none}.vpill.talk .wv{display:inline-flex}
-.coach .hd{display:flex;gap:10px;align-items:flex-start}
-.coach .cav{width:36px;height:36px;border-radius:18px;background:var(--pr);display:grid;place-items:center;flex:none}.coach .cav img{width:26px;height:26px}
-.ctx{flex:1;font-size:15px;line-height:1.45}.ctx p{margin:0 0 6px}.ctx p:last-child{margin:0}
-.bym{background:var(--s2);border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-y:auto;max-height:46vh}.bym .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.bym p.bs{margin:4px 0 6px;font-size:15px}.bym summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:32px}.bym ul,.bym ol{margin:2px 0 6px;padding-left:20px}.bym li{margin:3px 0}.bym .alt{margin:4px 0 8px}.bym .mut{color:var(--mut)}
-/*tgapp top inset: see --app-top below*/.tgapp .stage,.tgapp #nav{padding-bottom:max(env(safe-area-inset-bottom),var(--tg-bottom,0px))}
-.clab{font-size:12px;font-weight:700;color:var(--pr);letter-spacing:.01em;margin-right:6px}.spk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--pr);min-height:18px}
-.wv{display:inline-flex;gap:3px;align-items:center;height:14px}.wv i{width:3px;height:14px;border-radius:2px;background:var(--pr);animation:wv .9s ease-in-out infinite}.wv i:nth-child(2){animation-delay:.15s}.wv i:nth-child(3){animation-delay:.3s}.wv i:nth-child(4){animation-delay:.45s}
-@keyframes wv{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
-.vd{display:inline-block;font-weight:800;font-size:12px;padding:1px 9px;border-radius:99px;color:#fff;margin-right:6px;vertical-align:1px}.vd.B{background:var(--bl)}.vd.M{background:var(--mi)}.vd.I{background:var(--in);color:#1a1a1a}.vd.G{background:#3aa76d}
-.cct{font-size:13px;color:var(--mut)}
-.chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}
-.cp{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--ln2);background:transparent;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-.cp.pri{background:var(--pr);border-color:var(--pr);color:var(--onpr);font-weight:700}
-.strip{display:flex;gap:2px;align-items:center;padding:8px 12px;overflow-x:auto;white-space:nowrap;font-size:14px;font-weight:600;color:#c3c9d0;scrollbar-width:none;min-height:38px}
-.strip b{color:#7d8590;padding:0 2px 0 6px;font-weight:600}.mv{border:0;background:transparent;padding:4px 6px;border-radius:6px;font-weight:600;font-size:14px;color:#c3c9d0;flex:none}
-.mv.cur{background:var(--blue);color:#fff}.mv.B{color:var(--blt)}.mv.M{color:var(--mit)}.mv.I{color:var(--in)}.mv.cur.B,.mv.cur.M,.mv.cur.I{color:#fff}
-.gbar{position:relative;height:calc(88px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--s1);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;z-index:4}
-.ga{border:0;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;min-height:56px}
-.ga[disabled]{opacity:.35}
-.fab{justify-self:center;width:64px;height:64px;border-radius:20px;border:0;background:var(--pr);color:var(--onpr);display:grid;place-items:center;box-shadow:0 6px 18px rgba(102,217,184,.3)}
-.fab.on{background:var(--bl);color:#fff;box-shadow:0 0 0 6px rgba(229,72,77,.25)}
-#heard{text-align:center;font-size:13px;color:var(--mut);min-height:0;padding:0 16px}
-</style>
 <div class="side">
-<section class="coach" aria-live="polite"><div class="bym" id="bym" hidden></div><div class="hd"><div class="cav"><img id="cav" alt=""></div><div class="ctx"><span class="clab" id="clab">Coach (Stockfish 19)</span><div id="ctext"></div></div><button class="ib" id="rep" aria-label="Say it again" style="width:40px;height:40px"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button></div>
-</section>
-<div class="chips" id="chips"></div>
+<section class="coach" data-k=""><div class="hd"><div id="clab">Coach</div><div id="pips" aria-hidden="true"></div><button class="vpill" id="vstat"><span>Voice starting</span><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><button class="ib" id="more" aria-label="More help"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+<div class="ctx" id="ctext" aria-live="polite"></div></section>
+<div id="mvl"></div>
 <div id="heard"></div>
-<div class="strip" id="strip"></div>
-<nav class="gbar" id="gbar"></nav>
+<nav id="gbar" aria-label="Game actions"></nav>
 </div>
 </section>
 
-<style>
-/* full screen: on landscape screens the board sits at the left and the coach and controls at the right */
-.stage{display:flex;flex-direction:column;flex:none;min-height:0}
-@media (orientation:landscape) and (min-width:700px){
- #bs{display:grid!important;grid-template-columns:auto minmax(320px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head side" "stage side"}
- #bs>header.bar{grid-area:head}#bs>.stage{grid-area:stage;align-self:center}
- #bs>.side{grid-area:side;height:100%;padding-top:max(0px,env(safe-area-inset-top));padding-right:max(0px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}
- #bs>.side>.coach{flex:1 1 0!important;overflow-y:auto;min-height:0}
-}
-#bs>.side{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
-#bs>.side>.coach{overflow-y:auto}
-/* ===== portrait phone layout v7: compact header, board sized to leave room for the coach, only the coach scrolls ===== */
-:root{--app-top:max(env(safe-area-inset-top,0px),var(--tg-js-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));--app-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-js-bottom,0px),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)))}
-#app{display:flex;flex-direction:column;padding-top:var(--app-top);box-sizing:border-box}
-#app>.scr{flex:1 1 auto;min-height:0;height:auto}
-#bs{height:auto!important}
-#bs.wn{height:auto!important;padding-bottom:calc(80px + var(--app-bottom))}
-.tgapp #app{padding-top:var(--app-top)}
-.tgapp .fsb,.tgapp #bs>header #back{display:none}
-#bs>header #hb{width:auto;height:36px;padding:0 12px 0 8px;margin:0 2px 0 4px;border-radius:18px;background:var(--s2);font-size:13px;font-weight:700;display:flex;flex-direction:row;gap:4px;align-items:center;flex:none;white-space:nowrap}#bs>header #hb svg.i{width:20px;height:20px}
-#bs>header.bar{height:48px;padding:0 4px;gap:2px;position:relative;flex:none}
-#bs>header.bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#bs>header .ib{width:42px;height:44px}
-#bs>header .hpb{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;gap:8px}
-#bs>header .hpb .av{width:30px;height:30px;border-radius:8px}#bs>header .hpb .av img{width:24px;height:24px}
-#bs>header .hpb .nm b{font-size:14px}
-#bs>header .chip:empty{display:none}
-#bs .pb{height:30px}#bs #barB{padding:0 12px}#bs #barB .av{width:24px;height:24px}#bs #barB .av img{width:20px;height:20px}#bs #barB .nm{flex-direction:row;align-items:center;gap:8px}#bs #barB .nm b{font-size:13px}
-#bs .stage{align-items:center}#bs .stage>.pb,#bs .stage>.seg3,#bs .stage>.phead{align-self:stretch}
-#bs>.side{flex:1 1 0!important;min-height:0;overflow:hidden;display:flex;flex-direction:column}
-#bs>.side>.coach{flex:1 1 0!important;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;margin:4px 10px 2px;padding:8px 10px}
-#bs .coach .hd{flex:none;overflow:visible;gap:8px}
-#bs .coach .cav{width:28px;height:28px;border-radius:14px}#bs .coach .cav img{width:20px;height:20px}
-#bs .coach #rep{width:34px!important;height:34px!important}
-#bs .bym{flex:none;max-height:none;overflow:visible;background:transparent;padding:0 0 0 0;border-radius:0}
-#bs .coach{overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#bs .bym .bh{margin:2px 0}
-#bs>.side>.chips{flex:none;padding:4px 10px 2px;min-height:0}
-#bs>.side>.chips:empty{display:none}
-#bs>.side>#heard{flex:none}#bs>.side>#heard:empty{display:none}
-#bs>.side>.strip{flex:none;padding:2px 12px;min-height:26px;font-size:13px}
-#bs>.side>.strip:empty{display:none}
-#bs .gbar{flex:none;height:calc(58px + var(--app-bottom));padding-bottom:var(--app-bottom)}
-#bs .ga{min-height:46px;gap:2px;font-size:11px}#bs .ga svg.i{width:22px;height:22px}
-#bs .fab{width:48px;height:48px;border-radius:16px}#bs .fab svg.i{width:24px!important;height:24px!important}
-
-@media (orientation:landscape) and (min-width:700px){
- #bs>header.bar h1{position:static;width:auto;height:auto;clip:auto;overflow:visible}
-
- #bs>.side{padding-top:0}
-}
-</style>
-<section id="learn" class="scr" hidden><header class="bar"><h1>Learn</h1></header><div class="wrap" id="learnw"></div></section>
-<section id="me" class="scr" hidden><header class="bar"><h1>Me</h1><button class="ib" id="gear" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></header><div class="wrap" id="mew"></div></section>
+<section id="learn" class="scr" hidden><header class="bar"><h1>Practice</h1></header><div class="wrap" id="learnw"></div></section>
+<section id="me" class="scr" hidden><header class="bar"><h1>You</h1><button class="ib" id="gear" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></header><div class="wrap" id="mew"></div></section>
 
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;width:100%;height:calc(80px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--s1);border-top:1px solid #262a30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:6}
@@ -216,12 +137,101 @@ textarea.inp{width:100%;min-height:72px;padding:10px 12px;resize:vertical}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}.n{text-align:right;font-variant-numeric:tabular-nums}
 .foot{font-size:12px;color:var(--mut)}.foot a{color:var(--pr)}
 </style>
+<style>
+/* ===== phone-first layout: one decision at a time. Board, one coach message, one main button in thumb reach ===== */
+:root{--app-top:max(env(safe-area-inset-top,0px),var(--tg-js-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));--app-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-js-bottom,0px),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));--nav:76px}
+#app{display:flex;flex-direction:column;padding-top:var(--app-top)}
+#app>.scr{flex:1 1 auto;min-height:0;height:auto}
+.bar{height:64px;padding:0 12px 0 20px;max-width:600px;margin:0 auto;width:100%}
+.bar h1{font-size:30px;font-weight:900;letter-spacing:-.01em}
+.wrap{padding:4px 20px calc(var(--nav) + 28px + var(--app-bottom));gap:18px;max-width:600px;margin:0 auto}
+.bt{min-height:56px;border:0;border-radius:28px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 0;min-width:0;font-size:17px;font-weight:700;line-height:1.15;background:var(--pr);color:var(--onpr);text-align:center}
+.bt.ton{background:var(--ln);color:var(--ink)}.bt[disabled],.ci[disabled]{opacity:.45;cursor:default}
+.wrap .bt,.sheet .bt{flex:none;width:100%}.wrap .row .bt,.sheet .row .bt{flex:1 1 0;width:auto}
+.lk{min-height:44px;border:0;background:transparent;color:var(--pr);font-size:16px;font-weight:700;width:100%}
+.ci{width:56px;height:56px;border:0;border-radius:28px;background:var(--ln);color:var(--ink);display:grid;place-items:center;flex:none;padding:0}
+.ci.on{background:var(--bl);color:#fff}
+.lab{font-size:14px;font-weight:700;color:var(--mut);margin:0}
+.card{padding:18px;gap:12px}.card h2{font-size:22px;font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--s2)}
+.seg button{min-height:44px;border:0;border-radius:12px;background:transparent;padding:0 2px;font-size:15px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--pr);color:var(--onpr)}
+.fl{display:flex;flex-direction:column;gap:8px}.fl>.lab{display:flex;justify-content:space-between;gap:8px}.fl>.lab b{color:var(--ink)}
+/* Today */
+.day{display:flex;justify-content:space-between;font-size:15px;color:var(--mut)}
+.ttl{margin:4px 0 0;font-size:30px;line-height:1.15;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+.segs{display:flex;gap:6px;margin-top:14px}.segs i{flex:1 1 0;height:6px;border-radius:3px;background:#4a515a}.segs i.on{background:var(--pr)}
+.hero{background:var(--s1);border-radius:24px;overflow:hidden}.hero .pic{height:min(52vw,220px);overflow:hidden;position:relative}.hero .pic .mini{position:absolute;left:0;right:0;bottom:0;width:100%!important;height:auto!important;aspect-ratio:1;border-radius:0}
+.hero .pic.mid .mini{bottom:auto;top:50%;transform:translateY(-50%)}
+.hero .in{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}.hero .in .lab{color:var(--pr)}.hero h2{margin:0;font-size:22px;line-height:1.25;font-weight:700}.hero p{margin:0 0 10px;font-size:16px;color:#c9ced4}
+.tk{display:flex;align-items:center;gap:4px;min-height:48px}.tk input{appearance:none;width:26px;height:26px;border-radius:13px;border:2px solid #7d8590;margin:0;flex:none;display:grid;place-items:center}.tk label{display:grid;place-items:center;width:38px;height:48px;margin-left:-6px;flex:none}
+.tk input:checked{background:var(--pr);border-color:var(--pr)}.tk input:checked::after{content:'';width:11px;height:6px;border:solid var(--onpr);border-width:0 0 3px 3px;transform:translateY(-1px) rotate(-45deg)}
+.tk button{flex:1;min-height:48px;border:0;background:transparent;text-align:left;font-size:16px;line-height:1.3;padding:0;color:var(--ink)}.tk.dn button{color:var(--mut)}
+/* list rows */
+.lrow{display:flex;align-items:center;gap:14px;min-height:60px;width:100%;border:0;border-bottom:1px solid var(--ln);background:transparent;color:var(--ink);text-align:left;padding:6px 0}.lrow:last-child{border-bottom:0}
+.lrow>svg:first-child{color:var(--pr)}.lrow>svg:last-child{color:var(--mut);width:20px;height:20px}.lrow span{flex:1;display:flex;flex-direction:column;line-height:1.3}.lrow b{font-size:17px;font-weight:700}.lrow small{font-size:14px;color:var(--mut)}
+.it{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;border:0;background:transparent;padding:0;text-align:left;font-size:16px;color:var(--ink)}.it i{width:26px;height:26px;border-radius:13px;border:2px solid #7d8590;flex:none;display:grid;place-items:center}.it.dn{color:var(--mut)}.it.dn i{background:var(--pr);border-color:var(--pr)}.it.dn i::after{content:'';width:11px;height:6px;border:solid var(--onpr);border-width:0 0 3px 3px;transform:translateY(-1px) rotate(-45deg)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tiles button{min-height:88px;padding:14px 12px;border:0;border-radius:20px;background:var(--s1);color:var(--ink);text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.tiles b{font-size:17px}.tiles small{font-size:14px;line-height:1.25;color:var(--mut)}
+.pbar{height:6px;border-radius:3px;background:#4a515a;overflow:hidden;width:100%}.pbar i{display:block;height:100%;border-radius:3px;background:var(--pr)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.nums b{display:block;font-size:26px;font-weight:900;line-height:1.1}.nums span{font-size:14px;line-height:1.3;color:var(--mut)}
+.gm{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px;border-bottom:1px solid var(--ln)}.gm:last-child{border:0}.gm b{width:46px}.gm span{flex:1}.gm em{font-style:normal;color:var(--mut)}
+details.lst>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--pr);font-size:16px;font-weight:700}details.lst>summary::-webkit-details-marker{display:none}details.lst[open]>summary{color:var(--mut)}
+/* bottom menu */
+.nav{height:calc(var(--nav) + var(--app-bottom));padding:8px 8px calc(8px + var(--app-bottom));border:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.nv{font-size:13px;font-weight:700;color:#c3c9d0;gap:3px}.nv span{width:auto;height:24px}.nv[aria-selected=true]{color:var(--pr)}.nv[aria-selected=true] span{background:none}
+/* board screen */
+#bs{display:flex;flex-direction:column;overflow:hidden}
+#bs>header{height:52px;flex:none;display:flex;align-items:center;padding:0 4px;gap:0}
+#bs>header .ib{width:46px;height:46px}.gtt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;line-height:1.25;text-align:center}.gtt h1{margin:0;font-size:16px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gtt span{font-size:13px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bs>header .sp{width:46px;flex:none}
+.stage{flex:none;display:flex;flex-direction:column;align-items:center}
+#bwrap{margin:0 auto;width:100%}.evs{height:4px}
+#strip{height:44px;flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px;font-size:16px;font-weight:500}
+#strip .sb{width:48px;height:44px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;flex:none}#strip .sb[disabled]{opacity:.35}
+#strip .mid{flex:1;min-width:0;height:44px;border:0;background:transparent;font-size:16px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#strip .segs,#strip .pbar{margin:0 16px}#strip .segs{width:100%}
+.clk{min-width:72px;height:34px;border-radius:9px;font-size:19px;flex:none}
+.side{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.coach{position:relative;flex:1 1 0;min-height:0;margin:0 12px;padding:8px 8px 14px 20px;border-radius:24px;background:var(--s1);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;transition:background .2s}
+.coach[data-k=warn]{background:#33230f}.coach .hd{display:flex;align-items:center;gap:8px;min-height:40px;flex:none}
+#clab{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--mut);margin:0;letter-spacing:0;display:flex;gap:6px;align-items:center}.coach[data-k=warn] #clab{color:var(--mit)}.coach[data-k=good] #clab{color:var(--pr)}
+#clab svg{width:18px;height:18px}
+#pips{display:flex;gap:5px}#pips i{width:20px;height:5px;border-radius:3px;background:#4a515a}#pips i.on{background:var(--pr)}
+#more{width:44px;height:40px}
+.ctx{flex:none;font-size:17px;line-height:1.45;color:#c9ced4;padding-right:12px;overflow-wrap:anywhere}.ctx p{margin:0 0 8px;text-wrap:pretty}.ctx p:last-child{margin:0}.ctx b{color:var(--ink)}
+.ctx h2{margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;color:var(--ink);text-wrap:pretty}
+.pch{display:flex;gap:8px;margin-top:10px}.pch button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--ln2);background:transparent;color:var(--ink);font-size:15px;font-weight:700}
+.vpill{position:static;height:28px;padding:0 10px;border-radius:14px;border:0;background:var(--ln);color:#c3c9d0;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}.vpill.ok{display:none}.vpill.talk{display:inline-flex;color:var(--pr)}.vpill .wv{display:none}.vpill.talk .wv{display:inline-flex}
+#heard{flex:none;font-size:14px;text-align:center;color:var(--mut);padding:4px 16px 0}#heard:empty{display:none}
+#gbar{flex:none;height:auto;background:transparent;display:flex;align-items:center;gap:12px;padding:12px 16px calc(16px + var(--app-bottom))}
+#mvl{display:none}
+.mvg{display:grid;grid-template-columns:34px 1fr 1fr;gap:2px 4px;align-items:center;font-size:16px}.mvg>b{color:var(--mut);font-weight:500}.mv{min-height:40px;text-align:left;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:16px;font-weight:700;color:#c3c9d0}.mv.cur{background:#2f5fc4;color:#fff}.mv.B{color:var(--blt)}.mv.M{color:var(--mit)}.mv.I{color:var(--in)}.mv.cur.B,.mv.cur.M,.mv.cur.I{color:#fff}
+@media (max-height:640px) and (orientation:portrait){.ctx h2{font-size:19px;margin-bottom:4px}.ctx{font-size:15.5px}#bs>header{height:46px}#strip{height:38px}.bt,.ci{min-height:50px;height:50px}.ci{width:50px}#gbar{padding-top:8px;padding-bottom:calc(10px + var(--app-bottom))}}
+/* unfolded phone or tablet held wide: board left, coach right */
+@media (orientation:landscape) and (min-width:700px){
+ #bs:not([hidden]){display:grid!important;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:52px minmax(0,1fr);grid-template-areas:"head side" "stage side"}
+ #bs>header{grid-area:head}#bs>.stage{grid-area:stage;align-self:start}#bs>.side{grid-area:side;padding:12px 4px 0 0}
+ #gbar .bt{padding:0 10px}
+ .ctx h2{font-size:24px}#mvl{display:block;flex:none;margin:8px 12px 0;max-height:30%;overflow-y:auto}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:480px){.ctx h2{font-size:19px}.ctx{font-size:15.5px}#mvl{display:none}#bs{grid-template-rows:44px minmax(0,1fr)!important}#gbar{padding-bottom:calc(10px + var(--app-bottom))}#bs>header{height:44px}}
+@media (orientation:landscape) and (min-width:700px) and (min-height:481px){#gbar:has(.ci){flex-wrap:wrap;justify-content:space-between}#gbar:has(.ci) .bt{flex:1 1 100%;order:-1}}
+/* sheets */
+.sheet{padding:12px 20px calc(24px + var(--app-bottom))}.sheet::before{width:36px;background:#5b636d}.sheet h2{font-size:24px;font-weight:700}.sheet h2.big{font-size:30px;font-weight:900}
+.sheet h3{font-size:14px;margin:22px 0 8px}.sheet h3:first-of-type{margin-top:14px}
+.tg{min-height:56px;font-size:16px;line-height:1.3}.inp{border-radius:16px}
+.askr{display:flex;gap:10px;align-items:center;margin-top:14px}.askr .inp{flex:1;min-width:0;width:auto;height:56px;min-height:56px;border-radius:28px;padding:0 20px;font-size:17px}
+.full{width:min(600px,100%);max-height:none;height:100dvh;border-radius:0;padding-top:calc(var(--app-top) + 4px)}.full::before{display:none}
+.shd{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;height:52px;margin:0 -12px 4px;position:sticky;top:0;background:var(--s1);z-index:2}.shd h2{margin:0;font-size:17px;text-align:center}
+.full,.full .shd{background:var(--bg)}.full .card{margin-bottom:12px}.full .card .tg:last-child{border-bottom:0}
+.toast{bottom:auto;top:calc(var(--app-top) + 60px);width:max-content;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.why ul,.why ol{margin:4px 0 8px;padding-left:20px}.why li{margin:6px 0}.why summary{min-height:48px;display:flex;align-items:center;font-size:17px;font-weight:700;cursor:pointer;border-top:1px solid var(--ln)}.why{font-size:16px;line-height:1.5}.why .alt{margin:6px 0 12px}
+</style>
 <nav class="nav" id="nav" role="tablist">
-<button class="nv" data-go="home"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</button>
-<button class="nv" data-go="play"><span><svg class="i" viewBox="0 0 24 24"><path d="M8 20h8M9 20l1-6h4l1 6M10 14 8.5 9h7L14 14M9 6h6M12 3v6"/></svg></span>Play</button>
-<button class="nv" data-go="puzzle"><span><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Puzzles</button>
-<button class="nv" data-go="learn"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/></svg></span>Learn</button>
-<button class="nv" data-go="me"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></span>Me</button>
+<button class="nv" data-go="home"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Today</button>
+<button class="nv" data-go="ph"><span><svg class="i" viewBox="0 0 24 24"><path d="M8 20h8M9 20l1-6h4l1 6M10 14 8.5 9h7L14 14M9 6h6M12 3v6"/></svg></span>Play</button>
+<button class="nv" data-go="learn"><span><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Practice</button>
+<button class="nv" data-go="me"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></span>You</button>
 </nav>
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div><div class="srt" id="sr" aria-live="assertive"></div>
@@ -280,12 +290,11 @@ const PLAN=[
 {d:4,h:'Endgames that win points',k:['Win the Rook mate and King and pawn drills','Lucena: 1 win. Philidor: 1 hold','Play 2 games at level 5']},
 {d:5,h:'Calculation',k:['Puzzle Rush: beat your best score','In games, guess the reply before tapping Think ahead','Play 2 games at level 6, 10-minute clock']},
 {d:6,h:'Attack the king',k:['Play 3 games at level 6–7','Ask the coach about one move you did not understand in each game']},
-{d:7,h:'Test day',k:['Play 3 games at level 7 with coach set to Test','Compare blunders per game with Day 1 in Me','Plan the next 90 days: daily puzzles plus one long game']}];
-const TCS=[['none','No clock'],['3+2','3 | 2'],['5+0','5 min'],['10+0','10 min'],['15+10','15 | 10']];
+{d:7,h:'Test day',k:['Play 3 games at level 7 with coach set to Test','Compare blunders per game with Day 1 in You','Plan the next 90 days: daily puzzles plus one long game']}];
 const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},VAL={p:1,n:3,b:3,r:5,q:9,k:100},CEN=['d4','e4','d5','e5'];
 const MOT={hang:'Leaving pieces unprotected',fork:'Walking into forks',king:'King safety',missed:'Missing free material',mate:'Missing checkmates',plan:'Choosing a plan'};
 const S={get(k,d){try{const v=localStorage.getItem('gb-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gb-'+k,JSON.stringify(v))}catch(e){}}};
-const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,natural:true,before:true,vq:'natural',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
+const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,natural:true,quick:false,evbar:true,vq:'natural',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
 const THEMES={slate:['#dfe5ea','#7f98ab'],forest:['#e9ecd3','#6f915a'],walnut:['#f0d9b5','#b58863']};
 const saveSet=()=>S.set('set',SET);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -293,12 +302,11 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 if(!S.get('start',null))S.set('start',today());
 const dayNo=()=>{const a=new Date(S.get('start',today())+'T00:00:00'),b=new Date(today()+'T00:00:00');return Math.min(7,Math.max(1,Math.round((b-a)/864e5)+1))};
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
-$('#lg').src=PC.wN;$('#cav').src=PC.wN;
+$('#lg').src=PC.wN;
 
 /* engine: native Stockfish 19 on our server first; the Stockfish 19 lite WASM engine in the browser is the offline fallback */
 const ENG_URL=(location.hostname==='gambit.playtraderscity.com'?'':'https://gambit.playtraderscity.com')+'/engine/analyse';
 let srvDownUntil=0,newGameFlag=true,srvOk=null;
-const setDot=(c,t)=>{const d=$('#edot');if(d){d.style.background=c;d.title=t}};
 /* strength: levels 0-3 are deliberately weak (shallow search, then a random pick among the top moves, sometimes a plain blunder);
    levels 4-19 use Stockfish's own rating limiter (1320 up to 3075); level 20 is full strength.
    Measured against the 1320 limiter, levels 0-3 come out near 450, 650, 850 and 1100. */
@@ -345,7 +353,7 @@ async function localAnalyse(fen,cfg,ms,ng){
   return{best:u,s:{type:'cp',value:0},pv:[u],lines:[{v:0,m:u}]}}
 let Q=Promise.resolve();
 function analyse(fen,o={}){const run=async()=>{const lv=o.coach?20:(o.skill??20),cfg=levelCfg(lv);if(o.coach){cfg.mp=3;if(o.depth)cfg.depth=o.depth;if(o.search)cfg.search=o.search}if(o.stale&&o.stale())return{t:'cp',v:0,best:null,pv:[],lines:[],stale:true};const ms=o.ms||700,ng=newGameFlag;newGameFlag=false;let r=null;
-    if(Date.now()>=srvDownUntil){try{r=await srvAnalyse(fen,cfg,ms,ng);if(srvOk!==true){srvOk=true;setDot('var(--pr)','Stockfish 19 on the Gambit server');coachLabel('server')}}catch(e){if(Date.now()>=srvDownUntil)srvDownUntil=Date.now()+15000;if(srvOk!==false){srvOk=false;setDot('var(--in)','Offline engine (Stockfish 19 in your browser)');coachLabel('browser')}}}
+    if(Date.now()>=srvDownUntil){try{r=await srvAnalyse(fen,cfg,ms,ng);if(srvOk!==true){srvOk=true;coachLabel('server')}}catch(e){if(Date.now()>=srvDownUntil)srvDownUntil=Date.now()+15000;if(srvOk!==false){srvOk=false;coachLabel('browser')}}}
     if(!r)r=await localAnalyse(fen,cfg,ms,ng);
     let best=r.best,pv=r.pv;
     if(cfg.weak){const legal=new Chess(fen).moves({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));best=weakPick(r.lines,legal,cfg.weak);pv=[best]}
@@ -378,7 +386,8 @@ const oppName=()=>mode==='play'||mode==='drill'?'Stockfish':(oth(uc)==='w'?'Whit
 /* coach engine context: the coach always judges at full strength, never at the opponent's level.
    It asks for 3 lines (multipv) so it can compare the best move with the alternatives. */
 let lastX=null;
-function coachLabel(src){const e=$('#clab');if(e)e.textContent=src==='browser'?'Coach (Stockfish 19, offline)':'Coach (Stockfish 19)'}
+function coachLabel(src){engSrc=src}
+let engSrc='';
 const bCache=new Map();
 function coachAnalyse(fen,ms,depth,search,stale){const key=fen+'|'+(depth||ms)+'|'+(search||'');if(bCache.has(key))return Promise.resolve(bCache.get(key));
   return analyse(fen,{ms:ms||ANms(),coach:true,depth,search,stale}).then(P=>{P.ew=ew(P,new Chess(fen).turn());P.fen=fen;if(!P.stale){bCache.set(key,P);if(bCache.size>120)bCache.delete(bCache.keys().next().value)}return P})}
@@ -426,25 +435,19 @@ function findMistake(fen,P){const c=new Chess(fen),me=c.turn(),good=new Set((P.l
     const now=hangs(g,me).filter(s=>s!==m.to&&!was.has(s));if(now.length)loss=Math.max(loss,VAL[g[now[0]].type]);
     if(loss<3)continue;const nat=(m.captured?4:0)+(m.san.includes('+')?3:0)+(/[nb]/.test(m.piece)?2:0)+(m.piece==='q'?1:0),sc=nat*10+loss;if(sc>bs){bs=sc;best=u}}
   return best}
-let bymFen='',bymP=null,bymTxt='';
-const bymEl=()=>$('#bym');
-function clearBefore(){bymFen='';bymP=null;bymTxt='';const e=bymEl();if(e){e.hidden=true;e.innerHTML=''}}
-function showBefore(P){const e=bymEl();if(!e||!SET.before||!P||!P.best||!P.lines||!P.lines.length||over||G.turn()!==uc||(mode!=='play'&&mode!=='drill')||SET.guide==='test'){if(e)clearBefore();return}
-  const fen=P.fen,L0=P.lines[0],bestU=P.best,pv=(L0.pv&&L0.pv.length?L0.pv:P.pv)||[bestU],ev=L0.v,san=sanOf(fen,bestU),words=moveWords(fen,bestU);
-  bymFen=fen;bymP=P;ARW=[{u:bestU,c:'#3aa76d'}];renderBoard();
-  const H=G.history().length,prev=evals[H-2],now=P.ew,chg=prev!=null?` Since your last move the evaluation went from ${evWords(uc==='w'?prev:-prev)} to ${evWords(ev)}.`:'',
-    sum=`Stockfish suggests ${words} (${san}). With best play you are ${evWords(ev)}.${chg}`,why=whyMove(fen,bestU),walk=walkLine(fen,pv,6),vis=visionTxt(fen,pv,ev,6),alts=otherMoves(P,fen);
+let bymFen='',bymTxt='';
+function clearBefore(){bymFen='';bymTxt='';mistakeFor=''}
+function beforeHtml(P){const fen=P.fen,L0=P.lines[0]||{v:pvYou(P)},bestU=P.best,pv=(L0.pv&&L0.pv.length?L0.pv:P.pv)||[bestU],ev=L0.v,san=sanOf(fen,bestU),words=moveWords(fen,bestU);bymFen=fen;
+  const H=G.history().length,prev=evals[H-2],chg=prev!=null?` Since your last move the evaluation went from ${evWords(uc==='w'?prev:-prev)} to ${evWords(ev)}.`:'',
+    why=whyMove(fen,bestU),walk=walkLine(fen,pv,6),vis=visionTxt(fen,pv,ev,6),alts=P.lines&&P.lines.length?otherMoves(P,fen):[];
   const side=uc==='w'?'Black':'White',li=w=>`<li><b>${w.mine?'You':side}:</b> ${esc(w.words)} <span class="mut">(${esc(w.san)})</span>${w.why?`<br><span class="cct">${esc(w.why)}</span>`:''}</li>`;
-  e.innerHTML=`<div class="bh"><b>Before you move</b><button class="cp pri" data-by="speak">Speak it</button></div>
-  <p class="bs">${esc(sum)}</p>
-  <details open><summary>Why this move</summary><ul>${why.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>It is the strongest practical choice in this position.</li>'}</ul></details>
-  <details><summary>What happens next (the line)</summary><ol>${walk.map(li).join('')}</ol><p class="cct">${esc(vis)}</p></details>
-  <details><summary>If you play something else</summary>${alts.map(a=>`<div class="alt"><b>${esc(a.words)}</b> <span class="mut">(${esc(a.san)})</span> — ${esc(a.ev)}<br><span class="cct">${esc(a.out)}${a.why?' '+esc(a.why):''}</span></div>`).join('')||'<p class="cct">No close alternatives were found.</p>'}</details>
-  <details id="cmd"><summary>A common mistake to avoid</summary><div id="cmb" class="cct">Open to check…</div></details>`;
-  e.hidden=false;
   const wl=walk.slice(0,4).map(w=>`${w.mine?'you':side} ${w.words}.`).join(' Then ');
   bymTxt=`Stockfish suggests ${words}. With best play you are ${evWords(ev)}. ${why.slice(0,2).join(' ')} The line goes: ${wl} ${vis}${alts[0]?` If instead you play ${alts[0].words}, ${alts[0].out}`:''}`;
-  e.querySelector('#cmd').addEventListener('toggle',ev2=>{if(ev2.target.open)loadMistake(P,fen)},{once:false})}
+  return `<div class="why"><p style="margin:4px 0 12px">Stockfish suggests <b>${esc(words)}</b> (${esc(san)}). With best play you are ${esc(evWords(ev))}.${esc(chg)}</p>
+  <details open><summary>Why this move</summary><ul>${why.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>It is the strongest practical choice in this position.</li>'}</ul></details>
+  <details><summary>What happens next</summary><ol>${walk.map(li).join('')}</ol><p class="cct">${esc(vis)}</p></details>
+  <details><summary>If you play something else</summary>${alts.map(a=>`<div class="alt"><b>${esc(a.words)}</b> <span class="mut">(${esc(a.san)})</span>: ${esc(a.ev)}<br><span class="cct">${esc(a.out)}${a.why?' '+esc(a.why):''}</span></div>`).join('')||'<p class="cct">No close alternatives were found.</p>'}</details>
+  <details id="cmd"><summary>A common mistake to avoid</summary><div id="cmb" class="cct">Open to check…</div></details></div>`}
 let mistakeFor='';
 async function loadMistake(P,fen){const box=$('#cmb');if(!box||mistakeFor===fen)return;mistakeFor=fen;const u=findMistake(fen,P);
   if(!u){box.textContent='No obvious trap here: every natural move is close to Stockfish’s choice.';return}
@@ -453,13 +456,12 @@ async function loadMistake(P,fen){const box=$('#cmb');if(!box||mistakeFor===fen)
     const rep=pv[1]?sanOf(c.fen(),pv[1]):'',best=P.lines[0].v,loss=Math.max(0,best-l.v);
     box.innerHTML=`<b>${esc(moveWords(fen,u))}</b> <span class="mut">(${esc(sanOf(fen,u))})</span> looks natural, but it is a mistake.<br>${rep?`${uc==='w'?'Black':'White'} punishes it with <b>${esc(rep)}</b>. ${esc(explain(c.fen(),pv[1]).s[0]||'')}<br>`:''}You end up ${esc(evWords(l.v))}, about ${(loss/100).toFixed(1)} pawns worse than the best move.`}
   catch(e){box.textContent='Could not check that right now.'}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-by=speak]');if(b){unlock();say(bymTxt,true)}});
 function explain(fen,u){
   const b=new Chess(fen),gB=grid(b),mv=b.move(U(u));if(!mv)return{san:u,s:[]};
   const gA=grid(b),me=mv.color,op=oth(me),S=[],P=PN[mv.piece],full=+(fen.split(' ')[5]||1)<=12&&Object.keys(gB).length>=24?1:99,castle=/[kq]/.test(mv.flags),mate=b.in_checkmate();
   if(castle)S.push('Castling puts the king safely behind its pawns and brings the rook toward the center.');
-  if(mv.captured){const cv=VAL[mv.captured],cp=PN[mv.captured],re=att(gA,mv.to,op).length>0;
-    if(!re)S.push(`It wins ${own(op)} ${cp} on ${mv.to} for free.`);
+  if(mv.captured){const cv=VAL[mv.captured],cp=PN[mv.captured],re=att(gA,mv.to,op).some(q=>gA[q].type!=='k'||!att(gA,mv.to,me).length);
+    if(mate){}else if(!re)S.push(`It wins ${own(op)} ${cp} on ${mv.to} for free.`);
     else if(cv>VAL[mv.piece])S.push(`It wins material: a ${cp} (worth ${cv}) for a ${P} (worth ${VAL[mv.piece]}).`);
     else if(cv===VAL[mv.piece])S.push(`It trades a ${P} for a ${cp}, an even swap.`);
     else S.push(`It takes a ${cp}, but the ${P} can be taken back, so it gives up more than it wins.`)}
@@ -481,15 +483,27 @@ function explain(fen,u){
     if(mv.piece==='n'&&/[ah]/.test(mv.to[0]))S.push('A knight on the edge reaches fewer squares.')}
   if(!S.length)S.push(mv.piece==='p'?'It moves a pawn forward to gain a little space.':`It repositions the ${P}.`);
   return{san:mv.san,s:S,mv}}
-function focus(fen){const c=new Chess(fen),me=c.turn(),g=grid(c),full=+(fen.split(' ')[5]||1)<=12&&Object.keys(g).length>=24?1:99;
-  if(c.in_check())return 'You are in check. Answer it first: move the king, block the check, or capture the attacker.';
-  const mine=hangs(g,me);if(mine.length)return `Your ${PN[g[mine[0]].type]} on ${mine[0]} is in danger. Save it, defend it, or make a bigger threat.`;
-  const loose=hangs(g,oth(me)).filter(s=>att(g,s,me).length);if(loose.length)return `Their ${PN[g[loose[0]].type]} on ${loose[0]} is loose. Check whether you can win it safely.`;
-  const pcs=Object.values(g).filter(p=>!/[kp]/.test(p.type)).length;
-  if(pcs<=4)return 'Endgame: bring your king forward and push your passed pawns.';
-  if(full<=12){const home=me==='w'?['b1','g1','c1','f1']:['b8','g8','c8','f8'],und=home.filter(s=>g[s]&&g[s].color===me&&/[nb]/.test(g[s].type)).length,k=Object.keys(g).find(s=>g[s].type==='k'&&g[s].color===me),cas=/[cg]/.test(k[0])&&k[1]===(me==='w'?'1':'8');
-    if(und)return `Develop your ${und} knight${und>1?'s and bishops':' or bishop'} still at home, then castle.`;if(!cas)return 'Your pieces are out. Castle soon to keep your king safe.'}
-  return 'Improve your worst-placed piece, and keep checking their threats.'}
+function focusParts(fen){const c=new Chess(fen),me=c.turn(),g=grid(c),n=Object.keys(g).length,full=+(fen.split(' ')[5]||1)<=12&&n>=24;
+  if(c.in_check())return['You are in check.','Move the king, block the check, or capture the attacker.'];
+  const mine=hangs(g,me).sort((a,b)=>VAL[g[b].type]-VAL[g[a].type]);if(mine.length)return[`Your ${PN[g[mine[0]].type]} on ${mine[0]} is in danger.`,'Save it, defend it, or make a bigger threat.'];
+  if(hangs(g,oth(me)).some(s=>att(g,s,me).length))return['One of their pieces looks loose.','Find it, then check that you can take it safely.','loose'];
+  if(Object.values(g).filter(p=>!/[kp]/.test(p.type)).length<=4)return['Use your king now.','With few pieces left the king is strong. Bring it forward and push your passed pawns.'];
+  if(full){const home=me==='w'?['b1','g1','c1','f1']:['b8','g8','c8','f8'],und=home.filter(s=>g[s]&&g[s].color===me&&/[nb]/.test(g[s].type)).length,k=Object.keys(g).find(s=>g[s].type==='k'&&g[s].color===me),cas=/[cg]/.test(k[0])&&k[1]===(me==='w'?'1':'8');
+    if(und===4)return['Fight for the center.','Pawns and knights in the middle give your other pieces room.'];
+    if(und)return['Bring out your pieces.',`${und===1?'One knight or bishop is':und+' knights and bishops are'} still at home. Then castle.`];if(!cas)return['Get your king safe.','Your pieces are out, so castle soon.']}
+  return['Improve your worst piece.','Find the piece doing the least. Then check what they threaten.']}
+/* first hint: the idea behind the best move, without naming it */
+function ideaHint(P){const e=explain(P.fen,P.best),m=e.mv,g=grid(new Chess(P.fen)),me=m.color;
+  if(m.san.includes('#'))return['There is a checkmate here.','Look at every check you have.'];
+  if(m.captured){const a=VAL[m.captured],b=VAL[m.piece],free=!att(grid((()=>{const c=new Chess(P.fen);c.move(U(P.best));return c})()),m.to,oth(me)).length;
+    return free||a>b?['You can win something.','Look at every capture you have. One of them pays.']:a===b?['Think about a trade.','One swap helps you here, even though they take back.']:['Look at your captures.','One of them is stronger than it looks.']}
+  if(/[kq]/.test(m.flags))return['Think about your king.','Is it safe in the middle of the board?'];
+  if(e.s.some(x=>/fork/.test(x)))return['One move can attack two things.','Look for a double attack.'];
+  if(m.san.includes('+'))return['Look at your checks.','One of them forces them to react.'];
+  if(hangs(g,me).length)return['One of your pieces needs help.','Find the move that keeps it safe.'];
+  if(/[nb]/.test(m.piece)&&m.from[1]===(me==='w'?'1':'8'))return['A new piece wants to join.','Bring out a knight or a bishop.'];
+  if(m.piece==='p')return CEN.includes(m.to)?['Push a center pawn.','It takes space and opens a path for your pieces.']:['A pawn move is best here.','Which pawn gains space or stops their plan?'];
+  return m.piece==='k'?['Your king has a job to do.','Where is it most useful, or safest?']:['Find a better square.','One of your pieces can do more work somewhere else.']}
 function cct(fen){const ms=new Chess(fen).moves({verbose:true});const ch=ms.filter(m=>/[+#]/.test(m.san)).map(m=>m.san),cp=ms.filter(m=>m.captured).map(m=>m.san);const f=a=>a.length?a.slice(0,5).join(', ')+(a.length>5?'…':''):'none';return{ch:f(ch),cp:f(cp)}}
 function lineText(fen,pv,n=4){const c=new Chess(fen),p=[];for(const u of pv.slice(0,n)){const m=c.move(U(u));if(!m)break;p.push((m.color===uc?'you play ':`${oppName()} answers `)+m.san)}return p.length?cap1(p.join(', then '))+'.':''}
 function words(san){if(!san)return '';let s=san,t='';if(s.endsWith('#'))t=', checkmate';else if(s.endsWith('+'))t=', check';s=s.replace(/[+#]/g,'');
@@ -503,8 +517,8 @@ let DICT=null,listening=false,lastSay='',VS='loading',pendSay='',warned=false,sp
 const PVOICES={natural:{id:'en_US-ljspeech-medium',path:'ljspeech/medium/en_US-ljspeech-medium'},fast:{id:'en_US-kathleen-low',path:'kathleen/low/en_US-kathleen-low'}};
 const PHF='https://huggingface.co/diffusionstudio/piper-voices/resolve/main/en/en_US/',pvCur=()=>PVOICES[SET.vq]||PVOICES.natural;
 const spk=on=>{const e=$('#vstat');if(!e)return;e.classList.toggle('talk',!!on);vLabel()};
-function vLabel(){const e=$('#vstat');if(e){const talk=e.classList.contains('talk');e.classList.toggle('ok',SET.voice&&!talk&&(PS==='ready'||VS==='device'));
-  e.querySelector('span').textContent=!SET.voice?'Voice off':talk?'Speaking':PS==='loading'?(PP<1?'Natural voice '+Math.round(PP*100)+'%':'Natural voice starting'):PS==='ready'?'Natural voice on':VS==='loading'?'Voice starting':VS==='none'?'No voice here: tap for help':'Voice on'}
+function vLabel(){const e=$('#vstat');if(e){const talk=e.classList.contains('talk');e.classList.toggle('ok',!talk&&(!SET.voice||PS==='ready'||VS==='device'));
+  e.querySelector('span').textContent=!SET.voice?'Voice off':talk?'Speaking':PS==='loading'?(PP<1?'Natural voice '+Math.round(PP*100)+'%':'Natural voice starting'):PS==='ready'?'Natural voice on':VS==='loading'?'Voice starting':VS==='none'?'No voice':'Voice on'}
   const n=$('#pvs');if(n)n.textContent=!SET.natural?'Using this phone’s built-in voice.':PS==='loading'?(PP<1?'Downloading the natural voice: '+Math.round(PP*100)+'% (about 90 MB, once). The built-in voice talks meanwhile.':'Starting the natural voice…'):PS==='ready'?'Natural voice ready. It works offline.':PS==='failed'?'The natural voice could not start here, so the built-in voice is used.':'The natural voice downloads the first time the coach speaks (tap Test the voice to start it now).'}
 function setVS(v){VS=v;vLabel()}
 /* sentences: short pieces start playing sooner and keep Chrome's speech from cutting off long text */
@@ -569,7 +583,7 @@ function say(t,force){if(!t)return;t=speakSan(t);lastSay=t;if(!SET.voice&&!force
     if(!warned){warned=true;toast('Tap the screen once so the coach can speak')}return}
   if(VS==='loading'){pendSay=t;return}
   if(VS==='device'){webSay(t,g);return}
-  if(!warned){warned=true;toast('No voice in this view. Tap “No voice here” in the coach card for help.')}}
+  if(!warned){warned=true;toast('No voice in this view. Tap “No voice” for help.')}}
 function voiceHelp(){sheet(`<h2>The coach's voice</h2><p style="margin:6px 0">${VS==='none'&&PS!=='ready'?'No voice could start here, so the coach can only write. To hear it:':'If you cannot hear the coach:'}</p><p class="sm" style="margin:6px 0;line-height:1.6">1. Turn your phone volume up and make sure it is not on silent.<br>2. Open this page in Chrome on your phone. Chrome can always speak.<br>3. Check Settings › Voice: the natural voice needs a one-time download of about 90 MB.<br>4. On Android, check Settings › Accessibility › Text-to-speech output has Google's engine with an English voice installed.</p><button class="btn" data-vt="1">Test the voice now</button>`,b=>{if(b.dataset.vt){if(SET.natural&&PS==='idle')loadPiper(true);say('Hello. I am your chess coach. If you can hear me, the voice is working.',true)}})}
 addEventListener('pointerdown',()=>{unlock();if(pendSay&&VS!=='loading'){const p=pendSay;pendSay='';say(p)}},true);
 if(SET.natural&&piperOk()&&S.get('pv-'+pvCur().id,0))setTimeout(()=>loadPiper(),1200);
@@ -587,7 +601,7 @@ function onHeard(t){if(heardTo){const el=$('#askq');if(el){el.value=(el.value+' 
 const NUM={one:'1',two:'2',to:'',too:'',three:'3',four:'4',for:'4',five:'5',six:'6',seven:'7',eight:'8',ate:'8'},LET={alpha:'a',bravo:'b',bee:'b',be:'b',charlie:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',foxtrot:'f',eff:'f',golf:'g',gee:'g',hotel:'h',aitch:'h',before:'b4'};
 function voiceCmd(raw){let t=' '+raw.toLowerCase().replace(/[.,!?;:]/g,' ')+' ';$('#heard').textContent='Heard: “'+raw.trim()+'”';
   if(/\b(why|what|how|should|explain|plan)\b/.test(t)&&!/\b[a-h] ?[1-8]\b/.test(t)){askSheet(raw.trim(),true);return}
-  if(/take ?back|undo|try another/.test(t))return preview?cancelPreview():undo();if(/best move|\bhint\b/.test(t))return showBest();if(/threat/.test(t))return threats();if(/think ahead/.test(t))return thinkAhead();
+  if(/take ?back|undo|try another/.test(t))return preview?cancelPreview():undo();if(/best move/.test(t))return showBest();if(/\bhint\b/.test(t))return hint();if(/threat/.test(t))return threats();if(/think ahead/.test(t))return thinkAhead();
   if(preview&&/play it|confirm|yes|go ahead/.test(t))return commitPreview();if(/repeat|again/.test(t))return say(lastSay,true);
   if(!canMove()){say('Wait for your turn.');return}
   let mv=null;const legal=G.moves({verbose:true});
@@ -611,7 +625,7 @@ const sndEnd=w=>[523,659,784].forEach((f,i)=>tone(w?f:f*.75,.5,.1,i*.09));
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){};try{window.tgHaptic&&window.tgHaptic(Array.isArray(ms)?'n':'i',Array.isArray(ms)?'warning':'light')}catch(e){}};
 
 /* state */
-let G=new Chess(),startFen=START,uc='w',orient='w',mode='play',scr='home',lvl=+S.get('lvl',3),gid=0,sel=null,last=null,ARW=[],GLOW=[],BADGE=null,preP=null,busy=true,over=false,view=null,LV=null,preview=null;
+let G=new Chess(),startFen=START,uc='w',orient='w',mode='play',scr='home',HL=0,HW=false,FB='',pendL='',AUTO=false,RV=null,tryL=[],lvl=+S.get('lvl',3),gid=0,sel=null,last=null,ARW=[],GLOW=[],BADGE=null,preP=null,busy=true,over=false,view=null,LV=null,preview=null;
 let marks={},notes={},acc={},evals={},tally={},cur=0,hints=0,CK=null,pend='',pendH='',nodes=[],pt='you',PL=[],rush=null,LS=null;
 const lvlName=v=>v<=3?'beginner':v<=7?'club':v<=12?'strong club':v<=16?'expert':'master';
 const ANms=()=>SET.deep?1500:700;
@@ -640,7 +654,7 @@ function renderBoard(){
     h+=`<div role="gridcell" class="${k}" data-sq="${sq}" tabindex="${sq===FOC?0:-1}" aria-label="${sqLabel(p,sq,tg.has(sq),live&&sq===sel)}"${live&&sq===sel?' aria-selected="true"':''}>${SET.dots&&tg.has(sq)?`<i class="${p?'cp':'dot'}"></i>`:''}${SET.coords&&x===0?`<b class="rk">${sq[1]}</b>`:''}${SET.coords&&y===7?`<b class="fl">${sq[0]}</b>`:''}</div>`}h+='</div>'}
   $('#sqs').innerHTML=h;if(hadFocus){const f=$('#sqs [data-sq="'+FOC+'"]');if(f)f.focus({preventScroll:true})}drawPieces(c,lm);drawArrows();
   const bd=$('#bdg');if(BADGE&&view==null&&!LV){const p=xy(BADGE.sq);bd.innerHTML=`<div class="badge" style="left:${(p.x+1)*12.5-4.8}%;top:${p.y*12.5-1}%;background:${BADGE.c}">${BADGE.t}</div>`}else bd.innerHTML='';
-  bars();strip();fitBoard()}
+  strip();fitBoard()}
 function place(el,sq){const p=xy(sq);el.style.transform=`translate(${p.x*100}%,${p.y*100}%)`}
 function drawPieces(c,lm){const want=[];c.board().forEach((row,ri)=>row.forEach((p,fi)=>{if(p)want.push({sq:F[fi]+(8-ri),k:p.color+p.type.toUpperCase()})}));
   const free=[...nodes],out=[],rest=[],take=f=>{const i=free.findIndex(f);return i<0?null:free.splice(i,1)[0]};
@@ -655,40 +669,55 @@ const INIT={p:8,n:2,b:2,r:2,q:1};
 function capsFor(c,col){const cnt={p:0,n:0,b:0,r:0,q:0};c.board().forEach(r=>r.forEach(p=>{if(p&&p.color!==col&&p.type!=='k')cnt[p.type]++}));let h='';for(const t of['p','n','b','r','q'])for(let i=0;i<Math.max(0,INIT[t]-cnt[t]);i++)h+=`<img src="${PC[oth(col)+t.toUpperCase()]}" alt="">`;return h}
 function mat(c){let s=0;c.board().forEach(r=>r.forEach(p=>{if(p&&p.type!=='k')s+=(p.color==='w'?1:-1)*VAL[p.type]}));return s}
 const fmtClock=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return ms<10000?'0:'+(ms/1000).toFixed(1).padStart(4,'0'):Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function bars(){const show=mode==='play'||mode==='drill';$('#barT').hidden=!show;$('#barB').hidden=!show;if(!show)return;
-  const{c}=disp(),m=mat(c),one=col=>{const me=col===uc,d=col==='w'?m:-m;
-    const av=me?`<div class="av" style="background:var(--blue);color:#fff">${esc((SET.name||'Y')[0].toUpperCase())}</div>`:`<div class="av"><img src="${PC[col+'K']}" alt=""></div>`;
-    const nm=me?esc(SET.name||'You'):mode==='drill'?`Stockfish <span>· full strength</span>`:`Stockfish <span>· level ${lvl} · ${lvlName(lvl)}</span>`;
-    const ck=mode==='play'&&CK?`<div class="clk${!over&&CK.on&&G.turn()===col?' run':''}${CK[col]<20000?' low':''}" id="ck${col}">${fmtClock(CK[col])}</div>`:'';
-    return `${av}<div class="nm"><b>${nm}</b><div class="caps">${capsFor(c,col)}${d>0?`<em>+${d}</em>`:''}</div></div>${ck}`};
-  $('#barT').innerHTML=one(orient==='w'?'b':'w');$('#barB').innerHTML=one(orient)}
-function strip(){const h=G.history();if(mode==='puzzle'||mode==='lesson'){$('#strip').hidden=true;return}$('#strip').hidden=false;const off=new Chess(startFen).turn()==='b';let s='';
-  h.forEach((m,i)=>{const n=i+(off?1:0);if(n%2===0||i===0)s+=`<b>${Math.floor(n/2)+1}.${n%2?'..':''}</b>`;const k=view==null?i===h.length-1:i===view-1;s+=`<button class="mv ${marks[i]||''}${k?' cur':''}" data-p="${i+1}">${esc(m)}${mk(marks[i])}</button>`});
-  $('#strip').innerHTML=s||'<span class="sm mut">Drag or tap a piece to move. The coach checks every move before you commit.</span>';const c=$('#strip .cur');if(c)c.scrollIntoView({block:'nearest',inline:'center'})}
+/* the line under the board: step back and forward, the last moves, both clocks; a progress bar in puzzles and lessons */
+const clkHtml=c=>CK?`<div class="clk${!over&&CK.on&&(preview?uc:G.turn())===c?' run':''}${CK[c]<20000?' low':''}" id="ck${c}" aria-label="${c===uc?'Your clock':'Their clock'}">${fmtClock(CK[c])}</div>`:'';
+const sbtn=(p,ic,l,dis)=>`<button class="sb" data-v="${p}" aria-label="${l}"${dis?' disabled':''}><svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg></button>`;
+function moveLabel(n){const h=G.history(),off=new Chess(startFen).turn()==='b'?1:0;if(!n)return 'Start';const i=n-1+off,no=Math.floor(i/2)+1,m=h[n-1]+mk(marks[n-1]);return i%2?(n>1&&!CK?`${no}. ${h[n-2]} ${m}`:`${no}... ${m}`):`${no}. ${m}`}
+function moveList(){const h=G.history(),off=new Chess(startFen).turn()==='b'?1:0,cur=view==null?h.length:view;let s='';
+  h.forEach((m,i)=>{const n=i+off;if(n%2===0||i===0)s+=`<b>${Math.floor(n/2)+1}.</b>${i===0&&off?'<span></span>':''}`;s+=`<button class="mv ${marks[i]||''}${i+1===cur?' cur':''}" data-p="${i+1}">${esc(m)}${mk(marks[i])}</button>`});return s?`<div class="mvg">${s}</div>`:''}
+function strip(){const e=$('#strip');$('#mvl').innerHTML=mode==='play'||mode==='drill'?moveList():'';
+  if(mode==='puzzle'){const n=rush?rush.n:dayPuz();e.innerHTML=rush?`<div class="pbar"><i style="width:${Math.max(0,(rush.end-Date.now())/1800)}%"></i></div>`:pt==='try'?`<div class="segs">${PL.map((_,i)=>`<i class="${i<cur||(i===cur&&over)?'on':''}"></i>`).join('')}</div>`:`<div class="segs" aria-label="${n} puzzles solved today">${[0,1,2,3,4,5].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;return}
+  if(mode==='lesson'){const L=LES[LS.i];e.innerHTML=`<div class="pbar"><i style="width:${Math.round((LS.done?L.s.length:LS.k+(over?1:0))/L.s.length*100)}%"></i></div>`;return}
+  if(mode==='review'){const n=RV.list.length;e.innerHTML=sbtn('r-','prev','Previous mistake',RV.i===0)+`<div class="mid" style="line-height:44px">${esc(RV.list[RV.i].lb)}</div>`+sbtn('r+','next','Next mistake',RV.i>=n-1);return}
+  const N=G.history().length,c=view==null?N:view,lock=!!preview;
+  e.innerHTML=sbtn(c-1,'prev','Previous move',!c||lock||!!LV)+clkHtml(oth(uc))+`<button class="mid" data-v="list" aria-label="All moves">${esc(moveLabel(c))}</button>`+clkHtml(uc)+sbtn(c+1,'next','Next move',view==null||lock||!!LV)}
+function goView(p){if(preview||LV)return;const n=G.history().length;view=p>=n?null:Math.max(0,p);GLOW=[];reviewNote();renderBoard();acts()}
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.disabled)return;unlock();const v=b.dataset.v;if(v==='r-')return showReview(RV.i-1);if(v==='r+')return showReview(RV.i+1);
+  if(v==='list'){const l=moveList();if(l)sheet(`<h2>Moves</h2>${l}`,b2=>{if(b2.dataset.p){closeSheet();goView(+b2.dataset.p)}});else toast('No moves yet')}else goView(+v)});
+$('#mvl').addEventListener('click',e=>{const b=e.target.closest('.mv');if(b)goView(+b.dataset.p)});
 const mk=t=>t==='B'?'??':t==='M'?'?':t==='I'?'?!':'';
-$('#strip').addEventListener('click',e=>{const b=e.target.closest('.mv');if(!b||preview)return;const p=+b.dataset.p;LV=null;view=p>=G.history().length?null:p;reviewNote();renderBoard();acts()});
 function setEval(x){const p=Math.abs(x)>=9000?(x>0?100:0):wp(x);$('#evi').style.width=p+'%';$('#evs').title='Eval '+fmt(x)}
-function coachSay(h,chips){$('#ctext').innerHTML=h;if(chips)setChips(chips)}
-function coachAdd(h){$('#ctext').insertAdjacentHTML('beforeend',h)}
-function setChips(list){$('#chips').innerHTML=list.map(([k,t,p])=>`<button class="cp${p?' pri':''}" data-c="${k}">${t}</button>`).join('')}
+/* one coach message: a label, a short title, one or two sentences. k: '' | 'good' | 'warn' */
+const pt2=(t,b,x)=>(t?`<h2>${esc(t)}</h2>`:'')+(b?`<p>${esc(b)}</p>`:'')+(x||'');
+function coachSay(h,_,o={}){const l=o.l||'Coach',k=o.k||'';$('.coach').dataset.k=k;$('#clab').innerHTML=(k==='warn'?'<svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>':'')+`<span>${esc(l)}</span>`;$('#ctext').innerHTML=h;$('.coach').scrollTop=0;acts()}
+const restoreP=()=>{HL=0;GLOW=[];ARW=[];coachSay(pendH||pt2('Your move.',''),null,{l:pendL||'Your move'})};
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2400)}
-function reviewNote(){if(view==null){coachSay(pendH||'<p>Back to the live position.</p>',userChips());return}const n=notes[view-1],h=G.history();coachSay(n?n.h:view===0?'<p>The start position.</p>':`<p>${esc(h[view-1])} was played here.</p>`,[['live','Back to the game',1]])}
+function reviewNote(){if(view==null){restoreP();return}const n=notes[view-1],h=G.history();coachSay(n?n.h:view===0?pt2('The start position.',''):pt2(`${h[view-1]} was played here.`,''),null,{l:'Looking back'})}
 
 /* actions */
-const IC={bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',undo:'<path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',chart:'<path d="M3 3v18h18M7 15l4-4 3 3 5-6"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',redo:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',next:'<path d="m9 18 6-6-6-6"/>',prev:'<path d="m15 18-6-6 6-6"/>',skip:'<path d="m5 4 10 8-10 8zM19 5v14"/>'};
-const ga=(k,ic,t,dis)=>`<button class="ga" data-a="${k}"${dis?' disabled':''}><svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg>${t}</button>`;
-const fab=()=>`<button class="fab${listening?' on':''}" data-a="mic" aria-label="${DICT?'Speak a move or ask the coach':'Ask the coach'}"><svg class="i" viewBox="0 0 24 24" style="width:28px;height:28px">${DICT?IC.mic:IC.chat}</svg></button>`;
-function acts(){const n=G.history().length;let h='';
-  if(mode==='play')h=ga('best','bulb','Best move',over||!!preview)+ga('undo','undo','Undo',!n||!!preview)+fab()+ga('threat','eye','Threats',over||!!preview)+ga('review','chart','Review');
-  else if(mode==='drill')h=ga('list','list','Drills')+ga('best','bulb','Best move',over)+fab()+ga('undo','undo','Undo',!n)+ga('restart','redo','Restart');
-  else if(mode==='puzzle')h=ga('sol','eye','Solution',over)+ga('retry','redo','Retry')+fab()+ga('hint','bulb','Hint',over)+ga('skip','skip','Next');
-  else if(mode==='lesson')h=ga('lprev','prev','Back',LS&&LS.k===0)+ga('show','eye','Show me',!stepTask()||over)+fab()+ga('llist','list','Lessons')+ga('lnext','next','Next',!!stepTask()&&!over);
-  $('#gbar').innerHTML=h}
-$('#gbar').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;unlock();const a=b.dataset.a;
-  ({mic:()=>micClick(),best:()=>showBest(),undo,threat:threats,review:()=>{if(G.history().length){LV=null;view=Math.max(0,G.history().length-1);reviewNote();renderBoard();acts()}else toast('No moves to review yet')},list:drillSheet,restart:()=>loadDrill(cur),sol:solution,retry:()=>loadPuzzle(cur),hint:puzzleHint,skip:nextPuzzle,lprev:()=>lessonGo(LS.k-1),show:showMe,llist:()=>show('learn'),lnext:()=>lessonGo(LS.k+1)})[a]?.()});
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;unlock();const c=b.dataset.c;
-  ({more:detailSheet,best:()=>showBest(),ahead:thinkAhead,ask:()=>askSheet(),threat:threats,play:commitPreview,another:cancelPreview,live:()=>{view=null;LV=null;renderBoard();coachSay(pendH,userChips());acts()},lvprev:()=>lvGo(LV.i-1),lvnext:()=>lvGo(LV.i+1),lvdone:()=>{LV=null;renderBoard();coachSay(pendH,userChips())},why:()=>askSheet('Why is the move you just explained good? Teach me how to find it myself.',true),keep:()=>{closeSheet()},lnext:()=>lessonGo(LS.k+1),nextles:()=>openLesson(LS.i+1),retry:()=>loadPuzzle(cur),skip:nextPuzzle,restart:()=>loadDrill(cur),newg:setupSheet,rematch:newGame})[c]?.()});
-const userChips=()=>over?[['rematch','Rematch',1],['newg','New game']]:[['more','Explain more'],['ahead','Think ahead'],['threat','Threats'],['best','Best move'],['ask','Ask']];
+const IC={bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',undo:'<path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',chart:'<path d="M3 3v18h18M7 15l4-4 3 3 5-6"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',friend:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M22 11h-6"/>',cup:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/>',vol:'<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',flag:'<path d="M5 21V4h13l-3 4.5L18 13H5"/>',plus:'<path d="M12 5v14M5 12h14"/>',full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',redo:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',next:'<path d="m9 18 6-6-6-6"/>',prev:'<path d="m15 18-6-6 6-6"/>',skip:'<path d="m5 4 10 8-10 8zM19 5v14"/>'};
+const bt=(k,t,c='',dis)=>`<button class="bt ${c}" data-a="${k}"${dis?' disabled':''}>${t}</button>`;
+const ci=(k,ic,l,dis,c='')=>`<button class="ci ${c}" data-a="${k}" aria-label="${l}"${dis?' disabled':''}><svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg></button>`;
+const micB=()=>ci('mic',DICT?'mic':'chat',DICT?'Speak a move or a question':'Ask the coach',false,'fab'+(listening?' on':''));
+const bad=x=>x&&(x.tag==='B'||x.tag==='M');
+function acts(){const n=G.history().length,mine=G.turn()===uc;let h='';
+  if(mode==='review')h=bt('all','All moves','ton')+bt('tryit','Try it again');
+  else if(LV)h=LV.i>=LV.u.length?bt('lvprev','Back','ton')+bt('lvdone','Back to my move'):ci('lvprev','prev','Previous step',LV.i===0)+bt('lvnext','Next move')+ci('lvdone','x','Stop thinking ahead');
+  else if(view!=null)h=bt('live','Back to the game');
+  else if(mode==='play'||mode==='drill'){const u=ci('undo','undo','Take back the last move',!n||!!preview);
+    if(preview)h=bad(preview)?bt('play','Play anyway','ton')+bt('another','Take it back'):bt('another','Take back','ton')+bt('play','Play '+esc(preview.mv.san));
+    else if(over)h=mode==='drill'?bt('list','All drills','ton')+bt('restart','Play it again'):bt('rematch','Rematch','ton')+bt('report','See the review');
+    else if(!mine||busy)h=u+bt('wait','One moment…','ton',true)+micB();
+    else h=u+(HW?bt('wait','Looking…','ton',true):HL===0?bt('hint','Give me a hint'):HL===1?bt('hint','Another hint'):HL===2?bt('hint','Show the move'):bt('dobest','Play '+esc(bestSan)))+micB()}
+  else if(mode==='puzzle')h=over?(rush?bt('wait','Next…','ton',true):pt==='try'&&cur>=PL.length-1?bt('leave','Done'):bt('skip',pt==='daily'?'More puzzles':'Next puzzle')):bt('phint',HL===0?'Give me a hint':'Show the answer','ton',busy||HL>1)+(rush||pt==='you'?ci('skip','skip','Skip this puzzle'):'')+(rush?'':micB());
+  else if(mode==='lesson'){const open=!!stepTask()&&!over;h=ci('lprev','prev','Previous step',!LS||LS.k===0||LS.done)+(LS&&LS.done?bt('nextles',LS.i+1<LES.length?'Next lesson':'Finish'):open?bt('show','Show me','ton'):bt('lnext','Next'))+micB()}
+  $('#gbar').innerHTML=h;
+  const pips=(mode==='play'||mode==='drill')&&!over&&!preview&&view==null&&!LV&&mine&&!busy;$('#pips').innerHTML=pips?[1,2,3].map(i=>`<i class="${HL>=i?'on':''}"></i>`).join(''):''}
+const ACT={mic:()=>micClick(),undo,threat:threats,hint,dobest,best:()=>showBest(),phint:puzzleHint,sol:solution,list:drillSheet,restart:()=>loadDrill(cur),retry:()=>loadPuzzle(cur),skip:nextPuzzle,lprev:()=>lessonGo(LS.k-1),lnext:()=>lessonGo(LS.k+1),nextles:()=>LS.i+1<LES.length?openLesson(LS.i+1):show('learn'),show:showMe,
+  play:commitPreview,another:cancelPreview,live:()=>{view=null;LV=null;restoreP();renderBoard()},lvprev:()=>lvGo(LV.i-1),lvnext:()=>lvGo(LV.i+1),lvdone:()=>{LV=null;restoreP();renderBoard()},more:detailSheet,ahead:thinkAhead,rematch:()=>newGame(),report:()=>startReview(0),leave:()=>leave(),
+  all:()=>{const L=RV&&RV.L;if(L&&L.pgn)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});else show('me')},tryit:()=>{tryL=RV.list.map(m=>({f:m.f,t:'From your game',h:'In your game '+m.san+' went wrong here.',m:m.mo||'plan'}));pt='try';loadPuzzle(RV.i)}};
+const runAct=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;unlock();const a=ACT[b.dataset.a];if(a)a()};
+$('#gbar').addEventListener('click',runAct);$('#ctext').addEventListener('click',runAct);
 
 /* input */
 const canMove=()=>!busy&&!over&&view==null&&!LV&&!preview&&G.turn()===uc;
@@ -712,58 +741,63 @@ function tryMove(f,t){const ms=G.moves({square:f,verbose:true}).filter(m=>m.to==
   userMove({from:f,to:t})}
 
 /* coach talks first */
-let DETAIL='',pendD='';
-function intro(){const fen=G.fen(),h=G.history({verbose:true}),lm=h[h.length-1];let html='',sp=[],dt='';
-  if(lm&&lm.color!==uc){const e=explain(fenAt(h.length-1),lm.from+lm.to+(lm.promotion||''));html+=`<p><b>${oppName()} played ${esc(lm.san)}.</b> ${esc(e.s[0])}</p>`;sp.push(`${oppName()} played ${lm.san}. ${e.s.slice(0,3).join(' ')}`);dt+=`<p><b>${oppName()} played ${esc(lm.san)}.</b> ${esc(e.s.join(' '))}</p>`}
-  else if(!lm){html+=`<p><b>You have ${uc==='w'?'White':'Black'}.</b> I'll talk you through every move.</p>`;sp.push(`You have ${uc==='w'?'white':'black'}. I will talk you through every move. Before each move, ask yourself three things: what did my opponent just do, what are my checks, captures and threats, and is my move safe?`)}
-  const c=cct(fen),cs=[c.ch!=='none'?'your checks are '+c.ch:'',c.cp!=='none'?'your captures are '+c.cp:''].filter(Boolean);
-  html+=`<p id="foc"><b>Focus:</b> <span class="mut">Stockfish is looking…</span></p>`;sp.push((cs.length?' Forcing moves first: '+cs.join(', and ')+'.':''));
-  dt+=`<p class="cct">Your checks: ${esc(c.ch)} · Captures: ${esc(c.cp)}</p>`;
-  return{html,sp:sp.join(' '),dt}}
-function prepUser(id){busy=false;sel=null;const fen=G.fen(),t=G.turn(),ply=G.history().length-1;
+let DETAIL='',pendD='',bestSan='';
+function intro(){const fen=G.fen(),h=G.history({verbose:true}),lm=h[h.length-1],d=mode==='drill'&&!G.in_check()?EG[cur]:null,[t,b]=d?[h.length<2?d.t+'.':'Keep going.',d.h]:focusParts(fen);let lead='',sp=[],dt='';
+  if(lm&&lm.color!==uc){const e=explain(fenAt(h.length-1),lm.from+lm.to+(lm.promotion||''));lead=`${oppName()} played ${lm.san}. ${e.s[0]}`;sp.push(`${oppName()} played ${lm.san}. ${e.s.slice(0,2).join(' ')}`);dt=`<p><b>${oppName()} played ${esc(lm.san)}.</b> ${esc(e.s.join(' '))}</p>`}
+  else if(!lm&&!d){lead=`You have ${uc==='w'?'White':'Black'}.`;sp.push(lead+' Before each move, ask yourself three things: what did they just do, what are my checks, captures and threats, and is my move safe?')}
+  const c=cct(fen);sp.push(t+' '+b);dt+=`<p class="cct">Your checks: ${esc(c.ch)}. Your captures: ${esc(c.cp)}.</p>`;
+  return{html:pt2(t,b+(lead?' ':''),'').replace('</p>',lead?`</p><p>${esc(lead)}</p>`:'</p>'),sp:sp.join(' '),dt,loose:!d&&focusParts(fen)[2]==='loose',lead}}
+function prepUser(id){busy=false;sel=null;HL=0;HW=false;GLOW=[];bestSan='';const fen=G.fen(),ply=G.history().length-1;
   clearBefore();const g0=gid,bm=mode==='play'||mode==='drill';preP=bm?coachAnalyse(fen,1800,16,null,()=>gid!==g0):coachAnalyse(fen,mode==='puzzle'||mode==='lesson'?1200:ANms());
-  if(bm)preP.then(P=>{if(id===gid)showBefore(P)});
-  if(mode==='play'||mode==='drill'){
-    if(SET.guide==='test'){pendH+='<p>Your move. I will judge it after you play.</p>';DETAIL=pendD;coachSay(pendH,userChips());say(pend);pend=''}
-    else{const it=intro();pendH+=it.html;pendD+=it.dt;DETAIL=pendD;coachSay(pendH,userChips());const sp=[pend,it.sp].filter(Boolean).join(' ');pend='';
-      preP.then(P=>{if(id!==gid)return;const ef=engineFocus(P),fo=$('#foc');if(fo)fo.innerHTML='<b>Focus:</b> '+esc(ef);pendH=$('#ctext').innerHTML;
-        if(SET.guide==='teach'){const b=bestHtml(P);pendH=$('#ctext').innerHTML;pendD+=b.dt;DETAIL=pendD;say(sp+' '+b.sp)}else say(sp+' '+ef)})}}
+  if(bm){const fb=FB;FB='';
+    if(SET.guide==='test'){pendH=pt2('Your move.','I will judge it after you play.',fb);DETAIL=pendD;pendL='Your move';coachSay(pendH,null,{l:pendL});say(pend);pend=''}
+    else{const it=intro();pendH=it.html+fb;pendL='Your move';pendD+=it.dt;DETAIL=pendD;coachSay(pendH,null,{l:pendL});if(SET.guide==='teach'&&(SET.opp||!G.history().length))say([pend,it.sp].filter(Boolean).join(' '));else say(pend);pend='';
+      /* a piece that looks free but that Stockfish would not take: say so before the player grabs it */
+      if(it.loose)preP.then(P=>{if(id!==gid||!P.best||HL||!canMove()||$('#clab').textContent!==pendL)return;const g=grid(new Chess(fen)),to=P.best.slice(2,4);if(g[to]&&hang(g,to))return;
+        pendH=pt2('Something looks free. Is it a trap?','Before you take anything, work out what they would answer.')+(it.lead?`<p>${esc(it.lead)}</p>`:'')+fb;coachSay(pendH,null,{l:pendL})}).catch(()=>{});
+      if(SET.quick)preP.then(P=>{if(id===gid&&!P.stale&&canMove()&&HL===0)showBest(true)})}}
   preP.then(p=>{if(id!==gid)return;if(ply>=0&&evals[ply]==null)evals[ply]=p.ew;if(mode!=='puzzle'&&mode!=='lesson')setEval(p.ew)});acts()}
-function bestHtml(P){const bs=sanOf(P.fen,P.best),bx=explain(P.fen,P.best).s,line=lineText(P.fen,P.pv,4),me=uc==='w'?P.ew:-P.ew;ARW=[{u:P.best,c:'#3aa76d'}];renderBoard();
-  const al=altsTxt(P,P.fen);
-  return{h:`<p><b>Stockfish suggests ${esc(bs)}</b> (${esc(evTxt(me))}). ${esc(bx[0])}</p>`,dt:`<p><b>Best move: ${esc(bs)}</b> (${esc(evTxt(me))}). ${esc(bx.join(' '))}</p>${line?`<p><b>Thinking ahead:</b> ${esc(line)}</p>`:''}${al?`<p class="cct">${esc(al)}</p>`:''}`,sp:`Stockfish suggests ${bs}. The position is ${evTxt(me)}. ${bx.slice(0,3).join(' ')}${line?' Thinking ahead: '+line:''}${al?' '+al:''}`}}
-function showBest(){if(!preP||over||(G.turn()!==uc))return;const id=gid;preP.then(P=>{if(id!==gid)return;hints++;const b=bestHtml(P);DETAIL=b.dt;coachSay(b.h+`<p class="cct">${esc(lineText(P.fen,P.pv,4))}</p>`,[['ahead','Think ahead',1],['more','Explain more'],['ask','Ask']]);say(b.sp)})}
-function detailSheet(){sheet(`<h2>The full explanation</h2><div style="font-size:16px;line-height:1.55">${DETAIL||$('#ctext').innerHTML}</div><button class="btn" data-rd="1" style="margin-top:12px">Read it to me</button>`,b=>{if(b.dataset.rd){const d=document.createElement('div');d.innerHTML=DETAIL||$('#ctext').innerHTML;say(d.textContent,true)}})}
-async function threats(){if(!preP||over)return;const fen=G.fen();if(G.in_check()){coachSay('<p>You are in check right now, so their threat is already here. Answer the check first.</p>',userChips());return}
-  const p=fen.split(' ');p[1]=oth(p[1]);p[3]='-';const nf=p.join(' ');const id=gid;coachSay('<p class="sm mut">Looking at the position through their eyes…</p>');
-  const r=await coachAnalyse(nf,600);if(id!==gid)return;if(!r.best||r.best==='(none)'){coachSay('<p>They have no real threat right now.</p>',userChips());return}
-  const s=sanOf(nf,r.best),e=explain(nf,r.best).s,cur=(await preP).ew,thr=ew(r,oth(uc)),gain=uc==='w'?cur-thr:thr-cur;
-  ARW=[{u:r.best,c:'#f08c2e'}];renderBoard();
-  const h=`<p><b>Their idea:</b> if it were ${oppName()}'s move, they would play <b>${esc(s)}</b>. ${esc(e.slice(0,2).join(' '))}</p><p>${Math.abs(gain)>150?'That threat is serious. Make sure your move stops it.':'That is not a big threat, so you are free to follow your own plan.'}</p>`;
-  coachSay(h,[['best','Best move and why'],['ask','Ask the coach']]);say(`If it were their move, they would play ${s}. ${e[0]}`)}
-function thinkAhead(){if(!preP)return;const id=gid;preP.then(P=>{if(id!==gid||!P.pv.length)return;LV={fen:P.fen,u:P.pv.slice(0,8),i:0};lvGo(0)})}
+/* three steps of help: the idea, the piece, the move */
+function hint(){if(!preP||!canMove()||HW)return;const id=gid;HW=true;acts();preP.then(P=>{if(id!==gid)return;HW=false;if(!P.best||!canMove()){acts();return}if(HL>=2)return showBest();HL++;hints++;
+  if(HL===1){const[t,b]=ideaHint(P);coachSay(pt2(t,b),null,{l:'Hint 1, the idea'});say(t+' '+b)}
+  else{const m=explain(P.fen,P.best).mv,k=/[kq]/.test(m.flags);GLOW=[m.from];renderBoard();const t=k?'Use your king.':`Use your ${PN[m.piece]} on ${m.from}.`,b=k?'It can move two squares at once here.':'Tap it to see where it can go.';coachSay(pt2(t,b),null,{l:'Hint 2, the piece'});say(t)}}).catch(()=>{HW=false;acts()})}
+function showBest(auto){if(!preP||!canMove())return;const id=gid;preP.then(P=>{if(id!==gid||!P.best||!canMove())return;if(!auto)hints++;HL=3;HW=false;GLOW=[];ARW=[{u:P.best,c:'#1f8f6b'}];bestSan=sanOf(P.fen,P.best);const s=explain(P.fen,P.best).s,w=moveWords(P.fen,P.best),ev=evWords(pvYou(P));renderBoard();
+  coachSay(pt2(w+'.',`${s[0]} You are ${ev}.`,'<div class="pch"><button data-a="more">Why</button><button data-a="ahead">Think ahead</button></div>'),null,{l:'Best move',k:'good'});
+  say(`The best move is ${bestSan}. ${s.slice(0,2).join(' ')} ${lineText(P.fen,P.pv,3)}`)})}
+function dobest(){if(!preP||!canMove())return;const id=gid;preP.then(P=>{if(id!==gid||!canMove())return;AUTO=true;userMove(U(P.best))})}
+function detailSheet(){if((mode==='play'||mode==='drill')&&canMove()&&preP){const id=gid;sheet('<h2>The full explanation</h2><div id="wb" class="mut">Looking at the position…</div>',null);
+    preP.then(P=>{const w=$('#wb');if(id!==gid||!w||!P.best)return;w.className='';w.innerHTML=beforeHtml(P)+'<button class="bt ton" data-rd="1" style="margin-top:12px">Read it to me</button>';onSheet=b=>{if(b.dataset&&b.dataset.rd)say(bymTxt,true)};$('#cmd').addEventListener('toggle',ev=>{if(ev.target.open)loadMistake(P,P.fen)})});return}
+  const h=DETAIL||$('#ctext').innerHTML;sheet(`<h2>The full explanation</h2><div class="why">${h}</div><button class="bt ton" data-rd="1" style="margin-top:12px">Read it to me</button>`,b=>{if(b.dataset.rd){const d=document.createElement('div');d.innerHTML=h;say(d.textContent,true)}})}
+async function threats(){if(!preP||over)return;const fen=G.fen();if(G.in_check()){coachSay(pt2('You are in check.','Their threat is already here, so answer the check first.'),null,{l:'Their threat'});return}
+  const p=fen.split(' ');p[1]=oth(p[1]);p[3]='-';const nf=p.join(' ');const id=gid;coachSay(pt2('Looking through their eyes…',''),null,{l:'Their threat'});
+  const r=await coachAnalyse(nf,600);if(id!==gid)return;if(!r.best||r.best==='(none)'){coachSay(pt2('They have no real threat.','You are free to follow your own plan.'),null,{l:'Their threat'});return}
+  const s=sanOf(nf,r.best),e=explain(nf,r.best).s,cur=(await preP).ew,thr=ew(r,oth(uc)),gain=uc==='w'?cur-thr:thr-cur,big=Math.abs(gain)>150;
+  ARW=[{u:r.best,c:'#c2560a'}];renderBoard();
+  coachSay(pt2(`They would like ${s}.`,`${e.slice(0,2).join(' ')} ${big?'That is serious, so make sure your move stops it.':'That is not a big threat, so you can follow your own plan.'}`),null,{l:'Their threat',k:big?'warn':''});say(`If it were their move, they would play ${s}. ${e[0]}`)}
+function thinkAhead(){if(!preP||!canMove())return;const id=gid;preP.then(P=>{if(id!==gid||!P.pv.length)return;GLOW=[];LV={fen:P.fen,u:P.pv.slice(0,8),i:0};lvGo(0)})}
 function lvGo(i){if(!LV)return;LV.i=Math.max(0,Math.min(LV.u.length,i));renderBoard();const n=LV.u.length;
-  if(LV.i>=n){const c=new Chess(LV.fen);LV.u.forEach(u=>c.move(U(u)));coachSay(`<p><b>End of the line.</b> This is the position Stockfish aims for after ${n} moves. Compare it with now: whose pieces are better placed, and who has more material?</p>`,[['lvprev','Back'],['lvdone','Back to my move',1]]);say('End of the line. Compare this position with now.');return}
+  if(LV.i>=n){coachSay(pt2('End of the line.','This is the position Stockfish aims for. Whose pieces are better placed, and who has more material?'),null,{l:'Think ahead'});say('End of the line. Compare this position with now.');return}
   const c=new Chess(LV.fen);for(let k=0;k<LV.i;k++)c.move(U(LV.u[k]));const fen=c.fen(),e=explain(fen,LV.u[LV.i]),me=c.turn()===uc;
-  const q=me?'Your move in this line.':`Before tapping Next, guess: what will ${oppName()} play here?`;
-  coachSay(`<p><b>Step ${LV.i+1} of ${n}: ${me?'you play':oppName()+' plays'} ${esc(e.san)}.</b> ${esc(e.s.slice(0,2).join(' '))}</p><p class="cct">${esc(q)}</p>`,[['lvprev','Back'],['lvnext','Next',1],['lvdone','Done']]);
+  coachSay(pt2(`${me?'You play':oppName()+' plays'} ${e.san}.`,`${e.s.slice(0,2).join(' ')}${LV.i+1<n&&me?' Before you tap Next, guess their reply.':''}`),null,{l:`Think ahead, step ${LV.i+1} of ${n}`});
   say(`${me?'You play':oppName()+' plays'} ${e.san}. ${e.s[0]}`)}
 
 /* moves */
-async function userMove(m){if(!canMove())return;clearBefore();const id=gid;busy=true;ARW=[];BADGE=null;const P=await preP;if(id!==gid)return;
+async function userMove(m){const auto=AUTO;AUTO=false;if(!canMove())return;clearBefore();const id=gid;busy=true;HW=false;GLOW=[];ARW=[];BADGE=null;const P=await preP;if(id!==gid)return;
   const mv=G.move(m);if(!mv){busy=false;return}last=mv;view=null;snd(mv);vib(10);renderBoard();acts();
   const uci=mv.from+mv.to+(mv.promotion||'');
   if(mode==='puzzle')return judge(P,mv,uci,id);if(mode==='lesson')return lessonMove(P,mv,uci,id);
-  coachSay(`<p class="sm mut">Checking ${esc(mv.san)}…</p>`,[]);
+  coachSay(pt2(`Checking ${mv.san}…`,''),null,{l:'Your move'});
   const res=await evaluate(P,mv,id);if(!res)return;
-  if(SET.preview&&mode==='play'){preview=res;acts();const v=verdict(res);BADGE=res.tag?{sq:mv.to,t:mk(res.tag),c:res.tag==='B'?'#e5484d':res.tag==='M'?'#f08c2e':'#c9a400'}:null;if(res.ref&&res.tag)ARW=[{u:res.ref,c:'#f08c2e'}];renderBoard();
-    DETAIL=`<p><b>You're thinking about ${esc(mv.san)}.</b> ${esc(res.ex.join(' '))}</p><p>${v.h}</p>`;
-    const better=!res.best;if(better)ARW=[{u:res.P.best,c:'#3aa76d'}];else if(res.ref&&res.tag)ARW=[{u:res.ref,c:'#f08c2e'}];renderBoard();
-    const sf=`<p class="cct"><b>Stockfish:</b> ${esc(sfVerdict(res))}</p>`;
-    coachSay(`<p><b>${esc(mv.san)}?</b> ${esc(res.ex[0])}</p><p>${v.s}</p>${sf}`,res.tag==='B'||res.tag==='M'?[['another','Try another move',1],['play','Play it anyway'],['more','Explain more'],['ask','Ask']]:[['play','Play it',1],['another','Try another'],['more','Explain more'],['ask','Ask']]);
-    say(`You're thinking about ${mv.san}. ${res.ex.slice(0,3).join(' ')} ${v.sp}${better?' Stockfish prefers '+res.bs+'.':''}`);if(res.tag==='B')vib([30,60,30]);return}
-  if(res.tag==='B'&&mode==='play'){preview=res;blunderSheet(res);return}
-  commit(res)}
+  if(mode==='play'&&!auto&&!G.in_checkmate()&&(SET.preview||res.tag==='B')){showPreview(res);return}
+  if(auto)res.seen=true;commit(res)}
+const fork=r=>r.rex.some(t=>/fork/.test(t)),whyBad=r=>r.ref?(r.rex.find(t=>/fork/.test(t))||r.rex[0]||'').replace(/^It is a fork: it/,'It'):r.ex[0]||'';
+function showPreview(r){preview=r;const mv=r.mv,b=bad(r);if(!SET.preview&&CK&&CK.on)CK.paused=true;
+  BADGE=r.tag?{sq:mv.to,t:mk(r.tag),c:r.tag==='B'?'#e5484d':r.tag==='M'?'#f08c2e':'#c9a400'}:null;ARW=b&&r.ref?[{u:r.ref,c:'#c2560a'}]:[];
+  DETAIL=`<p><b>You are thinking about ${esc(mv.san)}.</b> ${esc(r.ex.join(' '))}</p><p>${verdict(r).h}</p><p class="cct">${esc(sfVerdict(r))}</p>`;
+  const cost=`It costs about ${(r.loss/100).toFixed(1)} pawns.`;renderBoard();
+  if(b){const w=r.ref?moveWords(r.after,r.ref):'',t=r.ref?(fork(r)?`${w} hits two things at once.`:`They answer: ${w[0].toLowerCase()+w.slice(1)}.`):`${mv.san} gives up too much.`,why=whyBad(r),mate=r.loss>=1400&&r.ref&&/checkmate|mated/.test(w);
+    coachSay(pt2(t,`${why} ${mate?'':cost}`),null,{l:r.tag==='B'?'Wait. This is a blunder.':'Wait. This is a mistake.',k:'warn'});say(`Wait. ${r.tag==='B'?'That is a blunder':'That is a mistake'}. ${r.rs?`They would answer ${r.rs}. `:''}${why}`);vib([30,60,30])}
+  else{const l=r.tag==='I'?'A little loose':r.best?'Best move':'Good move';coachSay(pt2(r.ex[0],r.tag==='I'?'It is playable, but there is something more precise.':r.best?'Stockfish agrees with you.':'It keeps the balance.'),null,{l,k:r.tag==='I'?'':'good'});say(`${l}. ${r.ex.slice(0,2).join(' ')}`)}}
 async function evaluate(P,mv,id){const after=G.fen();let r=null;if(!G.game_over()){r=await coachAnalyse(after);if(id!==gid)return null}
   const aw=G.in_checkmate()?(uc==='w'?10000:-10000):G.game_over()?0:ew(r,G.turn()),uci=mv.from+mv.to+(mv.promotion||''),best=uci===P.best;
   const loss=best?0:Math.max(0,uc==='w'?cap(P.ew)-cap(aw):cap(aw)-cap(P.ew)),ply=G.history().length-1,tag=loss>=300?'B':loss>=120?'M':(loss>=50&&ply>=8)?'I':'';
@@ -777,28 +811,20 @@ function verdict(x){const pw=(x.loss/100).toFixed(1),L={B:'Blunder',M:'Mistake',
   return x.best?{h:'<span class="vd G">Best move</span>Stockfish agrees with you.',s:'<span class="vd G">Best move</span>Stockfish agrees.',sp:'That is the best move. Stockfish agrees with you.'}
     :{h:`<span class="vd G">Good move</span>It keeps the balance.${x.bs?` Stockfish slightly prefers ${esc(x.bs)}.`:''}`,s:'<span class="vd G">Good move</span>Keeps the balance.',sp:`Good move.${x.bs&&x.bex[0]?` Stockfish slightly prefers ${x.bs}, because ${lo(x.bex[0])}`:''}`}}
 function commitPreview(){if(!preview)return;const r=preview;r.seen=true;preview=null;closeSheet();if(CK&&CK.paused){CK.paused=false;CK.ts=performance.now()}commit(r)}
-function cancelPreview(){if(!preview)return;preview=null;closeSheet();if(CK&&CK.paused){CK.paused=false;CK.ts=performance.now()}G.undo();const h=G.history({verbose:true});last=h[h.length-1]||null;ARW=[];BADGE=null;busy=false;renderBoard();acts();
-  coachSay(pendH+'<p class="cct">Move taken back. Look again: checks, captures, threats.</p>',userChips());say('Okay. Look again.')}
+function cancelPreview(){if(!preview)return;preview=null;closeSheet();if(CK&&CK.paused){CK.paused=false;CK.ts=performance.now()}G.undo();const h=G.history({verbose:true});last=h[h.length-1]||null;ARW=[];BADGE=null;busy=false;restoreP();renderBoard();toast('Taken back. Checks, captures, threats.');say('Okay. Look again.')}
 function motif(x){if(x.ref){const rm=new Chess(x.after).move(U(x.ref));if(rm&&rm.captured&&VAL[rm.captured]>=3)return 'hang';if(x.rex.some(s=>s.includes('fork')))return 'fork';if(rm&&/[+#]/.test(rm.san))return 'king'}
   const bm=new Chess(x.P.fen).move(U(x.P.best));if(bm&&bm.san.includes('#'))return 'mate';if(bm&&bm.captured)return 'missed';return 'plan'}
 function commit(x){const id=gid;clockAfter(uc);const{ply,tag}=x;marks[ply]=tag;if(tag)tally[tag]=(tally[tag]||0)+1;evals[ply]=x.aw;acc[ply]=accOf(x.P.ew,x.aw,uc);
-  const v=verdict(x);notes[ply]={h:`<p><b>${esc(x.mv.san)}</b> ${v.h}</p><p class="cct">${esc(x.ex.slice(0,2).join(' '))}</p>`,san:x.mv.san,tag,txt:v.sp};
+  const v=verdict(x);notes[ply]={h:`<h2>${esc(x.mv.san)}</h2><p>${v.h}</p><p class="cct">${esc(x.ex.slice(0,2).join(' '))}</p>`,san:x.mv.san,tag,txt:v.sp};if(bad(x))Object.assign(notes[ply],{f:x.P.fen,u:x.uci,ref:x.ref,loss:Math.round(x.loss),mo:motif(x),rt:x.ref?(fork(x)?`${moveWords(x.after,x.ref)} hit two things at once.`:`It allowed: ${(w=>w[0].toLowerCase()+w.slice(1))(moveWords(x.after,x.ref))}.`):`${x.mv.san} gave up too much.`,rb:`${whyBad(x)} ${x.bs} was best.`});
   if(tag==='B'||tag==='M'){const m=motif(x),mo=S.get('motifs',{});mo[m]=(mo[m]||0)+1;S.set('motifs',mo);const mp=S.get('mypuz',[]);if(!mp.some(q=>q.f===x.P.fen)){mp.push({f:x.P.fen,t:'From your game',h:'You went wrong here in a game. Find the move Stockfish wanted. Theme: '+MOT[m].toLowerCase()+'.',m});S.set('mypuz',mp.slice(-40))}}
   ARW=tag&&x.P&&x.P.best?[{u:x.P.best,c:'#3aa76d'}]:[];BADGE=tag?{sq:x.mv.to,t:mk(tag),c:tag==='B'?'#e5484d':tag==='M'?'#f08c2e':'#c9a400'}:null;
-  pendH=x.seen?'':`<p>${v.s}</p>`;if(!x.seen&&tag&&x.P&&x.P.best){pendH+=`<p class='cct'>The green arrow shows Stockfish's better move, <b>${esc(x.bs)}</b>.</p>`}pendD=`<p><b>Your move ${esc(x.mv.san)}:</b> ${v.h}</p><p class="cct">${esc(x.ex.join(' '))}</p>`;pend=x.seen?'':v.sp;coachSay(pendH,[]);setEval(x.aw);renderBoard();saveGame();if(end())return;engineMove(id)}
+  FB=x.seen?'':`<p class="cct">${esc(x.mv.san)}: ${v.s}</p>`;pendD=`<p><b>Your move ${esc(x.mv.san)}:</b> ${v.h}</p><p class="cct">${esc(x.ex.join(' '))}</p>`;pend=x.seen?'':v.sp;coachSay(pt2(`You played ${x.mv.san}.`,'Stockfish is thinking about a reply.'),null,{l:'Their move'});setEval(x.aw);renderBoard();saveGame();if(end())return;engineMove(id)}
 async function engineMove(id){busy=true;acts();const r=await analyse(G.fen(),mode==='drill'?{skill:20,ms:700}:{skill:lvl,ms:150+lvl*45});if(id!==gid)return;
   if(!r.best||r.best==='(none)'){end();return}
-  last=G.move(U(r.best));snd(last);clockAfter(last.color);LV=null;view=null;BADGE=null;if(lastX&&lastX.tag)ARW=[];renderBoard();saveGame();if(end())return;prepUser(id)}
+  last=G.move(U(r.best));snd(last);clockAfter(last.color);LV=null;view=null;BADGE=null;ARW=[];renderBoard();saveGame();if(end())return;prepUser(id)}
 function undo(){if(mode==='puzzle'||mode==='lesson'||!G.history().length||preview)return;gid++;stopEng();over=false;view=null;LV=null;let n=0;
   while(G.history().length&&(n===0||G.turn()!==uc)){G.undo();n++;const k=G.history().length;delete marks[k];delete notes[k];delete acc[k];delete evals[k]}
-  const h=G.history({verbose:true});last=h[h.length-1]||null;sel=null;ARW=[];BADGE=null;pend='';pendD='';pendH='<p class="cct">Taken back. Your tally still counts the mistake, so the record stays honest.</p>';saveGame();go()}
-function blunderSheet(x){if(CK&&CK.on){CK.paused=true}const v=verdict(x);BADGE={sq:x.mv.to,t:'??',c:'#e5484d'};if(x.ref)ARW=[{u:x.ref,c:'#f08c2e'},{u:x.P.best,c:'#3aa76d'}];renderBoard();vib([30,60,30]);
-  sheet(`<div class="row"><span class="vd B" style="font-size:13px;padding:3px 12px">Blunder ??</span><span class="sm mut">Eval ${fmt(uc==='w'?x.P.ew:-x.P.ew)} → ${fmt(uc==='w'?x.aw:-x.aw)}${CK?' · clock paused':''}</span></div>
-  <h2 style="margin-top:10px">${esc(x.mv.san)}: ${esc(x.rs?'walks into '+x.rs:'loses material')}</h2><p style="color:#c9cfd6;margin:6px 0">${esc((x.rex.slice(0,2).join(' '))||x.ex.join(' '))}</p>
-  <div style="background:#13261f;border-radius:14px;padding:10px 12px;font-size:14px"><b>Better: ${esc(x.bs)}.</b> ${esc(x.bex.slice(0,2).join(' '))}</div>
-  <div class="row" style="margin-top:14px"><button class="btn" data-b="retry">Take back and retry</button><button class="btn ton" data-b="keep">Keep my move</button></div>`,b=>{if(b.dataset.b==='retry')cancelPreview();if(b.dataset.b==='keep')commitPreview()});
-  say(`Blunder. ${v.sp}`)}
-
+  const h=G.history({verbose:true});last=h[h.length-1]||null;sel=null;ARW=[];BADGE=null;pend='';pendD='';FB='';toast('Taken back. Your record still counts mistakes.');saveGame();go()}
 /* game end, clock */
 function end(){const hl=G.history().length;let res=null;
   if(mode==='drill'){const d=EG[cur];
@@ -806,7 +832,7 @@ function end(){const hl=G.history().length;let res=null;
     else if(d.g==='promote'){if(last&&last.color===uc&&last.promotion)res=[1,'Pawn promoted. Drill passed.'];else if(G.game_over())res=[0,'The game ended before you promoted. Try again.']}
     else{if(last&&last.color!==uc&&last.promotion)res=[0,'The pawn queened. Keep the rook on the sixth rank.'];else if(G.in_draw()||G.in_stalemate())res=[1,'Draw secured. Drill passed.'];else if(hl>=60)res=[1,'You held for 30 moves. Drill passed.']}
     if(!res)return false;over=true;busy=true;if(res[0]){const w=S.get('drills',{});w[cur]=(w[cur]||0)+1;S.set('drills',w)}sndEnd(res[0]);
-    coachSay(`<p><span class="vd ${res[0]?'G':'B'}">${res[0]?'Passed':'Not yet'}</span>${res[1]}</p>`,[['restart','Again',1]]);say([pend,res[1]].filter(Boolean).join(' '));pend='';acts();return true}
+    coachSay(pt2(res[1],''),null,{l:res[0]?'Passed':'Not yet',k:res[0]?'good':'warn'});say([pend,res[1]].filter(Boolean).join(' '));pend='';acts();return true}
   if(!G.game_over())return false;let r='Draw',why='by agreement';if(G.in_checkmate()){r=G.turn()===uc?'Loss':'Win';why='by checkmate'}else if(G.in_stalemate())why='by stalemate';else if(G.in_threefold_repetition())why='by repetition';else if(G.insufficient_material())why='by insufficient material';else why='by the 50-move rule';
   finish(r,why);return true}
 const avg=o=>{const v=Object.values(o);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
@@ -815,78 +841,89 @@ let LASTPGN='';
 function finish(r,why){over=true;busy=true;gid++;stopEng();if(CK)CK.on=false;
   const a=avg(acc),ea=engAcc(),g=S.get('games',[]);g.push({d:today(),l:lvl,r,a,b:tally.B||0,m:tally.M||0});S.set('games',g.slice(-80));S.set('game',null);
   let pgn='';try{pgn=GGA.makePgn({white:uc==='w'?(SET.name||'You'):'Stockfish level '+lvl,black:uc==='w'?'Stockfish level '+lvl:(SET.name||'You'),result:r==='Draw'?'1/2-1/2':(r==='Win')===(uc==='w')?'1-0':'0-1',sans:G.history(),fen:startFen,event:'Afec Gambit vs Stockfish'});LASTPGN=pgn;GGA.recordLocal(pgn,'vs Stockfish L'+lvl+' · '+r)}catch(e){}
-  const ev=G.history().map((_,i)=>evals[i]??null),mom=Object.keys(notes).filter(k=>notes[k].tag==='B'||notes[k].tag==='M').map(k=>({ply:+k,san:notes[k].san,tag:notes[k].tag,txt:notes[k].txt}));
+  const ev=G.history().map((_,i)=>evals[i]??null),mom=Object.keys(notes).filter(k=>notes[k].tag==='B'||notes[k].tag==='M').map(k=>({ply:+k,san:notes[k].san,tag:notes[k].tag,txt:notes[k].txt,f:notes[k].f,u:notes[k].u,ref:notes[k].ref,loss:notes[k].loss,mo:notes[k].mo,rt:notes[k].rt,rb:notes[k].rb}));
   S.set('last',{pgn,d:today(),r,why,l:lvl,a,ea,n:G.history().length,ev,cnt:{...tally,best:Object.values(marks).filter(t=>t==='').length},mom,uc});
   sndEnd(r==='Win');renderBoard();acts();const head=r==='Win'?'You won':r==='Loss'?'You lost':'Draw';
   say([pend,`${head} ${why}.`,a!=null?`Your accuracy was ${a} percent with ${tally.B||0} blunders.`:''].filter(Boolean).join(' '));pend='';
-  pendH=`<p><b>${head}</b> ${esc(why)}. Tap any move in the list to see what I said about it, or open your report in Me.</p>`;coachSay(pendH,userChips());
-  sheet(`<h2>${head}</h2><p class="sm mut" style="margin:0">${esc(why)} · Stockfish level ${lvl}</p><div class="res"><div><b>${a??'–'}${a!=null?'%':''}</b><span>Your accuracy</span></div><div><b style="color:var(--blt)">${tally.B||0}</b><span>Blunders</span></div><div><b style="color:var(--mit)">${tally.M||0}</b><span>Mistakes</span></div></div>
-    <p class="sm mut">Accuracy uses the lichess-style win-chance formula on quick Stockfish checks, so treat it as a guide.</p><button class="btn" data-x="rp">See the full report</button><div class="row" style="margin-top:8px"><button class="btn ton" data-x="an">Analyze with Stockfish</button><button class="btn out" data-x="cp">Copy PGN</button></div><div class="row" style="margin-top:8px"><button class="btn ton" data-x="re">Rematch</button><button class="btn out" data-x="nw">New settings</button></div><div class="row" style="margin-top:8px"><button class="btn out" data-x="hm">Back to Home</button></div>`,
-    b=>{const x=b.dataset.x;if(!x)return;if(x==='cp'){GGA.copy(LASTPGN,'PGN copied');return}closeSheet();if(x==='re')newGame();if(x==='rp')show('me');if(x==='nw')setupSheet();if(x==='an')GGA.openAnalyze({pgn:LASTPGN,title:'vs Stockfish level '+lvl});if(x==='hm')show('home')})}
+  const keyM=mom.filter(m=>m.f&&m.u).length;preview=null;view=null;LV=null;pendL='Game over';pendH=pt2(head+'.',`${cap1(why)}. ${keyM?'Look at the mistake that mattered most.':'No big mistakes to review.'}`);coachSay(pendH,null,{l:pendL,k:r==='Win'?'good':''});
+  sheet(`<h2 class="big">${head}</h2><p class="mut" style="margin:2px 0 16px">${esc(cap1(why))}, against level ${lvl}</p><div class="nums"><div><b>${a??'–'}${a!=null?'%':''}</b><span>Accuracy</span></div><div><b>${tally.B||0}</b><span>Blunder${tally.B===1?'':'s'}</span></div><div><b>${tally.M||0}</b><span>Mistake${tally.M===1?'':'s'}</span></div></div>
+    <button class="bt" data-x="rp" style="margin-top:20px">${keyM?'Review the key mistake':'See all moves'}</button><div class="row" style="margin-top:10px"><button class="bt ton" data-x="re">Rematch</button><button class="bt ton" data-x="hm">Done</button></div>`,
+    b=>{const x=b.dataset.x;if(!x)return;closeSheet();if(x==='re')newGame();if(x==='rp')startReview(0);if(x==='hm')show('home')})}
+/* review: the mistakes of the last game, most costly first, each shown on the board with the reply it allowed */
+function startReview(i){const L=S.get('last',null),list=L?(L.mom||[]).filter(m=>m.f&&m.u).sort((a,b)=>(b.loss||0)-(a.loss||0)):[];
+  if(!list.length){if(L&&L.pgn&&window.GGA)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});else show('me');return}
+  openBoard();RV={L,list,i:0};list.forEach(m=>m.lb=`${Math.floor(m.ply/2)+1}${m.f.split(' ')[1]==='w'?'.':'...'} ${m.san}${mk(m.tag)}`);mode='review';showReview(i||0)}
+function showReview(i){const m=RV.list[i];if(!m)return;RV.i=i;mode='review';reset(m.f,RV.L.uc||m.f.split(' ')[1]);last=G.move(U(m.u));over=true;busy=true;BADGE={sq:m.u.slice(2,4),t:mk(m.tag),c:m.tag==='B'?'#e5484d':'#f08c2e'};ARW=m.ref?[{u:m.ref,c:'#c2560a'}]:[];setMode();renderBoard();
+  DETAIL=`<p>${esc(m.txt||'')}</p>`;coachSay(pt2(m.rt||m.san,m.rb||m.txt),null,{l:i?'Another one to fix':'The move to remember',k:'warn'});say(`${m.san}. ${m.rt||''} ${m.rb||''}`)}
 function initClock(k,st){if(!k||k==='none'){CK=null;return}const[m,i]=k.split('+').map(Number);CK=st||{w:m*60000,b:m*60000,inc:i*1000};CK.on=false;CK.ts=0;CK.paused=false}
 function clockAfter(col){if(!CK||mode!=='play')return;CK[col]+=CK.inc;CK.on=true;CK.ts=performance.now()}
-setInterval(()=>{if(!CK||!CK.on||CK.paused||over||mode!=='play'||scr!=='bs'){if(CK)CK.ts=performance.now();return}const now=performance.now(),t=G.turn();CK[t]-=now-CK.ts;CK.ts=now;
+setInterval(()=>{if(!CK||!CK.on||CK.paused||over||mode!=='play'||scr!=='bs'){if(CK)CK.ts=performance.now();return}const now=performance.now(),t=preview?uc:G.turn();CK[t]-=now-CK.ts;CK.ts=now;
   if(CK[t]<=0){CK[t]=0;const lone=!G.board().flat().some(p=>p&&p.color===oth(t)&&p.type!=='k');closeSheet();preview=null;finish(lone?'Draw':t===uc?'Loss':'Win',lone?'on time, but the other side cannot mate':'on time');return}
-  for(const c of['w','b']){const e=$('#ck'+c);if(e){e.textContent=fmtClock(CK[c]);e.classList.toggle('run',G.turn()===c);e.classList.toggle('low',CK[c]<20000)}}},100);
+  for(const c of['w','b']){const e=$('#ck'+c);if(e){e.textContent=fmtClock(CK[c]);e.classList.toggle('run',t===c);e.classList.toggle('low',CK[c]<20000)}}},100);
 
 /* game setup */
-function reset(fen,color){gid++;stopEng();clearBefore();newGameFlag=true;G=new Chess(fen||START);startFen=G.fen();uc=color;orient=color;sel=null;last=null;ARW=[];GLOW=[];BADGE=null;view=null;LV=null;preview=null;marks={};notes={};acc={};evals={};tally={};over=false;hints=0;pend='';pendH='';pendD='';DETAIL='';CK=null;setEval(0)}
-function go(){const id=gid;renderBoard();acts();if(G.turn()===uc)prepUser(id);else{coachSay(pendH+'<p class="sm mut">Stockfish is thinking…</p>',[]);engineMove(id)}}
-function newGame(){mode='play';const c=SET.col==='r'?(Math.random()<.5?'w':'b'):SET.col;reset(null,c);initClock(SET.tc);S.set('game',null);setMode();pendH=`<p><b>New game</b> against Stockfish level ${lvl}. You have ${uc==='w'?'White':'Black'}.</p>`;pend='New game.';go()}
+function reset(fen,color){gid++;stopEng();clearBefore();newGameFlag=true;G=new Chess(fen||START);startFen=G.fen();uc=color;orient=color;sel=null;last=null;ARW=[];GLOW=[];BADGE=null;view=null;LV=null;preview=null;marks={};notes={};acc={};evals={};tally={};over=false;hints=0;HL=0;HW=false;FB='';AUTO=false;bestSan='';pend='';pendH='';pendL='';pendD='';DETAIL='';CK=null;setEval(0)}
+function go(){const id=gid;renderBoard();acts();if(G.turn()===uc)prepUser(id);else{coachSay(pt2('Stockfish moves first.','Watch which piece it brings out.'),null,{l:'Their move'});engineMove(id)}}
+function newGame(){mode='play';const c=SET.col==='r'?(Math.random()<.5?'w':'b'):SET.col;reset(null,c);initClock(SET.tc);S.set('game',null);setMode();pend='New game.';go()}
 function saveGame(){if(mode!=='play'||over)return;S.set('game',{moves:G.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||'')),uc,lvl,ck:CK?{w:CK.w,b:CK.b,inc:CK.inc}:null,marks,notes,acc,evals,tally})}
 function restore(){const s=S.get('game',null);if(!s||!s.moves)return false;mode='play';reset(null,s.uc);lvl=s.lvl;for(const u of s.moves)G.move(U(u));const h=G.history({verbose:true});last=h[h.length-1]||null;
-  marks=s.marks||{};notes=s.notes||{};acc=s.acc||{};evals=s.evals||{};tally=s.tally||{};if(s.ck){CK={...s.ck,on:G.history().length>0,ts:performance.now(),paused:false}}pendH='<p><b>Welcome back.</b> Your game is restored.</p>';pend='Welcome back.';return true}
+  marks=s.marks||{};notes=s.notes||{};acc=s.acc||{};evals=s.evals||{};tally=s.tally||{};if(s.ck){CK={...s.ck,on:G.history().length>0,ts:performance.now(),paused:false}}pend='Welcome back.';return true}
 
 /* puzzles */
-function puzList(){if(pt==='daily'){const n=Math.floor(new Date(today()+'T00:00:00')/864e5);return[PUZ[n%PUZ.length]]}const mp=S.get('mypuz',[]),sv=S.get('solved',{});return mp.filter(q=>!sv[q.f]).concat(PUZ)}
+function puzList(){if(pt==='try'&&tryL.length)return tryL;if(pt==='daily'){const n=Math.floor(new Date(today()+'T00:00:00')/864e5);return[PUZ[n%PUZ.length]]}const mp=S.get('mypuz',[]),sv=S.get('solved',{});return rush?PUZ:mp.filter(q=>!sv[q.f]).concat(PUZ)}
+const dayPuz=()=>{const d=S.get('pzday',null);return d&&d.d===today()?d.n:0};
 function loadPuzzle(i){mode='puzzle';PL=puzList();cur=((i%PL.length)+PL.length)%PL.length;const p=PL[cur],c=new Chess(p.f);reset(p.f,c.turn());setMode();GLOW=[];
-  const s=S.get('solved',{}),mine=!!p.m;phead();coachSay(`<p><b>${uc==='w'?'White':'Black'} to move.</b> ${mine?esc(p.h):'One move wins material or mates.'}</p><p class="cct">Think first: checks, captures, threats.</p>`,[]);
+  const s=S.get('solved',{}),mine=!!p.m;phead();coachSay(pt2(mine?'Find a better move.':'Find the winning move.',mine?'You went wrong here in your own game. Look at checks, captures and threats.':'Tap a piece, then tap where it goes.'),null,{l:`${uc==='w'?'White':'Black'} to move`});
   say(`${mine?'A position from your own game. ':''}${uc==='w'?'White':'Black'} to move. Find the best move.`);go()}
-function phead(){const p=PL[cur];if(!p)return;const sv=S.get('solved',{});$('#phead').innerHTML=rush?`<div><small>Puzzle Rush</small><strong>${rush.n} solved · ${Math.max(0,Math.ceil((rush.end-Date.now())/1000))}s left</strong></div><div class="sm mut">best ${S.get('rushbest',0)}</div>`:`<div><small>${esc(p.t)}${p.m?' · '+esc(MOT[p.m]||''):''}</small><strong>${uc==='w'?'White':'Black'} to move. Win material.</strong></div><div class="sm mut">${Object.keys(sv).length} solved</div>`;
-  $('#bchip').innerHTML=`<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;margin-right:4px"><path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-11-2 2-3 4-3 6-1-1-2-2-2-4-2 2-4 5-4 9 0 4 3 7 7 7z"/></svg>${S.get('streak',0)} streak`}
+function phead(){const p=PL[cur];if(!p)return;const n=Object.keys(S.get('solved',{})).length,st=S.get('streak',0);
+  $('#bt').textContent=rush?'Puzzle rush':pt==='daily'?'Daily puzzle':pt==='try'?'Try it again':'Puzzle';
+  $('#bchip').textContent=rush?`${Math.max(0,Math.ceil((rush.end-Date.now())/1000))} seconds left, ${rush.n} solved`:pt==='try'?`${cur+1} of ${PL.length}`:`${n} solved${st>1?`, ${st} in a row`:''}`;strip()}
 async function judge(P,mv,uci,id){let good=G.in_checkmate()||uci===P.best,loss=0;
-  if(!good){coachSay('<p class="sm mut">Checking…</p>',[]);const r=await coachAnalyse(G.fen(),1200);if(id!==gid)return;const a=ew(r,G.turn());loss=Math.max(0,uc==='w'?cap(P.ew)-cap(a):cap(a)-cap(P.ew));good=loss<=60}
+  if(!good){coachSay(pt2(`Checking ${mv.san}…`,''),null,{l:'Your answer'});const r=await coachAnalyse(G.fen(),1200);if(id!==gid)return;const a=ew(r,G.turn());loss=Math.max(0,uc==='w'?cap(P.ew)-cap(a):cap(a)-cap(P.ew));good=loss<=60}
   const p=PL[cur],e=explain(P.fen,uci);
-  if(good){const s=S.get('solved',{});s[p.f]=hints?'hint':'yes';S.set('solved',s);S.set('streak',hints?0:S.get('streak',0)+1);over=true;sndEnd(true);vib(20);
+  if(good){const s=S.get('solved',{});s[p.f]=hints?'hint':'yes';S.set('solved',s);S.set('streak',hints?0:S.get('streak',0)+1);over=true;const pd=dayPuz();S.set('pzday',{d:today(),n:pd+1});sndEnd(true);vib(20);
     if(rush){rush.n++;phead();setTimeout(()=>{if(rush)nextPuzzle()},700);return}
-    coachSay(`<p><span class="vd G">Solved</span><b>${esc(mv.san)}</b>. <b>Why it works:</b> ${esc(e.s.slice(0,3).join(' '))}</p>${P.pv.length>1?`<p><b>The full idea:</b> ${esc(lineText(P.fen,P.pv,4))}</p>`:''}`,[['skip','Next puzzle',1],['ask','Ask the coach']]);
+    coachSay(pt2(moveWords(P.fen,uci)+'.',`${e.s.slice(0,2).join(' ')}${P.pv.length>1&&uci===P.best?' The full idea: '+lineText(P.fen,P.pv,4):''}`),null,{l:'Solved',k:'good'});
     say(`${hints?'Solved.':'Correct!'} ${mv.san}. ${e.s[0]}`);phead();acts()}
   else{S.set('streak',0);if(rush){phead();setTimeout(()=>{if(rush)nextPuzzle()},500);return}
-    coachSay(`<p><span class="vd B">Not it</span>${esc(mv.san)}: ${esc(e.s.slice(0,2).join(' '))} That lets ${(loss/100).toFixed(1)} pawns slip away.</p><p class="cct">Hint: ${esc(p.h)}</p>`,[]);say(`Not quite. ${e.s[0]} ${p.h}`);
+    coachSay(pt2('That is not it.',`${mv.san}: ${e.s[0]} The piece goes back, so try again.`),null,{l:'Not yet',k:'warn'});say(`Not quite. ${e.s[0]}`);
     setTimeout(()=>{if(id!==gid)return;G.undo();last=null;sel=null;busy=false;renderBoard();acts()},1000)}}
-function puzzleHint(){if(!preP||over)return;preP.then(P=>{hints++;GLOW=[P.best.slice(0,2)];renderBoard();coachSay(`<p><b>Hint:</b> ${esc(PL[cur].h)} The glowing piece makes the winning move.</p>`,[]);say(PL[cur].h)})}
-function solution(){if(!preP||over)return;preP.then(P=>{hints++;ARW=[{u:P.best,c:'#3aa76d'}];const s=sanOf(P.fen,P.best);renderBoard();coachSay(`<p>The answer is <b>${esc(s)}</b>. ${esc(explain(P.fen,P.best).s.slice(0,2).join(' '))} Play it to finish.</p>`,[]);say('The answer is '+s)})}
-function nextPuzzle(){if(rush&&Date.now()>rush.end)return;loadPuzzle(cur+1)}
-function startRush(){pt='rush';rush={n:0,end:Date.now()+180000};const order=PUZ.map((p,i)=>i).sort(()=>Math.random()-.5);loadPuzzle(order[0]);const t=setInterval(()=>{if(!rush){clearInterval(t);return}phead();if(Date.now()>rush.end){clearInterval(t);const n=rush.n;rush=null;over=true;busy=true;if(n>S.get('rushbest',0))S.set('rushbest',n);coachSay(`<p><b>Time!</b> You solved ${n} puzzle${n===1?'':'s'} in 3 minutes. Best: ${S.get('rushbest',0)}.</p>`,[['skip','Keep training',1]]);say(`Time. You solved ${n}.`);pt='you';tabs()}},500)}
-function tabs(){document.querySelectorAll('#ptabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===pt))}
-$('#ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();rush=null;pt=b.dataset.pt;tabs();if(pt==='rush')startRush();else loadPuzzle(0)});
+function puzzleHint(){if(!preP||over||busy)return;if(HL>0)return solution();const id=gid;preP.then(P=>{if(id!==gid||over)return;hints++;HL=1;GLOW=[P.best.slice(0,2)];renderBoard();coachSay(pt2(PL[cur].h,'The glowing piece makes the move.'),null,{l:'Hint'});say(PL[cur].h)})}
+function solution(){if(!preP||over)return;const id=gid;preP.then(P=>{if(id!==gid||over)return;hints++;HL=2;GLOW=[];ARW=[{u:P.best,c:'#1f8f6b'}];const s=sanOf(P.fen,P.best);renderBoard();coachSay(pt2(moveWords(P.fen,P.best)+'.',`${explain(P.fen,P.best).s[0]} Play it to finish.`),null,{l:'The answer'});say('The answer is '+s)})}
+function nextPuzzle(){if(rush&&Date.now()>rush.end)return;if(pt==='daily')pt='you';if(pt==='you'&&over){const L=puzList(),sv=S.get('solved',{});let i=L.findIndex((q,k)=>k>cur&&!sv[q.f]);if(i<0)i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?cur+1:i);return}loadPuzzle(cur+1)}
+function startRush(){pt='rush';rush={n:0,end:Date.now()+180000};const order=PUZ.map((p,i)=>i).sort(()=>Math.random()-.5);loadPuzzle(order[0]);const t=setInterval(()=>{if(!rush){clearInterval(t);return}phead();if(Date.now()>rush.end){clearInterval(t);const n=rush.n;rush=null;over=true;busy=true;if(n>S.get('rushbest',0))S.set('rushbest',n);pt='you';phead();ARW=[];GLOW=[];renderBoard();coachSay(pt2(`You solved ${n} puzzle${n===1?'':'s'}.`,`Your best is ${S.get('rushbest',0)} in 3 minutes.`),null,{l:'Time',k:'good'});say(`Time. You solved ${n}.`)}},500)}
+/* open the board screen from any page */
+function openBoard(){if(scr==='bs'&&mode==='play'&&!over&&!preview)saveGame();scr='bs';for(const id of['home','ph','learn','me'])$('#'+id).hidden=true;$('#bs').hidden=false;$('#nav').hidden=true;window.scrollTo(0,0)}
+function openPuzzles(k){openBoard();rush=null;pt=k;if(k==='rush')return startRush();const L=puzList(),sv=S.get('solved',{}),i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?0:i)}
 
 /* drills */
-function loadDrill(i){mode='drill';cur=i;const d=EG[i],c=new Chess(d.f);reset(d.f,c.turn());setMode();$('#bt').textContent=d.t;pendH=`<p><b>${esc(d.t)}.</b> ${esc(d.h)}</p>`;pend=d.h;go()}
-function drillSheet(){const w=S.get('drills',{});sheet(`<h2>Endgame drills</h2><p class="sm mut" style="margin:0">Win each against full-strength Stockfish.</p>${EG.map((d,i)=>`<button class="li" data-i="${i}" style="margin-top:6px"><b>${esc(d.t)}</b><span class="chip${w[i]?' ok':''}">${w[i]?'passed ×'+w[i]:'to do'}</span></button>`).join('')}`,b=>{if(b.dataset.i){closeSheet();loadDrill(+b.dataset.i)}})}
+function loadDrill(i){mode='drill';cur=i;const d=EG[i],c=new Chess(d.f);reset(d.f,c.turn());setMode();go()}
+function drillSheet(){const w=S.get('drills',{});sheet(`<h2>Endgame drills</h2><p class="mut" style="margin:0 0 8px">Win each one against full-strength Stockfish.</p>${EG.map((d,i)=>`<button class="it${w[i]?' dn':''}" data-i="${i}"><i></i>${esc(d.t)}</button>`).join('')}`,b=>{if(b.dataset.i){closeSheet();loadDrill(+b.dataset.i)}})}
 
 /* lessons */
 const stepTask=()=>LS&&LES[LS.i]&&LES[LS.i].s[LS.k]&&LES[LS.i].s[LS.k].k;
-function openLesson(i){newGameFlag=true;if(i>=LES.length){show('learn');toast('You finished the basics course');return}LS={i,k:0};mode='lesson';lessonGo(0)}
-function lessonGo(k){const L=LES[LS.i];if(k<0)return;if(k>=L.s.length){const d=S.get('lessons',{});d[LS.i]=1;S.set('lessons',d);over=true;busy=true;coachSay(`<p><span class="vd G">Lesson done</span>${esc(L.t)}. ${LS.i+1<LES.length?'Next: '+esc(LES[LS.i+1].t)+'.':'That was the last basics lesson.'}</p>`,[['nextles',LS.i+1<LES.length?'Next lesson':'Back to Learn',1]]);say('Lesson complete.');acts();return}
-  LS.k=k;const st=L.s[k],c=new Chess(st.f);reset(st.f,c.turn());setMode();$('#bt').textContent=`${LS.i+1}. ${L.t}`;$('#bchip').textContent=`${k+1}/${L.s.length}`;
-  coachSay(`<p>${esc(st.x)}</p>${st.k?`<p><b>Your task:</b> ${esc(st.k.p)}</p>`:''}`,[]);say(st.x+(st.k?' '+st.k.p:''));
+function openLesson(i){newGameFlag=true;if(i>=LES.length){show('learn');toast('You finished the basics course');return}LS={i,k:0,done:false};mode='lesson';lessonGo(0)}
+function lessonGo(k){const L=LES[LS.i];if(k<0)return;if(k>=L.s.length){const d=S.get('lessons',{});d[LS.i]=1;S.set('lessons',d);over=true;busy=true;LS.done=true;strip();coachSay(pt2(L.t+'.',LS.i+1<LES.length?'Next: '+LES[LS.i+1].t+'.':'That was the last basics lesson. Well done.'),null,{l:'Lesson done',k:'good'});say('Lesson complete.');acts();return}
+  LS.k=k;const st=L.s[k],c=new Chess(st.f);reset(st.f,c.turn());setMode();
+  const lz=()=>coachSay(st.k?pt2(st.k.p,st.x):pt2(L.t+'.',st.x),null,{l:st.k?'Your task':'Lesson',k:st.k?'good':''});LS.say=lz;lz();say(st.x+(st.k?' '+st.k.p:''));
   if(st.k){renderBoard();acts();prepUser(gid)}else{busy=true;renderBoard();acts()}}
 async function lessonMove(P,mv,uci,id){const t=stepTask();let ok=t.ok.includes(uci);const e=explain(P.fen,uci);
   if(!ok&&t.e){const r=await coachAnalyse(G.fen(),900);if(id!==gid)return;const a=ew(r,G.turn());ok=Math.max(0,uc==='w'?cap(P.ew)-cap(a):cap(a)-cap(P.ew))<=100}
-  if(ok){over=true;sndEnd(true);coachSay(`<p><span class="vd G">Correct</span>${esc(t.w)}</p><p class="cct">${esc(e.s.slice(0,2).join(' '))}</p>`,[['lnext','Next',1]]);say('Correct. '+t.w);acts()}
-  else{coachSay(`<p><span class="vd B">Not quite</span>${esc(mv.san)}: ${esc(e.s.slice(0,2).join(' '))}</p><p class="cct">${esc(t.p)}</p>`,[]);say('Not quite. '+e.s[0]+' '+t.p);setTimeout(()=>{if(id!==gid)return;G.undo();last=null;busy=false;renderBoard();acts()},1300)}}
-function showMe(){const t=stepTask();if(!t||over)return;ARW=[{u:t.ok[0],c:'#3aa76d'}];renderBoard();coachSay(`<p>Like this: <b>${esc(sanOf(G.fen(),t.ok[0]))}</b>. Now play it yourself.</p>`,[])}
+  if(ok){over=true;sndEnd(true);strip();coachSay(pt2(moveWords(P.fen,uci)+'.',t.w),null,{l:'Correct',k:'good'});say('Correct. '+t.w);acts()}
+  else{coachSay(pt2('Not that one.',`${mv.san}: ${e.s[0]} Try again.`),null,{l:'Not quite',k:'warn'});say('Not quite. '+e.s[0]+' '+t.p);setTimeout(()=>{if(id!==gid)return;G.undo();last=null;busy=false;renderBoard();LS.say&&LS.say()},1800)}}
+function showMe(){const t=stepTask();if(!t||over)return;ARW=[{u:t.ok[0],c:'#1f8f6b'}];renderBoard();coachSay(pt2(moveWords(G.fen(),t.ok[0])+'.','Follow the arrow and play it yourself.'),null,{l:'Like this'})}
 
 /* ask the coach: answers are built from Stockfish's analysis plus templates, all on the device, no account or internet needed */
 function facts(fo){const fen=fo||G.fen(),c=new Chess(fen),g=grid(c),me=uc,h=G.history(),mv=[];for(let i=0;i<h.length;i+=2)mv.push(`${i/2+1}. ${h[i]}${h[i+1]?' '+h[i+1]:''}`);
   const dz=hangs(g,me).map(s=>`${PN[g[s].type]} on ${s}`),ls=hangs(g,oth(me)).map(s=>`${PN[g[s].type]} on ${s}`),cc=cct(fen);return{fen,mv:mv.slice(-10).join(' ')||'(start)',dz,ls,cc,turn:c.turn()}}
-async function askSheet(q,auto){const sug=['What should I be thinking about here?','Why is the best move good?','What is my opponent planning?','How do I find moves like this myself?'];
-  sheet(`<h2>Ask the coach</h2><p class="sm mut" style="margin:0 0 10px">I answer from Stockfish’s analysis of this position, right on your device. I answer only from Stockfish’s analysis of this position: its evaluation, its best move and its main line. Try the questions below.</p>
-  <div class="chips" style="margin-bottom:10px">${sug.map(s=>`<button class="cp" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-  <div class="row"><textarea class="inp" id="askq" rows="2" placeholder="Ask anything about this position">${esc(q||'')}</textarea>${DICT?`<button class="fab" id="askmic" aria-label="Speak your question" style="width:52px;height:52px;border-radius:16px"><svg class="i" viewBox="0 0 24 24">${IC.mic}</svg></button>`:''}</div>
-  <button class="btn" data-go2="1" style="margin-top:10px">Ask</button><div class="ans" id="ans" hidden aria-live="polite"></div>`,b=>{if(b.id==='askmic'){micClick('ask');return}if(b.dataset.q){$('#askq').value=b.dataset.q;runAsk()}if(b.dataset.go2)runAsk()});
-  if(auto&&q)runAsk()}
+function askSheet(q,auto){const my=(mode==='play'||mode==='drill')&&canMove(),row=(k,ic,t,d)=>`<button class="lrow" data-m="${k}"><svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg><span><b>${t}</b><small>${d}</small></span></button>`;
+  const sug=['Who is winning?','How do I find moves like this?','Are my pieces safe?'];
+  sheet(`<h2>More help</h2><div style="margin:4px 0 0">${my?row('threat','eye','Their threat','What they would do if it were their turn')+row('ahead','next','Think ahead','Walk through the next moves one by one'):''}${row('more','book','Explain more','The full reason, with other options')}${row('again','vol','Say it again','Repeat the last message')}${mode==='lesson'?row('lessons','list','All lessons','Pick another lesson'):''}</div>
+  <form class="askr" id="askf"><input class="inp" id="askq" type="text" aria-label="Ask about this position" placeholder="Ask about this position" value="${esc(q||'')}" autocomplete="off" enterkeyhint="send">${DICT?`<button type="button" class="ci" id="askmic" aria-label="Ask out loud"><svg class="i" viewBox="0 0 24 24">${IC.mic}</svg></button>`:''}<button type="submit" class="ci" style="background:var(--pr);color:var(--onpr)" aria-label="Ask"><svg class="i" viewBox="0 0 24 24">${IC.next}</svg></button></form>
+  <div class="pch" style="overflow-x:auto;scrollbar-width:none">${sug.map(t=>`<button data-q="${esc(t)}" style="white-space:nowrap;flex:none">${esc(t)}</button>`).join('')}</div><div class="ans" id="ans" hidden aria-live="polite"></div>`,
+  (b,e)=>{if(e&&e.type!=='click')return;if(b.id==='askmic'){micClick('ask');return}if(b.dataset.q){$('#askq').value=b.dataset.q;runAsk();return}
+    const k=b.dataset.m;if(!k)return;if(k==='more')return detailSheet();closeSheet();if(k==='threat')threats();if(k==='ahead')thinkAhead();if(k==='again')say(lastSay||$('#ctext').textContent,true);if(k==='lessons')show('learn')});
+  $('#askf').addEventListener('submit',e=>{e.preventDefault();runAsk()});if(auto&&q)runAsk()}
 function askKind(q){const t=q.toLowerCase();
   if(/thinking about|think about|focus|notice|look for|what now/.test(t))return 'think';
   if(/threat|planning|opponent|their (idea|plan)|what.*(they|he|she) (want|do|play)/.test(t))return 'threat';
@@ -923,127 +960,145 @@ async function localAnswer(q){
     case 'tactic':return (bs?`Stockfish’s best move here is ${bs}. ${explain(P.fen,P.best).s.slice(0,2).join(' ')} ${line?'Its line: '+line:''}`:wait);
     default:return bs?engineFocus(P)+' '+lists:wait}}
 let askBusy=false;
-async function runAsk(){const q=($('#askq')||{}).value?.trim();if(!q||askBusy)return;const box=$('#ans');box.hidden=false;box.textContent='Thinking…';askBusy=true;
-  try{const a=await localAnswer(q);box.textContent=a;say(a)}catch(e){box.textContent='I could not work that out yet. Try again when the engine is ready.'}
+async function runAsk(){const q=($('#askq')||{}).value?.trim();if(!q||askBusy)return;const box=$('#ans');box.hidden=false;box.textContent='Thinking…';askBusy=true;box.scrollIntoView({block:'nearest'});
+  try{const a=await localAnswer(q);box.textContent=a;box.scrollIntoView({block:'nearest'});say(a)}catch(e){box.textContent='I could not work that out yet. Try again when the engine is ready.'}
   askBusy=false}
 
 /* sheets */
-let onSheet=null;function sheet(h,fn){$('#sheet').innerHTML=h;onSheet=fn;$('#scrim').hidden=false;$('#sheet').scrollTop=0;$('#sheet').tabIndex=-1;try{$('#sheet').focus({preventScroll:true})}catch(e){}vLabel()}
+let onSheet=null;function sheet(h,fn,cls){$('#sheet').className='sheet'+(cls?' '+cls:'');$('#sheet').innerHTML=h;onSheet=fn;$('#scrim').hidden=false;$('#sheet').scrollTop=0;$('#sheet').tabIndex=-1;try{$('#sheet').focus({preventScroll:true})}catch(e){}vLabel()}
 function closeSheet(){$('#scrim').hidden=true;onSheet=null}
-$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'){if(preview&&!SET.preview){return}closeSheet();return}const b=e.target.closest('button');if(b&&onSheet)onSheet(b,e)});
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'){closeSheet();return}const b=e.target.closest('button');if(b&&onSheet)onSheet(b,e)});
 $('#sheet').addEventListener('input',e=>{if(onSheet)onSheet(e.target,e)});$('#sheet').addEventListener('change',e=>{if(onSheet)onSheet(e.target,e)});
 const seg=(k,o,v)=>`<div class="seg">${o.map(x=>`<button data-k="${k}" data-v="${x[0]}" aria-pressed="${String(x[0])===String(v)}">${x[1]}</button>`).join('')}</div>`;
 function segPick(b){b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
-function setupSheet(){const live=mode==='play'&&!over&&G.history().length>0;
-  sheet(`<h2>New coached game</h2><h3>Play as</h3>${seg('col',[['w','White'],['r','Random'],['b','Black']],SET.col)}<h3>Stockfish level: <span id="lv">${lvl} · ${lvlName(lvl)}</span></h3><input type="range" min="0" max="20" value="${lvl}" data-k="lvl" aria-label="Engine level">
-  <h3>Clock</h3>${seg('tc',TCS,SET.tc)}<h3>How much should the coach help?</h3>${seg('guide',[['teach','Teach me'],['guide','Guide me'],['test','Test me']],SET.guide)}
-  <p class="sm mut" id="gdesc">${gdesc(SET.guide)}</p><button class="btn" data-k="start" style="margin-top:8px">${live?'Resign and start':'Start game'}</button>${live?'<button class="btn out" data-k="resign" style="margin-top:8px">Resign this game</button>':''}`,
-  (b,e)=>{const k=b.dataset.k;if(!k)return;if(k==='lvl'){lvl=+b.value;S.set('lvl',lvl);$('#lv').textContent=lvl+' · '+lvlName(lvl);return}if(e.type!=='click')return;
-    if(k==='col'||k==='tc'||k==='guide'){SET[k]=b.dataset.v;saveSet();segPick(b);if(k==='guide')$('#gdesc').textContent=gdesc(SET.guide);return}
-    if(k==='resign'){closeSheet();finish('Loss','by resignation');return}if(k==='start'){closeSheet();if(live){const g=S.get('games',[]);g.push({d:today(),l:lvl,r:'Loss',a:avg(acc),b:tally.B||0,m:tally.M||0});S.set('games',g.slice(-80))}show('bs');newGame()}})}
-const gdesc=g=>g==='teach'?'Before each move I explain their last move, tell you what to focus on, and show the best move with the reason and the line ahead.':g==='guide'?'I explain their move and what to focus on. The best move stays hidden until you ask.':'I stay quiet until you move, then judge it. Use this to test yourself.';
+const TCN=[['none','None'],['3+2','3+2'],['5+0','5'],['10+0','10'],['15+10','15+10']];
+const setupHtml=()=>`<label class="fl"><span class="lab">Level <b class="lvx">${lvl}, ${lvlName(lvl)}</b></span><input type="range" min="0" max="20" value="${lvl}" data-k="lvl" aria-label="Stockfish level" style="margin:0"></label>
+  <div class="fl"><span class="lab">You play</span>${seg('col',[['w','White'],['r','Random'],['b','Black']],SET.col)}</div><div class="fl"><span class="lab">Clock</span>${seg('tc',TCN,SET.tc)}</div>
+  <div class="fl"><span class="lab">Coach</span>${seg('guide',[['teach','Teach me'],['guide','Guide me'],['test','Test me']],SET.guide)}<div class="sm mut gdx">${gdesc(SET.guide)}</div></div>`;
+/* level, side, clock and coach choices: true when the event was one of them */
+function setupPick(b,e){const k=b.dataset.k;if(k==='lvl'){lvl=+b.value;S.set('lvl',lvl);document.querySelectorAll('.lvx').forEach(x=>x.textContent=lvl+', '+lvlName(lvl));return true}
+  if(e.type==='click'&&(k==='col'||k==='tc'||k==='guide')){SET[k]=b.dataset.v;saveSet();segPick(b);document.querySelectorAll('.gdx').forEach(x=>x.textContent=gdesc(SET.guide));return true}return false}
+function startNew(b,live,rec){if(live&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to resign this game';return}
+  if(live){const g=S.get('games',[]);g.push(rec());S.set('games',g.slice(-80))}closeSheet();S.set('game',null);preview=null;openBoard();newGame()}
+function setupSheet(){const live=mode==='play'&&!over&&G.history().length>0,lv0=lvl;
+  sheet(`<h2>New game</h2><div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">${setupHtml()}<button class="bt" data-k="start">${live?'Resign and start again':'Start the game'}</button></div>`,
+  (b,e)=>{if(setupPick(b,e)||e.type!=='click')return;if(b.dataset.k==='start')startNew(b,live,()=>({d:today(),l:lv0,r:'Loss',a:avg(acc),b:tally.B||0,m:tally.M||0}))})}
+function gameMenu(){const row=(k,ic,t)=>`<button class="lrow" data-g="${k}" style="min-height:56px"><svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg><span><b>${t}</b></span></button>`,live=mode==='play'&&!over&&G.history().length>0;
+  sheet(`<h2>${mode==='drill'?'Endgame drill':'Coached game'}</h2>${mode==='drill'?row('restart','redo','Start this drill again')+row('drills','list','All drills'):row('new','plus','New game')}${fsOk()?row('fs','full',fsEl()?'Leave full screen':'Full screen'):''}${row('set','gear','Settings')}${live?row('resign','flag','Resign'):''}`,b=>{const k=b.dataset.g;if(!k)return;
+    if(k==='resign'){if(b.dataset.c!=='1'){b.dataset.c='1';b.querySelector('b').textContent='Tap again to resign';return}closeSheet();if(preview){G.undo();preview=null}finish('Loss','by resignation');return}
+    closeSheet();if(k==='new')setupSheet();if(k==='restart')loadDrill(cur);if(k==='drills')drillSheet();if(k==='fs')toggleFs();if(k==='set')settingsSheet()})}
+const gdesc=g=>g==='teach'?'I explain their move and what to look at, and talk you through it.':g==='guide'?'Shorter: I write what to look at and only speak when you ask.':'I stay quiet until you move, then judge it.';
 function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><input type="checkbox" data-s="${k}"${SET[k]?' checked':''}></label>`;
-  sheet(`<h2>Settings</h2><h3>Coach</h3><div class="sm mut" style="margin-bottom:6px">How much help</div>${seg('guide',[['teach','Teach me'],['guide','Guide me'],['test','Test me']],SET.guide)}
-  ${tg('before','Before you move: Stockfish suggests a move and explains the line')}${tg('preview','Explain each move before I commit it')}${tg('deep','Deeper analysis (slower, about 1.5 s)')}
-  <h3>Voice</h3>${tg('voice','Coach talks out loud')}${tg('opp','Read Stockfish’s moves')}${tg('natural','Natural voice (about 90 MB, downloaded once)')}
-  <label class="tg"><span>Voice quality</span><select data-s="vq"><option value="natural"${SET.vq!=='fast'?' selected':''}>Natural (best)</option><option value="fast"${SET.vq==='fast'?' selected':''}>Faster (older phones)</option></select></label>
-  <div class="sm mut" id="pvs" style="margin-top:6px"></div>
-  <button class="btn out" data-s="delvoice" style="margin-top:8px">Delete downloaded voice</button><div class="sm mut" id="delres" style="margin-top:6px" aria-live="polite"></div>
-  <div class="sm mut" style="margin-top:10px">Speaking speed: <span id="rt">${SET.rate}×</span></div><input type="range" min="0.7" max="1.5" step="0.1" value="${SET.rate}" data-s="rate" aria-label="Speaking speed">
-  <button class="btn ton" data-s="test">Test the voice</button><div class="sm mut" id="buildv" style="margin-top:10px">build 54fc6dd</div>
-  <p class="sm mut">${DICT?'Voice moves: tap the mic, then say a move (“knight f3”, “castle kingside”) or a question (“why is that good?”). Your browser sends the audio to its speech service, so this needs internet.':'Voice moves need a browser with speech recognition, such as Chrome. Here the mic button opens Ask the coach instead.'}</p>
-  <h3>Board</h3>${seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)}${tg('dots','Show legal moves')}${tg('coords','Show coordinates')}${tg('sound','Move sounds')}
-  <label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:10em"></label>
-  <h3>Data</h3><button class="btn out" data-s="wipe">Reset progress</button>
-  <p class="foot" style="margin-top:14px">Engine: Stockfish 19 on the Gambit server, and Stockfish.js 19 (GPLv3) in your browser when offline, source at <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only.</p>`,
-  (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;
-    if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);applyTheme();renderBoard();return}
+  const sec=(t,h)=>`<section class="card" style="gap:6px"><p class="lab">${t}</p>${h}</section>`;
+  sheet(`<div class="shd"><button class="ib" data-s="close" aria-label="Back"><svg class="i" viewBox="0 0 24 24">${IC.prev}</svg></button><h2>Settings</h2><span></span></div>
+  ${sec('Coach',seg('guide',[['teach','Teach me'],['guide','Guide me'],['test','Test me']],SET.guide)+`<div class="sm mut gdx" style="padding:4px 2px">${gdesc(SET.guide)}</div>`+tg('preview','Check every move before it counts')+tg('quick','Show the best move straight away')+tg('deep','Think longer for stronger advice'))}
+  ${sec('Voice',tg('voice','Coach talks out loud')+tg('opp','Read out their moves')+tg('natural','Natural voice, 90 MB download')+`<label class="tg"><span>Voice quality</span><select data-s="vq"><option value="natural"${SET.vq!=='fast'?' selected':''}>Natural</option><option value="fast"${SET.vq==='fast'?' selected':''}>Faster</option></select></label>
+  <label style="padding-top:12px"><span style="display:flex;justify-content:space-between">Speaking speed <span class="mut" id="rt">${SET.rate}×</span></span><input type="range" min="0.7" max="1.5" step="0.1" value="${SET.rate}" data-s="rate" aria-label="Speaking speed"></label>
+  <div class="sm mut" id="pvs"></div><div class="row" style="margin-top:8px"><button class="bt ton" data-s="test">Test the voice</button><button class="bt ton" data-s="delvoice">Delete download</button></div><div class="sm mut" id="delres" aria-live="polite"></div>`)}
+  ${sec('Board',seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)+tg('dots','Show legal moves')+tg('coords','Show coordinates')+tg('evbar','Show who is ahead')+tg('sound','Move sounds'))}
+  ${sec('You',`<label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:9em"></label><button class="bt ton" data-s="wipe" style="margin-top:12px">Reset my progress</button>`)}
+  <p class="sm mut">${DICT?'To move by voice, tap the mic and say a move such as “knight f3” or “castle kingside”. Your browser sends the audio to its speech service, so this needs internet.':'Moving by voice needs a browser with speech recognition, such as Chrome.'}</p>
+  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only. <span id="buildv">Build 845fcde</span></p>`,
+  (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;if(k==='close'){if(e.type==='click')closeSheet();return}
+    if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);document.querySelectorAll('.gdx').forEach(x=>x.textContent=gdesc(SET.guide));applyTheme();renderBoard();return}
     if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
     if(k==='test'&&e.type==='click'){if(SET.natural&&PS==='idle')loadPiper(true);say('Knight f3 develops a piece and points at the center. Before you move, always check what your opponent threatens.',true);return}
-    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';return}
-    if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();renderBoard();if(k==='natural')pvApply();return}
+    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start','pzday','streak'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';over=true;if(scr!=='bs')show(scr);return}
+    if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();if(k==='voice'&&!b.checked)stopSpeech();if(scr==='bs'){setMode();renderBoard()}if(k==='natural')pvApply();return}
     if(k==='rate'&&e.type==='input'){SET.rate=+b.value;$('#rt').textContent=SET.rate+'×';saveSet();return}
-    if(k==='vq'&&e.type==='change'){SET.vq=b.value==='fast'?'fast':'natural';saveSet();pvApply();return}if(k==='name'&&e.type==='input'){SET[k]=b.value;saveSet();$('#meb').textContent=(SET.name||'A')[0].toUpperCase()}})}
-$('#menu').onclick=()=>{unlock();if(mode==='play')setupSheet();else if(mode==='drill')drillSheet();else settingsSheet()};
+    if(k==='vq'&&e.type==='change'){SET.vq=b.value==='fast'?'fast':'natural';saveSet();pvApply();return}if(k==='name'&&e.type==='input'){SET[k]=b.value;saveSet();$('#meb').textContent=(SET.name||'A')[0].toUpperCase()}},'full')}
+$('#menu').onclick=()=>{unlock();gameMenu()};$('#more').onclick=()=>{unlock();askSheet()};
 $('#meb').onclick=$('#gear').onclick=()=>{unlock();settingsSheet()};
 const vIcon=()=>{for(const id of['#vb1','#vb2']){$(id).classList.toggle('on',SET.voice);$(id).setAttribute('aria-pressed',SET.voice)}vLabel()};
 $('#vb1').onclick=$('#vb2').onclick=()=>{unlock();SET.voice=!SET.voice;saveSet();vIcon();toast(SET.voice?'Coach voice on':'Coach voice off');if(SET.voice)say('Coach voice on.');else stopSpeech()};
-$('#rep').onclick=()=>{unlock();say(lastSay||$('#ctext').textContent,true)};
 $('#vstat').onclick=()=>{unlock();if(!SET.voice){SET.voice=true;saveSet();vIcon();say('Coach voice on.')}else voiceHelp()};
-$('#back').onclick=()=>{unlock();show(mode==='lesson'?'learn':mode==='drill'?'learn':'home')};
-$('#hb').onclick=()=>{unlock();goHomeAll()};
-function goHomeAll(){try{stopSpeech()}catch(e){}try{if(!$('#scrim').hidden){if(preview&&!SET.preview)return;closeSheet()}}catch(e){}try{window.GGA&&GGA.closeAll()}catch(e){}try{window.GMP&&GMP.close&&GMP.close()}catch(e){}show('home')}
+function leave(){closeSheet();const m=mode,p=pt;show(m==='puzzle'?(p==='try'?'me':'learn'):m==='lesson'||m==='drill'?'learn':m==='review'?'me':'home')}
+$('#back').onclick=()=>{unlock();stopSpeech();leave()};
+function goHomeAll(){try{stopSpeech()}catch(e){}try{if(!$('#scrim').hidden)closeSheet()}catch(e){}try{window.GGA&&GGA.closeAll()}catch(e){}try{window.GMP&&GMP.close&&GMP.close()}catch(e){}show('home')}
 window.gambitHome=goHomeAll;
 
 /* screens */
 function mini(fen,size){const g=grid(new Chess(fen)),t=THEMES[SET.theme]||THEMES.slate;let h=`<div class="mini" style="width:${size}px;height:${size}px">`;for(let r=7;r>=0;r--)for(let f=0;f<8;f++){const s=F[f]+(r+1),p=g[s];h+=`<div style="background:${(f+r)%2?t[0]:t[1]}">${p?`<img src="${PC[p.color+p.type.toUpperCase()]}" alt="">`:''}</div>`}return h+'</div>'}
-function fitBoard(){const bs=$('#bs');if(bs.hidden)return;const st=$('.stage'),w=$('#bwrap'),ev=$('#evs').hidden?0:6;
-  const land=getComputedStyle(bs).display==='grid',side=$('.side');let availW,availH;
-  if(land){availW=bs.clientWidth-side.offsetWidth;availH=bs.clientHeight-bs.children[0].offsetHeight}
-  else{availW=bs.clientWidth;availH=bs.clientHeight-bs.children[0].offsetHeight}
-  let extra=0;for(const el of st.children){if(el===w||el.hidden)continue;extra+=el.offsetHeight}
-  /* portrait: the board takes at most 54% of the space under the header, so the coach panel below always has room */
-  const cap=land?availH-extra-ev:Math.min(availH-extra-ev,Math.round(availH*0.54)-extra-ev);
-  w.style.width=Math.max(200,Math.min(availW-ev,cap))+'px'}
+/* the board is as wide as the screen unless that would squeeze the coach message */
+function fitBoard(){const bs=$('#bs');if(bs.hidden)return;const w=$('#bwrap'),hd=bs.children[0].offsetHeight,st=$('#strip').offsetHeight,ev=$('#evs').hidden?0:4,H=bs.clientHeight,W=bs.clientWidth;
+  const size=getComputedStyle(bs).display==='grid'?Math.min(W-Math.max(280,Math.min(340,W*.34)),H-hd-st-ev-8):Math.min(W,H-hd-st-ev-$('#gbar').offsetHeight-Math.min(212,Math.max(124,H*.235)));
+  w.style.width=Math.max(200,Math.floor(size))+'px'}
 addEventListener('resize',()=>fitBoard());
 /* full screen toggle (Fullscreen API, with the webkit fallback) */
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 async function toggleFs(){unlock();const d=document.documentElement;
   try{if(fsEl()){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}
    else{const r=d.requestFullscreen||d.webkitRequestFullscreen;if(!r){toast('Full screen is not available in this browser. Add Gambit to your home screen to use it full screen.');return}await r.call(d)}}catch(e){toast('Full screen was blocked by the browser')}}
-$('#fsb').onclick=toggleFs;
-const fsSync=()=>{const on=!!fsEl(),b=$('#fsb');b.setAttribute('aria-label',on?'Exit full screen':'Full screen');b.title=b.getAttribute('aria-label');setTimeout(fitBoard,60)};
+const fsOk=()=>!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&!document.documentElement.classList.contains('tgapp');
+const fsSync=()=>setTimeout(fitBoard,60);
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>fitBoard());ro.observe($('#bs'));ro.observe($('.side'))}
-function setMode(){const pz=mode==='puzzle';$('#bs').classList.toggle('wn',pz);$('#ptabs').hidden=!pz;$('#phead').hidden=!pz;$('#evs').hidden=!(mode==='play'||mode==='drill');$('#nav').hidden=!pz;$('#back').hidden=pz;$('#menu').hidden=mode==='lesson'||pz;
-  $('#bt').textContent=pz?'Puzzles':mode==='play'?'Coached game':$('#bt').textContent;$('#bchip').textContent=mode==='play'?(SET.tc==='none'?'No clock':SET.tc.replace('+',' | ')):'';$('#bchip').hidden=!(mode==='play'||pz||mode==='lesson');if(pz)tabs();navSel()}
-function navSel(){const k=scr==='bs'?(mode==='puzzle'?'puzzle':'play'):scr;document.querySelectorAll('.nv').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===k))}
-function show(s){if(scr==='bs'&&mode==='play'&&!over){if(preview){G.undo();preview=null;closeSheet()}saveGame()}
-  if(s==='play'){if(!(mode==='play'&&scr==='bs')){if(!restore())newGame();else{setMode();go()}}s='bs'}else if(s==='puzzle'){rush=null;pt='you';const L=puzList(),sv=S.get('solved',{}),i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?0:i);s='bs'}
-  else{gid++;stopEng();LV=null;rush=null}
-  scr=s;for(const id of['home','bs','learn','me'])$('#'+id).hidden=id!==s;if(s!=='bs')$('#nav').hidden=false;else setMode();navSel();window.scrollTo(0,0);
-  if(s==='home'){drawHome();homeRank()}if(s==='learn')drawLearn();if(s==='me')drawMe()}
+function setMode(){const L=mode==='lesson'?LES[LS.i]:null,T=mode==='play'?['Coached game',`Level ${lvl}, ${lvlName(lvl)}`]:mode==='drill'?[EG[cur].t,'Endgame drill']:L?[`Lesson ${LS.i+1} of ${LES.length}`,L.t]:mode==='review'?['Game review',RV.list.length>1?`${RV.i+1} of ${RV.list.length} to fix`:'One thing to fix']:null;
+  if(T){$('#bt').textContent=T[0];$('#bchip').textContent=T[1]}$('#evs').hidden=!(SET.evbar&&(mode==='play'||mode==='drill'));$('#nav').hidden=true;$('#menu').hidden=!(mode==='play'||mode==='drill');$('#more').hidden=mode==='review';$('#bs').dataset.m=mode;navSel()}
+function navSel(){document.querySelectorAll('.nv').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===scr))}
+function show(s){$('#toast').hidden=true;if(scr==='bs'&&mode==='play'&&!over){if(preview){G.undo();preview=null;if(CK&&CK.paused)CK.paused=false;closeSheet()}saveGame()}
+  if(s==='play'){const was=mode==='play'&&scr==='bs';openBoard();if(!was){if(!restore())newGame();else{setMode();go()}}return}
+  gid++;stopEng();LV=null;rush=null;stopSpeech();scr=s;for(const id of['home','ph','bs','learn','me'])$('#'+id).hidden=id!==s;$('#nav').hidden=false;navSel();window.scrollTo(0,0);$('#'+s).scrollTop=0;
+  if(s==='home')drawHome();if(s==='ph')drawPlay();if(s==='learn')drawLearn();if(s==='me'){drawMe();homeRank()}}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('.nv');if(b){unlock();show(b.dataset.go)}});
-function drawHome(){const d=dayNo(),P=PLAN[d-1],done=S.get('plan',{}),nd=P.k.filter((_,j)=>done[(d-1)+'-'+j]).length,hr=new Date().getHours(),g=S.get('games',[]),sg=S.get('game',null),mo=S.get('motifs',{}),top=Object.keys(mo).sort((a,b)=>mo[b]-mo[a])[0],les=S.get('lessons',{}),nl=LES.findIndex((_,i)=>!les[i]);
-  const l5=g.slice(-5),f5=g.slice(0,5),acA=l5.filter(x=>x.a!=null),bpg=a=>a.length?(a.reduce((s,x)=>s+x.b,0)/a.length).toFixed(1):'–';
-  let cont='';if(sg){const c=new Chess();sg.moves.forEach(u=>c.move(U(u)));cont=`<section class="card" style="flex-direction:row;align-items:center;gap:14px;padding:12px">${mini(c.fen(),96)}<div style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="sm mut">Continue game</span><b style="font-size:17px">vs Stockfish · level ${sg.lvl}</b><span class="sm mut">${c.turn()===sg.uc?'Your move':'Stockfish to move'} · move ${Math.ceil(sg.moves.length/2)||1}</span><button class="btn out sm" data-h="play" style="align-self:flex-start">Resume</button></div></section>`}
-  $('#homew').innerHTML=`<div><div class="sm mut" style="font-weight:500">Good ${hr<12?'morning':hr<17?'afternoon':'evening'}, ${esc(SET.name||'friend')}</div><h1 style="margin:2px 0 0;font-size:26px;line-height:1.2;font-weight:800">Day ${d} of 7: ${esc(P.h.toLowerCase())}</h1></div>
-  <section class="card"><div class="row"><div class="prog" style="flex:1"><i style="width:${Math.round(nd/P.k.length*100)}%"></i></div><span class="sm mut">${nd} of ${P.k.length} done</span></div>
-  ${P.k.map((k,j)=>`<label class="task"><input type="checkbox" data-t="${d-1}-${j}"${done[(d-1)+'-'+j]?' checked':''}><span>${esc(k)}</span></label>`).join('')}
-  <button class="btn" data-h="${nl>=0?'lesson':'play'}">${nl>=0?`Continue learning: ${esc(LES[nl].t)}`:'Play a coached game'}</button></section>${cont}
-  <section class="card"><h2>Play a friend</h2><div class="sm mut">Create a room, send the invite link, and play live with clocks, draw offers and rematch.</div><button class="btn ton" data-h="mp">Play a friend (multiplayer)</button></section>
-  <section class="card"><h2>Rankings</h2><div class="sm mut" id="rkl">Ranked games change your Elo (start 500). In Telegram you are signed in automatically.</div><div class="row"><button class="btn ton" data-h="rank">Leaderboard</button><button class="btn ton" data-h="an">Analyze Game / PGN</button></div></section>
-  <section class="insight"><svg class="i" viewBox="0 0 24 24" style="stroke:var(--pr)">${IC.bulb}</svg><div>${top?`Your most common mistake so far: <b>${esc(MOT[top].toLowerCase())}</b> (${mo[top]}×). Your puzzles now start with positions from your own games.`:'Play a coached game and I will start spotting your patterns, then turn your mistakes into puzzles.'}</div></section>
-  <section class="stats"><div class="stat"><b>${acA.length?Math.round(acA.reduce((s,x)=>s+x.a,0)/acA.length)+'%':'–'}</b><span>Accuracy, last 5</span></div><div class="stat"><b>${bpg(l5)}</b><span>Blunders a game</span>${g.length>=6?`<em>first 5: ${bpg(f5)}</em>`:''}</div><div class="stat"><b>${S.get('streak',0)}</b><span>Puzzle streak</span></div></section>`}
-function homeRank(){const el=$('#rkl');if(!el||!window.GGA||!GGA.mine)return;GGA.mine().then(m=>{const e2=$('#rkl');if(!e2||!m||!m.ok||!m.card)return;const c=m.card,id=m.identity;e2.textContent=(id?(id.kind==='tg'?'Telegram '+(id.username?'@'+id.username:id.name):id.name):'Guest')+' · Elo '+c.rating+(c.rank?' · rank #'+c.rank+' of '+c.total:' · play a ranked game to enter the board')})}
-$('#homew').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;unlock();const h=b.dataset.h;if(h==='play')show('play');if(h==='mp'&&window.GMP)GMP.open();if(h==='rank'&&window.GGA)GGA.openLeaderboard();if(h==='an'&&window.GGA)GGA.openAnalyze({});if(h==='lesson'){const les=S.get('lessons',{});openLessonScr(LES.findIndex((_,i)=>!les[i]))}});
-$('#homew').addEventListener('change',e=>{const k=e.target.dataset.t;if(!k)return;const d=S.get('plan',{});d[k]=e.target.checked;S.set('plan',d);drawHome()});
-function openLessonScr(i){scr='bs';for(const id of['home','learn','me'])$('#'+id).hidden=true;$('#bs').hidden=false;openLesson(Math.max(0,i));window.scrollTo(0,0)}
-function drawLearn(){const d=dayNo(),les=S.get('lessons',{}),w=S.get('drills',{}),mo=S.get('motifs',{}),tot=Object.values(mo).reduce((a,b)=>a+b,0);
-  $('#learnw').innerHTML=`<section class="card"><h2>Your 7-day sprint</h2><p class="sm mut" style="margin:0">Goal: understand why moves work and stop giving away pieces. Grandmaster takes years; this week builds the habits.</p>
-  <div class="days">${PLAN.map(p=>`<div><b class="${p.d<d?'dn':p.d===d?'td':''}">${p.d<d?'✓':p.d}</b>${p.d===d?'Today':'Day '+p.d}</div>`).join('')}</div>
-  <div style="background:var(--s2);border-radius:16px;padding:10px 12px;font-size:14px"><b>Today:</b> ${esc(PLAN[d-1].h)}.</div></section>
-  <section class="card"><h2>Basics course</h2><p class="sm mut" style="margin:0">From how the pieces move to thinking ahead. The coach reads every lesson out loud.</p>
-  ${LES.map((l,i)=>`<button class="li" data-l="${i}"><b>${i+1}. ${esc(l.t)}</b><span class="chip${les[i]?' ok':''}">${les[i]?'done':'start'}</span></button>`).join('')}</section>
-  <section class="card"><h2>Your weak spots</h2>${tot?Object.keys(MOT).filter(k=>mo[k]).sort((a,b)=>mo[b]-mo[a]).map(k=>`<div class="skill"><div><span>${esc(MOT[k])}</span><b style="color:var(--mit)">${mo[k]}×</b></div><div class="prog"><i style="width:${Math.round(mo[k]/tot*100)}%;background:var(--mit)"></i></div></div>`).join(''):'<p class="sm mut" style="margin:0">Nothing yet. After your first coached games, I list the mistakes you repeat most.</p>'}
-  <button class="btn out" data-pz="1">Practise puzzles from my games</button></section>
-  <section class="card"><h2>Endgame drills</h2>${EG.map((e,i)=>`<button class="li" data-d="${i}"><b>${esc(e.t)}</b><span class="chip${w[i]?' ok':''}">${w[i]?'passed ×'+w[i]:'to do'}</span></button>`).join('')}</section>`}
-$('#learnw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.l){openLessonScr(+b.dataset.l)}else if(b.dataset.d){scr='bs';for(const id of['home','learn','me'])$('#'+id).hidden=true;$('#bs').hidden=false;loadDrill(+b.dataset.d);window.scrollTo(0,0)}else if(b.dataset.pz)show('puzzle')});
-function drawMe(){const L=S.get('last',null),g=S.get('games',[]);let h='';
-  if(L){const c=L.cnt||{},ev=L.ev||[],n=Math.max(2,ev.length),pts=ev.map((v,i)=>{const y=48-Math.max(-5,Math.min(5,(v??0)/100))*8.8;return `${(i*356/(n-1)).toFixed(1)} ${y.toFixed(1)}`});
-    h+=`<div><div style="font-size:26px;font-weight:800;line-height:1.15">${L.r==='Win'?'You won':L.r==='Loss'?'You lost':'Draw'} ${esc(L.why)}</div><div class="sm mut">vs Stockfish level ${L.l} · ${Math.ceil(L.n/2)} moves · ${esc(L.d)}</div></div>
-    <section class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat" style="background:var(--pc)"><span style="color:#a6f2d9">Your accuracy</span><b style="color:var(--onpc);font-size:34px">${L.a??'–'}${L.a!=null?'%':''}</b></div><div class="stat"><span>Stockfish level ${L.l}</span><b style="font-size:34px">${L.ea??'–'}${L.ea!=null?'%':''}</b></div></section>
-    <section class="card" style="padding:12px"><div class="row sm mut" style="justify-content:space-between"><span>Evaluation</span><span>White ahead above the line</span></div><svg viewBox="0 0 356 96" style="width:100%;height:auto;display:block" aria-label="Evaluation over the game"><rect width="356" height="96" rx="8" fill="#2a2f36"/>${pts.length?`<path d="M0 96 L${pts.join(' L')} L${((ev.length-1)*356/(n-1)).toFixed(1)} 96 Z" fill="#e6e8eb"/>`:''}<line x1="0" y1="48" x2="356" y2="48" stroke="#7d8590" stroke-dasharray="3 3"/></svg></section>
-    <section class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="stat"><b style="color:var(--pr)">${c.best||0}</b><span>Good or best</span></div><div class="stat"><b style="color:var(--in)">${c.I||0}</b><span>Inaccuracy</span></div><div class="stat"><b style="color:var(--mit)">${c.M||0}</b><span>Mistake</span></div><div class="stat"><b style="color:var(--blt)">${c.B||0}</b><span>Blunder</span></div></section>
-    <section class="card"><h2>Key moments</h2>${(L.mom||[]).length?L.mom.map(m=>`<div class="li"><span class="vd ${m.tag}">${mk(m.tag)}</span><span style="font-size:14px"><b>${Math.floor(m.ply/2)+1}. ${esc(m.san)}</b> ${esc(m.txt)}</span></div>`).join(''):'<p class="sm mut" style="margin:0">No mistakes or blunders. Clean game.</p>'}
-    ${(L.mom||[]).length?'<button class="btn" data-pz="1">Practise these moments as puzzles</button>':''}</section>
-    ${L.pgn?'<section class="card"><h2>Full game analysis</h2><div class="sm mut">Stockfish 19 checks every move of this game and lists each as best, good, inaccuracy, mistake or blunder.</div><button class="btn" data-an="1">Analyze with Stockfish</button><button class="btn out" data-cpg="1">Copy PGN</button></section>':''}`}
-  else h+='<section class="card"><h2>No games yet</h2><p class="sm mut" style="margin:0">Finish a coached game and your report appears here: accuracy, the evaluation graph and the key moments.</p><button class="btn" data-pl="1">Play a coached game</button></section>';
-  h+=`<section class="card"><h2>All games</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th class="n">Level</th><th>Result</th><th class="n">Acc.</th><th class="n">Blund.</th></tr></thead><tbody>${g.slice(-15).reverse().map(x=>`<tr><td>${esc(x.d)}</td><td class="n">${+x.l}</td><td>${esc(x.r)}</td><td class="n">${x.a!=null?+x.a+'%':'–'}</td><td class="n">${+x.b}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">None yet</td></tr>'}</tbody></table></div></section>`;
-  $('#mew').innerHTML=h}
-$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L0=S.get('last',null);if(b.dataset.an&&L0&&L0.pgn)GGA.openAnalyze({pgn:L0.pgn,title:'Last game'});if(b.dataset.cpg&&L0&&L0.pgn)GGA.copy(L0.pgn,'PGN copied');if(b.dataset.pz)show('puzzle');if(b.dataset.pl)show('play')});
+const bigMini=fen=>mini(fen,350);
+/* what each plan task opens, and when it counts as done. Tap the circle to tick or untick one yourself */
+const solvedN=()=>Object.keys(S.get('solved',{})).length;
+const gamesToday=()=>S.get('games',[]).filter(g=>g.d===today()).length;
+const TASK=[
+ [['les',0,4],['pz',6],['dr',[0]],['pl',1]],
+ [['les',4,8],['pl',2],['ta']],
+ [['les',8,11],['pz',0],['pl',2]],
+ [['dr',[1,2]],['dr',[3,4]],['pl',2]],
+ [['rush'],['pl',0],['pl',2]],
+ [['pl',3],['pl',0]],
+ [['pl',3],['me'],['ph']]];
+function taskDone(d,j){const done=S.get('plan',{})[d+'-'+j];if(done!=null)return done;const[k,a,b]=TASK[d][j],les=S.get('lessons',{}),w=S.get('drills',{});
+  if(k==='les'){for(let i=a;i<b;i++)if(!les[i])return false;return true}if(k==='dr')return a.every(i=>w[i]);if(k==='pz')return a?solvedN()>=a:false;if(k==='pl')return a?gamesToday()>=a:false;return false}
+function taskGo(d,j){const[k,a,b]=TASK[d][j],les=S.get('lessons',{}),w=S.get('drills',{});
+  if(k==='les'){let i=a;while(i<b-1&&les[i])i++;openLessonScr(i)}else if(k==='dr'){openBoard();loadDrill(a.find(i=>!w[i])??a[0])}else if(k==='pz')openPuzzles('you');else if(k==='rush')openPuzzles('rush');else if(k==='me')show('me');else show('ph')}
+const taskBtn=(d,j)=>{const k=TASK[d][j][0];return{les:'Start the lesson',pz:'Solve puzzles',dr:'Start the drill',rush:'Start the rush',me:'Open You'}[k]||'Choose a game'};
+const taskPic=(d,j)=>{const[k,a]=TASK[d][j],les=S.get('lessons',{}),w=S.get('drills',{});if(k==='les'){let i=a;while(i<TASK[d][j][2]-1&&les[i])i++;return LES[i].s[LES[i].s.length-1].f}if(k==='dr')return EG[a.find(i=>!w[i])??a[0]].f;if(k==='pz'||k==='rush'){const sv=S.get('solved',{});return(PUZ.find(p=>!sv[p.f])||PUZ[0]).f}return START};
+function drawHome(){const d=dayNo()-1,P=PLAN[d],dn=P.k.map((_,j)=>taskDone(d,j)),nd=dn.filter(Boolean).length,nx=dn.indexOf(false),sg=S.get('game',null);let hero;
+  if(sg&&sg.moves&&sg.moves.length){const c=new Chess();sg.moves.forEach(u=>c.move(U(u)));hero=`<section class="hero"><div class="pic mid">${bigMini(c.fen())}</div><div class="in"><p class="lab" style="margin:0">Your game is waiting</p><h2>${c.turn()===sg.uc?'It is your move':'Stockfish is thinking'}</h2><p>Level ${sg.lvl}, move ${Math.floor(sg.moves.length/2)+1}.</p><button class="bt" data-h="play">Continue the game</button></div></section>`}
+  else if(nx>=0)hero=`<section class="hero"><div class="pic${taskPic(d,nx)===START?'':' mid'}">${bigMini(taskPic(d,nx))}</div><div class="in"><p class="lab" style="margin:0">Next up</p><h2>${esc(P.k[nx])}</h2><button class="bt" data-t="${nx}" style="margin-top:8px">${taskBtn(d,nx)}</button></div></section>`;
+  else hero=`<section class="hero"><div class="pic">${bigMini(START)}</div><div class="in"><p class="lab" style="margin:0">All done today</p><h2>Play one more for fun</h2><button class="bt" data-h="ph" style="margin-top:8px">Choose a game</button></div></section>`;
+  $('#homew').innerHTML=`<div><div class="day"><span>Day ${d+1} of 7</span><span>${nd} of ${P.k.length} done</span></div><h1 class="ttl">${esc(P.h)}</h1><div class="segs" aria-hidden="true">${P.k.map((_,j)=>`<i class="${j<nd?'on':''}"></i>`).join('')}</div></div>${hero}
+  <div>${P.k.map((k,j)=>`<div class="tk${dn[j]?' dn':''}"><label><input type="checkbox" data-t="${j}" aria-label="Done: ${esc(k)}"${dn[j]?' checked':''}></label><button data-t="${j}">${esc(k)}</button></div>`).join('')}</div>`}
+$('#homew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.h)show(b.dataset.h);else if(b.dataset.t)taskGo(dayNo()-1,+b.dataset.t)});
+$('#homew').addEventListener('change',e=>{const j=e.target.dataset.t;if(j==null)return;const p=S.get('plan',{});p[(dayNo()-1)+'-'+j]=e.target.checked;S.set('plan',p);drawHome()});
+const lrow=(k,ic,t,d,id)=>`<button class="lrow" data-l="${k}"><svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg><span><b>${t}</b><small${id?` id="${id}"`:''}>${d}</small></span><svg class="i" viewBox="0 0 24 24">${IC.next}</svg></button>`;
+function drawPlay(){const sg=S.get('game',null),live=!!(sg&&sg.moves&&sg.moves.length);
+  $('#phw').innerHTML=`${live?`<section class="card"><h2>Your game is waiting</h2><div class="mut">Level ${sg.lvl}, move ${Math.floor(sg.moves.length/2)+1}</div><button class="bt" data-l="resume">Continue the game</button></section>`:''}
+  <section class="card" style="gap:16px"><h2>${live?'Start a new game':'Coached game'}</h2>${setupHtml()}<button class="bt${live?' ton':''}" data-l="start">Start the game</button></section>
+  <div>${lrow('friend','friend','Play a friend','Send a link and play live')}${lrow('rank','cup','Rankings','Ranked games change your rating')}${lrow('an','chart','Analyze a game','Paste moves from any site')}</div>`}
+{const on=e=>{const b=e.target.closest('button,input');if(!b)return;if(e.type==='click')unlock();if(setupPick(b,e)||e.type!=='click')return;const k=b.dataset.l;if(k==='resume')show('play');
+  if(k==='start'){const sg=S.get('game',null);startNew(b,!!(sg&&sg.moves&&sg.moves.length),()=>({d:today(),l:sg.lvl,r:'Loss',a:avg(sg.acc||{}),b:(sg.tally||{}).B||0,m:(sg.tally||{}).M||0}))}
+  if(k==='friend'&&window.GMP)GMP.open();if(k==='rank'&&window.GGA)GGA.openLeaderboard();if(k==='an'&&window.GGA)GGA.openAnalyze({})};$('#phw').addEventListener('click',on);$('#phw').addEventListener('input',on)}
+function openLessonScr(i){openBoard();openLesson(Math.max(0,i))}
+function drawLearn(){const d=dayNo(),les=S.get('lessons',{}),w=S.get('drills',{}),mo=S.get('motifs',{}),n=LES.filter((_,i)=>les[i]).length,nl=LES.findIndex((_,i)=>!les[i]),sv=S.get('solved',{}),mine=S.get('mypuz',[]).filter(q=>!sv[q.f]).length,dl=PUZ[Math.floor(new Date(today()+'T00:00:00')/864e5)%PUZ.length],tot=Object.values(mo).reduce((a,b)=>a+b,0);
+  $('#learnw').innerHTML=`<div class="fl"><p class="lab">Puzzles</p><div class="tiles"><button data-pz="you"><b>For you</b><small>${mine?mine+' from your mistakes':'Find the winning move'}</small></button><button data-pz="daily"><b>Daily</b><small>${sv[dl.f]?'Solved':'One a day'}</small></button><button data-pz="rush"><b>Rush</b><small>3 minutes, best ${S.get('rushbest',0)}</small></button></div></div>
+  <section class="card"><p class="lab" style="display:flex;justify-content:space-between"><span>Basics course</span><span>${n} of ${LES.length}</span></p><div class="pbar"><i style="width:${Math.round(n/LES.length*100)}%"></i></div><h2>${nl>=0?esc(LES[nl].t):'You finished the course'}</h2>${nl>=0?`<button class="bt" data-l="${nl}">Start lesson ${nl+1}</button>`:''}
+  <details class="lst"><summary>See all lessons</summary>${LES.map((l,i)=>`<button class="it${les[i]?' dn':''}" data-l="${i}"><i></i>${i+1}. ${esc(l.t)}</button>`).join('')}</details></section>
+  <div><p class="lab" style="margin-bottom:4px">Endgame drills</p>${EG.map((e,i)=>`<button class="it${w[i]?' dn':''}" data-d="${i}"><i></i>${esc(e.t)}</button>`).join('')}</div>
+  ${tot?`<section class="card"><p class="lab">Mistakes you repeat</p>${Object.keys(MOT).filter(k=>mo[k]).sort((a,b)=>mo[b]-mo[a]).map(k=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${esc(MOT[k])}</span><b>${mo[k]}</b></div><div class="pbar"><i style="width:${Math.round(mo[k]/tot*100)}%;background:var(--mit)"></i></div></div>`).join('')}</section>`:''}
+  <section class="card"><p class="lab">Your 7 days</p><div class="days">${PLAN.map(p=>`<div><b class="${p.d<d?'dn':p.d===d?'td':''}">${p.d}</b>${p.d===d?'Today':''}</div>`).join('')}</div></section>`}
+$('#learnw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.l)openLessonScr(+b.dataset.l);else if(b.dataset.d){openBoard();loadDrill(+b.dataset.d)}else if(b.dataset.pz)openPuzzles(b.dataset.pz)});
+function evGraph(ev){const n=Math.max(2,ev.length),pts=ev.map((v,i)=>`${(i*356/(n-1)).toFixed(1)} ${(40-Math.max(-5,Math.min(5,(v??0)/100))*7.2).toFixed(1)}`);
+  return `<svg viewBox="0 0 356 80" style="width:100%;height:auto;display:block" role="img" aria-label="Who was ahead during the game. White is ahead above the line."><rect width="356" height="80" rx="10" fill="#2a2f36"/>${pts.length?`<path d="M0 80 L${pts.join(' L')} L${((ev.length-1)*356/(n-1)).toFixed(1)} 80 Z" fill="#e6e8eb"/>`:''}<line x1="0" y1="40" x2="356" y2="40" stroke="#7d8590" stroke-dasharray="3 3"/></svg>`}
+const RES={Win:['Won','var(--pr)'],Loss:['Lost','var(--mit)'],Draw:['Draw','var(--mut)']};
+function drawMe(){const L=S.get('last',null),g=S.get('games',[]),l5=g.slice(-5),mo=S.get('motifs',{}),top=Object.keys(mo).sort((a,b)=>mo[b]-mo[a])[0];let h='';
+  if(L){const c=L.cnt||{},key=(L.mom||[]).some(m=>m.f&&m.u);h+=`<section class="card"><p class="lab" style="display:flex;justify-content:space-between"><span>Last game</span><span>Level ${+L.l}</span></p><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>${L.r==='Win'?'You won':L.r==='Loss'?'You lost':'Draw'}</h2><span>${L.a!=null?+L.a+'% accuracy':''}</span></div>${evGraph(L.ev||[])}<div class="mut" style="font-size:14px">${c.best||0} good move${c.best===1?'':'s'}, ${c.I||0} loose, ${c.M||0} mistake${c.M===1?'':'s'}, ${c.B||0} blunder${c.B===1?'':'s'}</div>
+    ${key?'<button class="bt" data-y="review">Review the key mistake</button>':''}${L.pgn?`<button class="${key?'lk':'bt'}" data-y="an">See all moves</button>`:''}</section>`}
+  else h+='<section class="card"><h2>No games yet</h2><div style="color:#c9ced4">Finish a coached game and I will show you the one mistake worth fixing.</div><button class="bt" data-y="ph">Choose a game</button></section>';
+  h+=`<div class="nums"><div><b id="rkv">500</b><span>Rating</span></div><div><b>${l5.length?(l5.reduce((s,x)=>s+(+x.b||0),0)/l5.length).toFixed(1):'–'}</b><span>Blunders a game</span></div><div><b>${S.get('streak',0)}</b><span>Puzzle streak</span></div></div>`;
+  if(top)h+=`<section class="card" style="gap:8px"><p class="lab">Mistake you repeat most</p><div style="font-size:18px;font-weight:700;line-height:1.3">${esc(MOT[top])}</div><button class="bt ton" data-y="pz" style="margin-top:4px">Practice it</button></section>`;
+  if(g.length)h+=`<div><p class="lab">Recent games</p>${g.slice(-10).reverse().map(x=>{const r=RES[x.r]||['–','var(--mut)'];return `<div class="gm"><b style="color:${r[1]}">${r[0]}</b><span>Coach, level ${+x.l}</span><em>${x.a!=null?+x.a+'%':''}</em></div>`}).join('')}</div>`;
+  h+=`<div>${lrow('rank','cup','Rankings','See where you stand','rkl')}${L&&L.pgn?lrow('copy','list','Copy the last game','As PGN, for any chess site'):''}</div>`;$('#mew').innerHTML=h}
+function homeRank(){if(!window.GGA||!GGA.mine||!$('#rkv'))return;GGA.mine().then(m=>{const v=$('#rkv'),t=$('#rkl');if(!v||!m||!m.ok||!m.card)return;v.textContent=m.card.rating;if(t)t.textContent=m.card.rank?`You are number ${m.card.rank} of ${m.card.total}`:'Play a ranked game to get on the list'}).catch(()=>{})}
+$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L=S.get('last',null),y=b.dataset.y||b.dataset.l;if(y==='review')startReview(0);if(y==='an'&&L)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});if(y==='ph')show('ph');if(y==='pz')openPuzzles('you');if(y==='rank')GGA.openLeaderboard();if(y==='copy'&&L)GGA.copy(L.pgn,'Copied')});
 
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden&&!(preview&&!SET.preview))closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
   const hadController=!!navigator.serviceWorker.controller;let reloaded=false;
@@ -1052,12 +1107,12 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
     location.reload()});
   try{setTimeout(()=>sessionStorage.removeItem('gb-sw-reload'),15000)}catch(e){}
   navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})});
-console.log('Afec Gambit build 54fc6dd');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+console.log('Afec Gambit build 845fcde');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 /* ===== Telegram Mini App (does nothing outside Telegram) ===== */
 (function(){let TG=null;
   const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy||!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform&&window.Telegram.WebApp.platform!=='unknown')}catch(e){return false}};
   function syncBack(){if(!TG||!TG.BackButton)return;try{const open=!$('#scrim').hidden||scr!=='home';open?TG.BackButton.show():TG.BackButton.hide()}catch(e){}}
-  function onBack(){try{if(!$('#scrim').hidden){if(preview&&!SET.preview)return;closeSheet()}else if(scr!=='home')show('home')}catch(e){}syncBack()}
+  function onBack(){try{if(!$('#scrim').hidden)closeSheet();else if(scr==='bs')leave();else if(scr!=='home')show('home')}catch(e){}syncBack()}
   window.tgHaptic=(k,style)=>{if(!TG||!TG.HapticFeedback)return;try{k==='n'?TG.HapticFeedback.notificationOccurred(style):TG.HapticFeedback.impactOccurred(style)}catch(e){}};
   function start(w){TG=w;try{w.ready();w.expand()}catch(e){}
     try{w.setHeaderColor&&w.setHeaderColor('#0f1114');w.setBackgroundColor&&w.setBackgroundColor('#0f1114');w.setBottomBarColor&&w.isVersionAtLeast('7.10')&&w.setBottomBarColor('#0f1114')}catch(e){}
