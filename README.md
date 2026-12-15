@@ -6,13 +6,14 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 
 ## What it does
 
-- **Coach talks first, every move**: explains the opponent's last move, tells you what to focus on, lists your checks and captures, and suggests Stockfish's best move with the reason and the line ahead.
-- **Explains a move before you commit it**: try a move, get a verdict (best, good, inaccuracy, mistake, blunder) with Stockfish's refutation, then choose *Play it* or *Try another*.
-- **Think ahead**: step through Stockfish's main line move by move with arrows, guessing each reply.
-- **Their threats**: what the opponent would do if it were their move.
-- **Ask the coach**: free questions (best move, why, threats, who is winning, castling, opening, endgame, how to find moves) answered on the device from Stockfish's analysis plus templates. No account, works offline.
-- **Basics course** (11 lessons), **puzzles** (including positions from your own mistakes, Daily, 3-minute Rush), **endgame drills**, **game reports** with accuracy and an eval graph, and a **7-day plan**.
-- Clocks, drag or tap to move, move sounds, three board themes, progress saved on the device.
+- **One decision at a time.** The board screen has the board, one short coach message and one main button in reach of your thumb. The bottom menu is Today, Play, Practice and You.
+- **The coach talks first**: what they just played, and what to look at before you move. If something looks free but is a trap, it says so.
+- **Hints in three steps**: the idea, then the piece, then Stockfish's best move with the reason. *Settings > Show the best move straight away* skips to the last step.
+- **Every move is checked before it counts.** A good move gets a short reason and *Play*. A mistake turns the message orange, shows the reply it allows, and offers *Take it back*.
+- **More help** (the three dots): their threat, think ahead move by move, the full explanation with other options and a common mistake to avoid, and free questions answered on the device.
+- **Review**: after a game, the mistakes that cost the most, one at a time on the board, then *Try it again* as a puzzle.
+- **Practice**: puzzles (including positions from your own mistakes, Daily, 3-minute Rush), a basics course (11 lessons) and endgame drills. **Today** holds a 7-day plan that ticks itself off as you go.
+- Friend games with clocks and ratings, rankings, full-game analysis, drag or tap to move, sounds, three board themes. Progress is saved on the device. On an unfolded phone or a tablet held wide, the board sits beside the coach.
 
 ## Engine
 
