@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Afec Gambit engine service: native Stockfish behind a small HTTP JSON API. No dependencies.
-   POST /engine/analyse  {fen, movetime and/or depth (or nodes), multipv, elo, searchmoves, newgame}  ->  best move, score, pv, lines
+   POST /engine/analyse  {fen, movetime and/or depth (or nodes), multipv, elo, searchmoves, newgame, style}  ->  best move, score, pv, lines
    GET  /engine/health   ->  status of the engine pool
    Safe by design: strict input validation, per-client rate limit, bounded queue, low CPU priority,
    and a watchdog that kills and restarts a stuck engine and retries the job once. */
@@ -16,6 +16,64 @@ const CFG={port:+process.env.PORT||3040,host:'127.0.0.1',
   origins:(process.env.ORIGINS||'https://gambit.playtraderscity.com,https://quantikz.github.io,http://localhost:8000,http://127.0.0.1:8000').split(',')};
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 const FEN_RE=/^[pnbrqkPNBRQK1-8\/]+ [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) \d{1,3} \d{1,4}$/;
+const STYLES=new Set(['aggressive','conservative','balanced']);
+const PVAL={p:1,n:3,b:3,r:5,q:9,k:0};
+const CENTER_SQ=new Set(['d4','e4','d5','e5','c4','f4','c5','f5','d3','e3','d6','e6','c3','f3','c6','f6']);
+const sqXY=s=>[s.charCodeAt(0)-97,+s[1]-1];
+const scoreCp=s=>!s?0:s.type==='mate'?(s.value>0?10000-s.value:-10000-s.value):s.value;
+function pickStyledMove(fen,lines,style){
+  if(!style||style==='balanced'||!Array.isArray(lines)||lines.length<2)return null;
+  const top=scoreCp(lines[0].score);
+  if(top<=-9000)return lines[0];
+  const base=new Chess(fen),turn=base.turn(),opp=turn==='w'?'b':'w';
+  let ek=null,ok=null;
+  base.board().forEach((row,ri)=>row.forEach((p,fi)=>{
+    if(p&&p.type==='k'){const xy=[fi,7-ri];if(p.color===opp)ek=xy;else ok=xy}}));
+  const margin=style==='aggressive'?110:80;
+  let bestLine=lines[0],bestRank=-1e9;
+  for(const l of lines){
+    const u=l.pv&&l.pv[0];if(!u)continue;
+    const sc=scoreCp(l.score),drop=top-sc;
+    if(top>=9000){if(sc<9000)continue}
+    else if(drop>margin)continue;
+    const ch=new Chess(fen);
+    const m=ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+    if(!m)continue;
+    const fxy=sqXY(m.from),txy=sqXY(m.to);
+    const enemyHalf=turn==='w'?txy[1]>=4:txy[1]<=3;
+    let bonus=0;
+    if(style==='aggressive'){
+      if(ch.in_checkmate())bonus+=500;
+      else if(ch.in_check())bonus+=75;
+      if(m.captured)bonus+=35+(PVAL[m.captured]||1)*6;
+      if(m.promotion)bonus+=60;
+      if(ek){
+        const d0=Math.max(Math.abs(fxy[0]-ek[0]),Math.abs(fxy[1]-ek[1]));
+        const d1=Math.max(Math.abs(txy[0]-ek[0]),Math.abs(txy[1]-ek[1]));
+        if(d1<d0)bonus+=Math.min(36,(d0-d1)*18);
+      }
+      if(m.piece==='p'){
+        const bigPush=Math.abs(txy[1]-fxy[1])===2;
+        if(enemyHalf){bonus+=26;if(ek&&Math.abs(txy[0]-ek[0])<=2)bonus+=18}
+        else if(bigPush){bonus+=18;if(ek&&Math.abs(txy[0]-ek[0])<=2)bonus+=10}
+      }else if(m.piece!=='k'&&enemyHalf){bonus+=28}
+      if(m.flags.includes('k')||m.flags.includes('q'))bonus-=8;
+    }else{
+      if(m.flags.includes('k')||m.flags.includes('q'))bonus+=70;
+      if(!m.captured&&!ch.in_check())bonus+=28;
+      if(CENTER_SQ.has(m.to))bonus+=20;
+      if((m.piece==='n'||m.piece==='b')&&(fxy[1]===0||fxy[1]===7))bonus+=22;
+      if(m.piece==='p'&&!m.captured&&txy[0]>=2&&txy[0]<=4)bonus+=14;
+      if(m.piece==='p'&&ok&&Math.abs(txy[0]-ok[0])<=1&&Math.abs(txy[1]-ok[1])<=2&&(txy[0]>=5||txy[0]<=2))bonus-=28;
+      if(m.piece==='q'&&!m.captured&&enemyHalf)bonus-=22;
+      if(m.captured)bonus-=10;
+      if(ch.in_check())bonus-=12;
+    }
+    const rank=bonus-drop*(style==='aggressive'?0.65:0.75);
+    if(rank>bestRank){bestRank=rank;bestLine=l}
+  }
+  return bestLine;
+}
 /* ---- engine process wrapper ---- */
 class Eng{
   constructor(id){this.id=id;this.job=null;this.ready=false;this.dead=false;this.buf='';this.start()}
@@ -39,7 +97,12 @@ class Eng{
     if(l.startsWith('info')&&l.includes(' pv ')&&!/lowerbound|upperbound/.test(l)){const m=l.match(/depth (\d+).*? multipv (\d+) score (cp|mate) (-?\d+).*? nodes (\d+) nps (\d+).*? pv (.+)$/);
       if(m){const mp=+m[2];j.lines[mp]={multipv:mp,depth:+m[1],score:{type:m[3],value:+m[4]},nodes:+m[5],nps:+m[6],pv:m[7].split(' ').slice(0,16)}}}
     else if(l.startsWith('bestmove')){clearTimeout(this.wd);const p=l.split(' ');const lines=Object.values(j.lines).sort((a,b)=>a.multipv-b.multipv);this.job=null;
-      j.done({ok:true,bestmove:p[1]==='(none)'?null:p[1],ponder:p[3]||null,depth:lines[0]?lines[0].depth:0,score:lines[0]?lines[0].score:null,nodes:lines[0]?lines[0].nodes:0,nps:lines[0]?lines[0].nps:0,pv:lines[0]?lines[0].pv:[],lines,ms:Date.now()-j.t0,engine:this.version});pump()}}
+      let bestmove=p[1]==='(none)'?null:p[1],chosen=lines[0]||null,stylePick=false;
+      if(j.opts.style&&j.opts.style!=='balanced'&&lines.length>=2){
+        const st=pickStyledMove(j.opts.fen,lines,j.opts.style);
+        if(st&&st.pv&&st.pv[0]){chosen=st;stylePick=st.pv[0]!==bestmove;bestmove=st.pv[0]}
+      }
+      j.done({ok:true,bestmove,ponder:p[3]||null,depth:chosen?chosen.depth:0,score:chosen?chosen.score:null,nodes:lines[0]?lines[0].nodes:0,nps:lines[0]?lines[0].nps:0,pv:chosen?chosen.pv:[],lines,style:j.opts.style||'balanced',stylePick,ms:Date.now()-j.t0,engine:this.version});pump()}}
   run(j){this.job=j;j.stage='sync';j.lines={};j.t0=Date.now();const o=j.opts,c=[];
     if(o.newgame)c.push('ucinewgame');
     c.push('setoption name MultiPV value '+o.multipv);
@@ -71,10 +134,12 @@ function validate(b){
   if(!o.movetime&&!o.depth){if(b.nodes!==undefined){if(!int(b.nodes,1,CFG.maxNodes))return 'nodes must be 1 to '+CFG.maxNodes;o.nodes=b.nodes}else o.movetime=CFG.defaultMovetime}
   o.multipv=b.multipv===undefined?1:b.multipv;if(!int(o.multipv,1,CFG.maxMultipv))return 'multipv must be 1 to '+CFG.maxMultipv;
   if(b.elo!==undefined){if(!int(b.elo,1320,3190))return 'elo must be 1320 to 3190';o.elo=b.elo}
+  if(b.style!==undefined){if(typeof b.style!=='string'||!STYLES.has(b.style))return 'style must be aggressive, conservative, or balanced';o.style=b.style}
   if(b.searchmoves!==undefined){const sm=b.searchmoves;if(!Array.isArray(sm)||sm.length<1||sm.length>4)return 'searchmoves must be 1 to 4 moves';
     const legal=new Set(ch.moves({verbose:true}).map(m=>m.from+m.to+(m.promotion||'')));
     for(const u of sm)if(typeof u!=='string'||!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)||!legal.has(u))return 'searchmoves contains an illegal move';
     o.search=[...new Set(sm)];o.multipv=Math.min(o.multipv,o.search.length)}
+  if((o.style==='aggressive'||o.style==='conservative')&&!o.search){o.multipv=Math.max(o.multipv,4)}
   o.newgame=b.newgame===true;return o}
 /* ---- rate limit (token bucket per client) ---- */
 const buckets=new Map(),inflight=new Map();
@@ -103,7 +168,10 @@ const srv=http.createServer((req,res)=>{
       try{const r=await submit(o,ip);send(res,r.ok?200:(r.status||500),r,cors)}finally{inflight.set(ip,Math.max(0,(inflight.get(ip)||1)-1))}});return}
   send(res,404,{ok:false,error:'not found'},cors)});
 srv.requestTimeout=15000;srv.headersTimeout=8000;srv.keepAliveTimeout=5000;
-if(!fs.existsSync(CFG.bin)){console.error('engine binary missing:',CFG.bin);process.exit(1)}
-for(let i=0;i<CFG.pool;i++)engines.push(new Eng(i));
-srv.listen(CFG.port,CFG.host,()=>log('afec-gambit-engine listening on',CFG.host+':'+CFG.port,'pool',CFG.pool,'cpus',CFG.cpus,'nice',CFG.nice));
-const bye=()=>{engines.forEach(e=>e.kill());process.exit(0)};process.on('SIGINT',bye);process.on('SIGTERM',bye);
+if(require.main===module){
+  if(!fs.existsSync(CFG.bin)){console.error('engine binary missing:',CFG.bin);process.exit(1)}
+  for(let i=0;i<CFG.pool;i++)engines.push(new Eng(i));
+  srv.listen(CFG.port,CFG.host,()=>log('afec-gambit-engine listening on',CFG.host+':'+CFG.port,'pool',CFG.pool,'cpus',CFG.cpus,'nice',CFG.nice));
+  const bye=()=>{engines.forEach(e=>e.kill());process.exit(0)};process.on('SIGINT',bye);process.on('SIGTERM',bye);
+}
+module.exports={validate,pickStyledMove};
