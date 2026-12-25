@@ -18,7 +18,7 @@ assert.strictEqual(K.motif({mateBefore:true}),'missmate');assert.strictEqual(K.m
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/3r4/8/8/8/3QK3 b - - 0 1',reply:'d5d1'}),'hang');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1',reply:'b4c2'}),'fork');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1',best:'d1d5',replyFen:'4k3/8/8/3q4/8/8/8/3RK3 b - - 0 1',reply:'e8e7'}),'free');ok('mistake types: mate, hanging, fork, free material');
-assert.strictEqual(K.strict(100),100);assert(K.strict(99.5)>=99);for(let a=0;a<100;a++)assert(K.strict(a)<=K.strict(a+1)&&K.strict(a)<=a&&K.strict(a)>=0);ok('accuracy curve: 100 stays 100, order kept');
+assert.strictEqual(K.strict(100),100);assert(K.strict(99.5)>=99);for(let a=0;a<100;a++)assert(K.strict(a)<=K.strict(a+1)&&K.strict(a)<=a&&K.strict(a)>=0);assert.strictEqual(Math.round(K.strict(0)),0);assert(K.strict(40)>25&&K.strict(40)<35);assert(Math.abs(K.strict(67.2)-49.2)<1&&Math.abs(K.strict(83.6)-74)<3);ok('accuracy curve: 100 stays 100, order kept, messy games not crushed');
 assert.strictEqual(K.gameRating(50,8,300,300),null);assert(K.gameRating(20,40,300,300)>K.gameRating(120,40,300,300));ok('level guess: none for short games, better play scores higher');
 (async()=>{let hits=0,max=0,cur=0;const s=http.createServer((q,r)=>{hits++;cur++;max=Math.max(max,cur);setTimeout(()=>{cur--;r.setHeader('content-type','application/json');
     if(/ghost/.test(q.url)){r.statusCode=404;return r.end('{}')}

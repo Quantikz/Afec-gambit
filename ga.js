@@ -206,7 +206,10 @@ function normGame(g,user){if((g.rules&&g.rules!=='chess')||!g.white||!g.black||!
 function ccPgn(g){var q=function(v){return String(v==null?'':v).replace(/[\\"\r\n]/g,"'")},d=new Date(g.end).toISOString().slice(0,10).replace(/-/g,'.'),res=g.r==='D'?'1/2-1/2':(g.r==='W')===(g.me==='w')?'1-0':'0-1';
   return [['Event','Chess.com '+g.tc],['Site',g.id],['Date',d],['White',g.wn],['Black',g.bn],['Result',res],['WhiteElo',g.wr],['BlackElo',g.br]].concat(g.fen?[['SetUp','1'],['FEN',g.fen]]:[]).map(function(x){return '['+x[0]+' "'+q(x[1])+'"]'}).join('\n')+'\n\n'+g.body}
 /* checked games stay on the phone: accuracy, labels and puzzles, newest 400 */
-var RK='gb-ccrev3';try{localStorage.removeItem('gb-ccrev')}catch(e){}
+var RK='gb-ccrev4';
+/* games checked with the first strict curve scored messy games too low: correct the saved numbers, no re-check needed */
+try{localStorage.removeItem('gb-ccrev');var o3=localStorage.getItem('gb-ccrev3');if(o3&&!localStorage.getItem(RK)){var K3=33,A3=2.47*Math.pow(K3,.866),ease=function(a){if(a==null||100-a<=A3)return a;var l=Math.pow((100-a)/2.47,1/.866);return Math.round((100-A3-(l-K3)*(100-A3)/(100-K3))*10)/10},Q=JSON.parse(o3);
+  Object.keys(Q).forEach(function(k){Q[k].a=ease(Q[k].a);Object.keys(Q[k].ph||{}).forEach(function(p){Q[k].ph[p]=Math.round(ease(Q[k].ph[p]))})});localStorage.setItem(RK,JSON.stringify(Q))}localStorage.removeItem('gb-ccrev3')}catch(e){}
 function revs(){try{return JSON.parse(LS(RK)||'{}')}catch(e){return {}}}
 function saveRev(g,a){var R=revs(),s=g.me==='w'?a.white:a.black,c={};Object.keys(s.counts).forEach(function(k){if(s.counts[k])c[k]=s.counts[k]});
   R[g.id]={at:Date.now(),a:s.accuracy,c:c,n:s.moves,ph:s.phases||{},t:s.motifs||{},o:String(a.opening||'').replace(/^[A-E]\d\d /,'').split(/[:,]/)[0]||null,z:(a.puzzles||[]).filter(function(p){return p.color===g.me}).map(function(p){return {k:p.k,c:p.cls,f:p.f,u:p.u,s:p.s,p:p.p,n:p.ply,m:p.mate,t:p.t}})};
