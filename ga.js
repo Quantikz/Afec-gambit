@@ -44,7 +44,7 @@ var root=document.createElement('div');root.id='gga';root.hidden=true;root.setAt
 var $=function(s){return root.querySelector(s)};
 var gen=0;
 var backFn=null;
-function closeAll(){gen++;if(A&&A.tour){A.tour=null;if(window.gambitHush)window.gambitHush()}backFn=null;root.hidden=true;root.innerHTML=''}
+function closeAll(){var was=!root.hidden;gen++;if(A&&A.tour){A.tour=null;if(window.gambitHush)window.gambitHush()}backFn=null;root.hidden=true;root.innerHTML='';if(was&&window.gambitPlanReady)window.gambitPlanReady()}
 function goHome(){closeAll();if(window.GMP&&GMP.home){GMP.home();return}if(typeof window.gambitHome==='function')window.gambitHome();else location.href='/'}
 var IK={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',first:'M18 5l-7 7 7 7M6 5v14',last:'M6 5l7 7-7 7M18 5v14',home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'},ik=function(k){return '<svg class="k" viewBox="0 0 24 24" aria-hidden="true"><path d="'+IK[k]+'"/></svg>'};
 function HDR(t){return '<div class="mh"><button class="hb" id="gb" aria-label="Back">'+ik('prev')+'</button><h1>'+esc(t)+'</h1><button class="hb" id="gh" aria-label="Today">'+ik('home')+'</button></div>'}
@@ -212,9 +212,23 @@ try{localStorage.removeItem('gb-ccrev');var o3=localStorage.getItem('gb-ccrev3')
   Object.keys(Q).forEach(function(k){Q[k].a=ease(Q[k].a);Object.keys(Q[k].ph||{}).forEach(function(p){Q[k].ph[p]=Math.round(ease(Q[k].ph[p]))})});localStorage.setItem(RK,JSON.stringify(Q))}localStorage.removeItem('gb-ccrev3')}catch(e){}
 function revs(){try{return JSON.parse(LS(RK)||'{}')}catch(e){return {}}}
 function saveRev(g,a){var R=revs(),s=g.me==='w'?a.white:a.black,c={};Object.keys(s.counts).forEach(function(k){if(s.counts[k])c[k]=s.counts[k]});
-  R[g.id]={at:Date.now(),a:s.accuracy,c:c,n:s.moves,ph:s.phases||{},t:s.motifs||{},o:String(a.opening||'').replace(/^[A-E]\d\d /,'').split(/[:,]/)[0]||null,z:(a.puzzles||[]).filter(function(p){return p.color===g.me}).map(function(p){return {k:p.k,c:p.cls,f:p.f,u:p.u,s:p.s,p:p.p,n:p.ply,m:p.mate,t:p.t}})};
+  R[g.id]={at:Date.now(),u:CC?CC.user:null,g:meta(g),a:s.accuracy,c:c,n:s.moves,ph:s.phases||{},t:s.motifs||{},o:String(a.opening||'').replace(/^[A-E]\d\d /,'').split(/[:,]/)[0]||null,z:(a.puzzles||[]).filter(function(p){return p.color===g.me}).map(function(p){return {k:p.k,c:p.cls,f:p.f,u:p.u,s:p.s,p:p.p,n:p.ply,m:p.mate,t:p.t}})};
   var ks=Object.keys(R).sort(function(x,y){return R[y].at-R[x].at}).slice(0,400),o={};ks.forEach(function(k){o[k]=R[k]});
   try{localStorage.setItem(RK,JSON.stringify(o))}catch(e){ks.slice(100).forEach(function(k){delete o[k]});LS(RK,JSON.stringify(o))}return o[g.id]}
+function meta(g){return {o:g.opp,r:g.r,me:g.me,e:g.end}}
+/* whose games feed the daily plan: the first username used here, until the player picks another */
+function mine0(){return LS('gb-ccme')||''}
+function tagRevs(){var R=revs(),ch=false;CC.games.forEach(function(g){var r=R[g.id];if(r&&!r.g){r.g=meta(g);r.u=CC.user;ch=true}});if(ch)LS(RK,JSON.stringify(R))}
+/* what the daily plan needs from the newest 60 checked games: repeated mistakes with unsolved puzzles, weak phase, weaker colour */
+function planInfo(){var R=revs(),me=mine0(),sv={};try{sv=JSON.parse(LS('gb-solved')||'{}')}catch(e){}
+  var L=Object.keys(R).map(function(k){return R[k]}).filter(function(r){return !r.u||!me||r.u===me}),at=L.reduce(function(m,r){return Math.max(m,r.at)},0);
+  L.sort(function(a,b){return ((b.g&&b.g.e)||b.at)-((a.g&&a.g.e)||a.at)});L=L.slice(0,60);
+  var T={},Z={},ph={},seen={},sd={w:[0,0],b:[0,0]};L.forEach(function(r){Object.keys(r.t||{}).forEach(function(k){T[k]=(T[k]||0)+r.t[k]});
+    r.z.forEach(function(z){if(z.k==='star'||!z.t||sv[z.f]||seen[z.f])return;seen[z.f]=1;(Z[z.t]=Z[z.t]||[]).push(puzItem(z,{opp:r.g?r.g.o:'your opponent'}))});
+    if(r.n>=MINMV){Object.keys(r.ph||{}).forEach(function(k){(ph[k]=ph[k]||[]).push(r.ph[k])});if(r.g){sd[r.g.me][1]++;if(r.g.r==='W')sd[r.g.me][0]++}}});
+  var w=Object.keys(ph).filter(function(k){return ph[k].length>=3}).map(function(k){return {k:k,v:ph[k].reduce(function(a,b){return a+b},0)/ph[k].length}}).sort(function(a,b){return a.v-b.v}),
+   sw=sd.w[1]>=4&&sd.b[1]>=4?sd.w[0]/sd.w[1]-sd.b[0]/sd.b[1]:0;
+  return {n:L.length,age:at?(Date.now()-at)/864e5:99,types:Object.keys(T).map(function(k){return {k:k,n:T[k],z:Z[k]||[]}}).sort(function(a,b){return b.n-a.n}),weak:w.length>1?w[0].k:null,side:sw<=-.25?'w':sw>=.25?'b':null}}
 function dayStr(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fdate(t){try{return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}catch(e){return dayStr(t)}}
 function openImport(u){var my=++gen;root.hidden=false;A=null;backFn=null;var saved=u||LS('gb-ccuser')||'';
@@ -222,7 +236,7 @@ function openImport(u){var my=++gen;root.hidden=false;A=null;backFn=null;var sav
 function askUser(msg){root.innerHTML=HDR('Chess.com games')+'<div class="c"><h2>Whose games?</h2><div class="mut">Type a Chess.com username. No password needed, their finished games are public.</div><input id="cu" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="25" aria-label="Chess.com username" placeholder="Username" value="'+esc(LS('gb-ccuser')||'')+'"><button class="b" id="cg">Get the games</button>'+(msg?'<div role="alert" style="color:#ffb4b4">'+esc(msg)+'</div>':'')+'</div>';hdrWire();
   var f=function(){var v=($('#cu').value||'').trim().replace(/^@/,'').replace(/^.*\/member\//i,'').replace(/[\/?#].*$/,'');if(!/^[A-Za-z0-9_-]{2,25}$/.test(v))return askUser('A username has only letters, numbers, - and _.');loadUser(v)};$('#cg').onclick=f;$('#cu').onkeydown=function(e){if(e.key==='Enter')f()}}
 function loadUser(v){var my=++gen,u=v.toLowerCase();root.innerHTML=HDR('Chess.com games')+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Getting '+esc(v)+'’s games…</div></div>';hdrWire();
-  ccGet(u+'/games/archives').then(function(a){if(my!==gen)return;LS('gb-ccuser',v);
+  ccGet(u+'/games/archives').then(function(a){if(my!==gen)return;LS('gb-ccuser',v);if(!mine0())LS('gb-ccme',u);
     CC={user:u,name:v,arch:(a.archives||[]).map(function(x){var m=/(\d{4})\/(\d{2})$/.exec(x);return m?m[1]+'/'+m[2]:null}).filter(Boolean).reverse(),at:0,games:[],odd:0,stats:null,tc:'all',res:'all',rg:'20',from:dayStr(Date.now()-30*864e5),to:dayStr(Date.now()),pk:'all',show:20,busy:false,scan:null,err:'',y:0};
     ccGet(u+'/stats').then(function(s){if(CC&&CC.user===u){CC.stats=s;if(onCC())drawCC()}}).catch(function(){});fill();drawCC()},function(e){if(my===gen)askUser(e.message)})}
 function onCC(){return !root.hidden&&!!$('#ccp')}
@@ -234,7 +248,7 @@ function needMore(){if(CC.at>=CC.arch.length)return false;if(CC.rg==='dates'){va
 /* fetch months newest first, one at a time, until the range is full (24 months at most per go) */
 function fill(){var C=CC;if(C.busy)return;C.err='';C.paused=false;var n=0;C.busy=true;
   (function step(){if(CC!==C){return}if(!needMore()){C.busy=false;if(onCC())drawCC();return}if(n++>=24){C.busy=false;C.paused=true;if(onCC())drawCC();return}
-    ccGet(C.user+'/games/'+C.arch[C.at]).then(function(j){if(CC!==C)return;C.at++;(j.games||[]).forEach(function(g){var x=normGame(g,C.user);if(x)C.games.push(x);else C.odd++});C.games.sort(function(a,b){return b.end-a.end});if(onCC())drawCC();step()},function(e){C.busy=false;C.err=e.message;if(CC===C&&onCC())drawCC()})})()}
+    ccGet(C.user+'/games/'+C.arch[C.at]).then(function(j){if(CC!==C)return;C.at++;(j.games||[]).forEach(function(g){var x=normGame(g,C.user);if(x)C.games.push(x);else C.odd++});C.games.sort(function(a,b){return b.end-a.end});tagRevs();if(onCC())drawCC();step()},function(e){C.busy=false;C.err=e.message;if(CC===C&&onCC())drawCC()})})()}
 function tabs(id,L,cur){return '<div class="tabs" role="group" id="'+id+'">'+L.map(function(x){return '<button data-v="'+x[0]+'" aria-pressed="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function puzOf(L,R,k){var seen={},o=[];L.forEach(function(g){var r=R[g.id];if(r)r.z.forEach(function(z){if((k==='all'||z.k===k)&&!seen[z.f]){seen[z.f]=1;o.push({g:g,z:z})}})});return o}
 function plu(n,w){return n+' '+w+(n===1?'':'s')}
@@ -252,6 +266,7 @@ function gameRow(g,R){var r=R[g.id],my=r?r.a:g.ca?g.ca[g.me]:null,c=r?r.c:{},m='
 function drawCC(){var y=root.scrollTop,L=picked(),R=revs(),s=CC.stats,rt=s?[['Rapid','chess_rapid'],['Blitz','chess_blitz'],['Bullet','chess_bullet'],['Daily','chess_daily']].map(function(x){var v=s[x[1]]&&s[x[1]].last;return v?x[0]+' '+v.rating:''}).filter(Boolean).join(', '):'';
   backFn=null;
   root.innerHTML=HDR('Chess.com games')+'<div class="c pl" id="ccp"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:700;overflow:hidden;text-overflow:ellipsis">'+esc(CC.name)+'</div><div class="mut sm">'+(rt||'&nbsp;')+'</div></div><button class="b ton sm" id="cx">Change</button></div>'
+   +(mine0()&&mine0()!==CC.user?'<div class="row" style="flex-wrap:nowrap"><span class="mut sm" style="flex:1">Your daily plan uses the games of '+esc(mine0())+'.</span><button class="b ton sm" id="cm">This is me</button></div>':'')
    +tabs('ft',TC,CC.tc)+tabs('fr',RS,CC.res)+'<div class="sm mut" style="margin-bottom:-6px">How many games, newest first</div>'+tabs('fg',RG,CC.rg)
    +(CC.rg==='dates'?'<div class="g2"><label class="sm mut">From<input type="date" id="d1" value="'+esc(CC.from)+'" max="'+dayStr(Date.now())+'"></label><label class="sm mut">To<input type="date" id="d2" value="'+esc(CC.to)+'" max="'+dayStr(Date.now())+'"></label></div>':'')+'</div>'
    +puzCard(L,R)
@@ -265,7 +280,7 @@ function drawCC(){var y=root.scrollTop,L=picked(),R=revs(),s=CC.stats,rt=s?[['Ra
   pick('pk',function(v){CC.pk=v});['d1','d2'].forEach(function(id){var e=$('#'+id);if(e)e.onchange=function(){if(!e.value)return;CC[id==='d1'?'from':'to']=e.value;if(CC.from>CC.to){if(id==='d1')CC.to=CC.from;else CC.from=CC.to}fill();drawCC()}});
   $('#cx').onclick=function(){if(CC.scan)CC.scan.stop=true;CC=null;gen++;askUser('')};
   var on=function(id,f){var e=$('#'+id);if(e)e.onclick=f};
-  on('rf',fill);on('ol',fill);on('sm',function(){CC.show+=30;drawCC()});on('pc',scan);on('ps',function(){CC.scan.stop=true;CC.scan=null;drawCC()});on('pp',playPuz);on('pt',function(){CC.y=root.scrollTop;openPatterns();root.scrollTop=0});
+  on('cm',function(){LS('gb-ccme',CC.user);LS('gb-dplan','null');toast('Your plan now uses these games');drawCC()});on('rf',fill);on('ol',fill);on('sm',function(){CC.show+=30;drawCC()});on('pc',scan);on('ps',function(){CC.scan.stop=true;CC.scan=null;drawCC()});on('pp',playPuz);on('pt',function(){CC.y=root.scrollTop;openPatterns();root.scrollTop=0});
   root.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){var g=CC.games.find(function(x){return x.id===b.dataset.g});CC.y=root.scrollTop;reviewCC(g)}})}
 function backToCC(){gen++;A=null;if(!CC)return openImport();drawCC();root.scrollTop=CC.y||0}
 function reviewCC(g,back,depth){run({pgn:ccPgn(g),title:'vs '+g.opp,me:g.me,cc:g,depth:depth||14,back:back||backToCC})}
@@ -285,5 +300,6 @@ function playPuz(){
 function goPuz(P){if(!window.gambitPuzzles)return toast('Open Gambit to solve puzzles');var sv={};try{sv=JSON.parse(LS('gb-solved')||'{}')}catch(e){}
   var O=P.filter(function(p){return !sv[p.z.f]});if(!O.length)O=P;if(CC.scan)CC.scan.stop=true,CC.scan=null;closeAll();window.gambitPuzzles(O.map(function(p){return puzItem(p.z,p.g)}),0)}
 var mineAt=0,mineV=null;function mine(){if(mineV&&Date.now()-mineAt<60000)return Promise.resolve(mineV);return post('/me',{auth:auth()},10000).then(function(m){if(m.ok){mineV=m;mineAt=Date.now();meData=m}return m})}
-window.GGA={mine:mine,auth:auth,openImport:openImport,openLeaderboard:openLeaderboard,openAnalyze:openAnalyze,makePgn:makePgn,recordLocal:recordLocal,copy:copy,closeAll:closeAll,home:goHome,setHandle:function(h){LS('gb-handle',String(h||'').slice(0,20))}};
+window.GGA={plan:planInfo,mine:mine,auth:auth,openImport:openImport,openLeaderboard:openLeaderboard,openAnalyze:openAnalyze,makePgn:makePgn,recordLocal:recordLocal,copy:copy,closeAll:closeAll,home:goHome,setHandle:function(h){LS('gb-handle',String(h||'').slice(0,20))}};
+if(window.gambitPlanReady)window.gambitPlanReady();
 })();
