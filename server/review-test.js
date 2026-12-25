@@ -14,6 +14,12 @@ assert(sac('4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16','Qb8+')>=8)
 assert.strictEqual(sac('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2','exd5'),0);
 assert.strictEqual(sac('r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4','Bxc6'),0);ok('even trades are not sacrifices');
 assert(sac('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 3','Bxf7+')>=3);ok('piece for a pawn is a sacrifice');
+assert.strictEqual(K.motif({mateBefore:true}),'missmate');assert.strictEqual(K.motif({mateAgainst:true}),'mate');
+assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/3r4/8/8/8/3QK3 b - - 0 1',reply:'d5d1'}),'hang');
+assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1',reply:'b4c2'}),'fork');
+assert.strictEqual(K.motif({bestFen:'4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1',best:'d1d5',replyFen:'4k3/8/8/3q4/8/8/8/3RK3 b - - 0 1',reply:'e8e7'}),'free');ok('mistake types: mate, hanging, fork, free material');
+assert.strictEqual(K.strict(100),100);assert(K.strict(99.5)>=99);for(let a=0;a<100;a++)assert(K.strict(a)<=K.strict(a+1)&&K.strict(a)<=a&&K.strict(a)>=0);ok('accuracy curve: 100 stays 100, order kept');
+assert.strictEqual(K.gameRating(50,8,300,300),null);assert(K.gameRating(20,40,300,300)>K.gameRating(120,40,300,300));ok('level guess: none for short games, better play scores higher');
 (async()=>{let hits=0,max=0,cur=0;const s=http.createServer((q,r)=>{hits++;cur++;max=Math.max(max,cur);setTimeout(()=>{cur--;r.setHeader('content-type','application/json');
     if(/ghost/.test(q.url)){r.statusCode=404;return r.end('{}')}
     r.end(JSON.stringify(/archives/.test(q.url)?{archives:['https://api.chess.com/pub/player/x/games/2024/01']}:{games:[{url:'u',pgn:'[Event "x"]\n\n1. e4 {[%clk 0:09:59]} 1... e5 {[%clk 0:09:58]} 1-0',rules:'chess',white:{username:'a',extra:1},black:{username:'b'},tcn:'zz'}]}))},20)});

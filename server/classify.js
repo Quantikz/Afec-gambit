@@ -43,4 +43,20 @@ function classify(x){
   if(x.isBest||x.mates)return 'best';
   if(drop>=10&&x.oppDrop>=10&&x.before>=70&&x.after<70&&x.after>=35)return 'miss';
   if(drop<2)return 'excellent';if(drop<5)return 'good';if(drop<10)return 'inaccuracy';if(drop<20)return 'mistake';return 'blunder'}
-module.exports={classify,sacrifice,see,parse,sq,attackers,posKey,band,CLASSES,VAL};
+/* why a move was bad, in the coach's words. x: {mateBefore, mateAgainst, bestFen, best, replyFen, reply} (fens before the move / after it, UCI moves) */
+function winsBy(fen,u){const b=parse(fen),f=sq(u.slice(0,2)),t=sq(u.slice(2,4));return b[t]&&b[f]?captureGain(b,f,t,b[f].c):0}
+function forks(fen,u){const b=parse(fen),f=sq(u.slice(0,2)),t=sq(u.slice(2,4)),p=b[f];if(!p)return false;b[t]=p;b[f]=null;const opp=p.c==='w'?'b':'w';let n=0;
+  for(let i=0;i<64;i++)if(b[i]&&b[i].c===opp&&attackers(b,i,p.c).includes(t)&&(b[i].t==='k'||VAL[b[i].t]>VAL[p.t]||(VAL[b[i].t]>=3&&!attackers(b,i,opp).length)))n++;return n>=2}
+function motif(x){
+  if(x.mateBefore)return 'missmate';if(x.mateAgainst)return 'mate';
+  if(x.reply&&winsBy(x.replyFen,x.reply)>=2)return 'hang';
+  if(x.reply&&forks(x.replyFen,x.reply))return 'fork';
+  if(x.best&&winsBy(x.bestFen,x.best)>=2)return 'free';
+  return 'plan'}
+/* Our raw accuracy reads kinder than Chess.com's. This curve was fitted to reviewed games that carry both numbers;
+   100 stays 100 and order never changes. It is a calibration, not their formula. */
+const strict=a=>{if(a==null)return null;const l=Math.max(0,100-a);return Math.max(0,100-Math.min(2*l,2.47*Math.pow(l,0.866)))};
+/* rough playing level for one game: half from the average centipawn loss, half anchored on the players' own ratings */
+function gameRating(acpl,moves,own,opp){if(acpl==null||moves<12)return null;const c=Math.max(100,Math.min(2900,3100*Math.exp(-0.014*acpl))),r=[own,opp].filter(v=>v>0);
+  const v=r.length?(c+r.reduce((a,b)=>a+b,0)/r.length)/2:c;return Math.round(v/50)*50}
+module.exports={motif,forks,winsBy,strict,gameRating,classify,sacrifice,see,parse,sq,attackers,posKey,band,CLASSES,VAL};
