@@ -164,7 +164,7 @@ function askUser(msg){root.innerHTML=HDR('Chess.com games')+'<div class="c"><h2>
 function loadUser(v){var my=++gen,u=v.toLowerCase();root.innerHTML=HDR('Chess.com games')+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Getting '+esc(v)+'’s games…</div></div>';hdrWire();
   ccGet(u+'/games/archives').then(function(a){if(my!==gen)return;LS('gb-ccuser',v);
     CC={user:u,name:v,arch:(a.archives||[]).map(function(x){var m=/(\d{4})\/(\d{2})$/.exec(x);return m?m[1]+'/'+m[2]:null}).filter(Boolean).reverse(),at:0,games:[],odd:0,stats:null,tc:'all',res:'all',rg:'20',from:dayStr(Date.now()-30*864e5),to:dayStr(Date.now()),pk:'all',show:20,busy:false,scan:null,err:'',y:0};
-    ccGet(u+'/stats').then(function(s){if(CC&&CC.user===u){CC.stats=s;if(onCC())drawCC()}}).catch(function(){});drawCC();fill()},function(e){if(my===gen)askUser(e.message)})}
+    ccGet(u+'/stats').then(function(s){if(CC&&CC.user===u){CC.stats=s;if(onCC())drawCC()}}).catch(function(){});fill();drawCC()},function(e){if(my===gen)askUser(e.message)})}
 function onCC(){return !root.hidden&&!!$('#ccp')}
 function inFilter(g){return (CC.tc==='all'||g.tc===CC.tc)&&(CC.res==='all'||g.r===CC.res)}
 function dayT(s,end){var p=String(s).split('-');if(p.length!==3)return NaN;return new Date(+p[0],p[1]-1,+p[2],end?23:0,end?59:0,end?59:0,end?999:0).getTime()}
@@ -199,9 +199,9 @@ function drawCC(){var y=root.scrollTop,L=picked(),R=revs(),s=CC.stats,rt=s?[['Ra
    +(L.length>CC.show?'<button class="b ton" id="sm">Show more</button>':'')+(!CC.busy&&CC.paused&&CC.at<CC.arch.length?'<button class="b ton" id="ol">Look further back</button>':'')
    +(!CC.busy&&!L.length&&!CC.err&&!CC.paused?'<div class="mut">Try another time control, result or range.</div>':'')+'</div>';
   hdrWire();root.scrollTop=y;
-  var pick=function(id,f){var e=$('#'+id);if(e)e.onclick=function(v){var b=v.target.closest('[data-v]');if(!b)return;f(b.dataset.v);CC.note='';drawCC();fill()}};
+  var pick=function(id,f){var e=$('#'+id);if(e)e.onclick=function(v){var b=v.target.closest('[data-v]');if(!b)return;f(b.dataset.v);CC.note='';fill();drawCC()}};
   if(!CC.scan){pick('ft',function(v){CC.tc=v;CC.show=20});pick('fr',function(v){CC.res=v;CC.show=20});pick('fg',function(v){CC.rg=v;CC.show=20})}else root.querySelectorAll('#ft button,#fr button,#fg button,#d1,#d2').forEach(function(b){b.disabled=true});
-  pick('pk',function(v){CC.pk=v});['d1','d2'].forEach(function(id){var e=$('#'+id);if(e)e.onchange=function(){if(!e.value)return;CC[id==='d1'?'from':'to']=e.value;if(CC.from>CC.to){if(id==='d1')CC.to=CC.from;else CC.from=CC.to}drawCC();fill()}});
+  pick('pk',function(v){CC.pk=v});['d1','d2'].forEach(function(id){var e=$('#'+id);if(e)e.onchange=function(){if(!e.value)return;CC[id==='d1'?'from':'to']=e.value;if(CC.from>CC.to){if(id==='d1')CC.to=CC.from;else CC.from=CC.to}fill();drawCC()}});
   $('#cx').onclick=function(){if(CC.scan)CC.scan.stop=true;CC=null;gen++;askUser('')};
   var on=function(id,f){var e=$('#'+id);if(e)e.onclick=f};
   on('rf',fill);on('ol',fill);on('sm',function(){CC.show+=30;drawCC()});on('pc',scan);on('ps',function(){CC.scan.stop=true;CC.scan=null;drawCC()});on('pp',playPuz);
