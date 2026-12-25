@@ -21,7 +21,7 @@ const CFG={port:+process.env.MP_PORT||3043,host:'127.0.0.1',secret:process.env.G
   origins:(process.env.MP_ORIGINS||'https://gambit.playtraderscity.com,https://playtraderscity.com,https://www.playtraderscity.com,http://localhost:8000,http://127.0.0.1:8000').split(','),
   maxRooms:5000,analyzePerHour:150,importPerHour:300,meLimitPerHour:600,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
 /* bump when analyze.js, classify.js, chesscom.js or openings.json change: the deploy script restarts this service only when this file changes */
-const REVIEW=4;
+const REVIEW=5;
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 const TCS={'none':null,'5+0':{base:300,inc:0},'10+5':{base:600,inc:5},'3+2':{base:180,inc:2}};
 const rooms=new Map(),queue=[];let dirty=false;
