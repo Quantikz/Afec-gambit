@@ -36,6 +36,7 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - The page reads Chess.com's public API directly. If that fails it uses `GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)` (`server/chesscom.js`): one request at a time, cached, no other URLs.
 - Limits per client and hour: 150 analyses, 300 import requests. Variants such as Chess960 are skipped.
 - Tests: `node server/review-test.js`.
+- Changing `analyze.js`, `classify.js`, `chesscom.js` or `openings.json`? Also bump `REVIEW` in `server/mp-server.js`: the VPS deploy script restarts the service only when that file changes. `GET /mp/health` shows the running number.
 
 ## Run it
 

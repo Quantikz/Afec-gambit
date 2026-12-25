@@ -20,6 +20,8 @@ const CFG={port:+process.env.MP_PORT||3043,host:'127.0.0.1',secret:process.env.G
   dataFile:process.env.MP_DATA||'/opt/afec-gambit/mp-data/state.json',
   origins:(process.env.MP_ORIGINS||'https://gambit.playtraderscity.com,https://playtraderscity.com,https://www.playtraderscity.com,http://localhost:8000,http://127.0.0.1:8000').split(','),
   maxRooms:5000,analyzePerHour:150,importPerHour:300,meLimitPerHour:600,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
+/* bump when analyze.js, classify.js, chesscom.js or openings.json change: the deploy script restarts this service only when this file changes */
+const REVIEW=4;
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 const TCS={'none':null,'5+0':{base:300,inc:0},'10+5':{base:600,inc:5},'3+2':{base:180,inc:2}};
 const rooms=new Map(),queue=[];let dirty=false;
@@ -131,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
   const url=(req.url||'').split('?')[0];
   if(req.method==='OPTIONS'){res.writeHead(204,cors);res.end();return}
   try{
-    if(req.method==='GET'&&url==='/mp/health')return json(res,200,{ok:true,rooms:rooms.size,active:[...rooms.values()].filter(r=>r.status==='active').length,queued:queue.length,analysis:an.stats(),tg:rank.tgConfigured(),uptime:Math.round(process.uptime())},cors);
+    if(req.method==='GET'&&url==='/mp/health')return json(res,200,{ok:true,rooms:rooms.size,active:[...rooms.values()].filter(r=>r.status==='active').length,queued:queue.length,analysis:an.stats(),review:REVIEW,tg:rank.tgConfigured(),uptime:Math.round(process.uptime())},cors);
     let m;
     if(req.method==='GET'&&(m=/^\/mp\/api\/room\/([a-z0-9]{8})$/.exec(url))){const r=rooms.get(m[1]);if(!r)return json(res,404,{ok:false,error:'room not found'},cors);
       return json(res,200,{ok:true,room:r.id,status:r.status,rated:r.rated,open:openSeat(r),tc:r.tc&&r.tc.label||'none',players:{w:pv(r.seats.w),b:pv(r.seats.b)},result:r.result,gameNo:r.gameNo},cors)}
