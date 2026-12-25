@@ -8,7 +8,7 @@ const pickBin=()=>['stockfish19','stockfish18','stockfish17'].map(n=>SFB+n).find
 const {Chess}=require('../chess.js');
 const K=require('./classify.js'),OPEN=(()=>{try{const o=require('./openings.json');return {b:new Set(o.b),n:o.n}}catch(e){return {b:new Set(),n:{}}}})();
 const CFG={bin:process.env.SF_BIN||pickBin(),nice:process.env.AN_NICE||'15',conc:+process.env.AN_CONC||2,maxQueue:+process.env.AN_QUEUE||6,
-  hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,jobMs:+process.env.AN_JOB_MS||110000,maxPlies:300};
+  hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,budgetMs:+process.env.AN_BUDGET_MS||80000,jobMs:+process.env.AN_JOB_MS||110000,maxPlies:300};
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const bad=m=>{const e=new Error(m);e.code='bad';return e};
 /* ---- input: PGN text or a list of SAN/UCI moves -> {fen0, plies:[{san,uci,fenAfter,color}], headers} ---- */
@@ -44,8 +44,8 @@ class SF{constructor(){this.buf='';this.waiters=[];this.dead=false;
   send(s){if(!this.dead)this.p.stdin.write(s+'\n')}
   until(test,ms){return new Promise((res,rej)=>{const w={test,res,rej};this.waiters.push(w);setTimeout(()=>{const i=this.waiters.indexOf(w);if(i>=0){this.waiters.splice(i,1);rej(new Error('engine timeout'))}},ms)})}
   async init(){this.send('uci');await this.until(l=>l==='uciok',8000);this.send('setoption name Threads value 1');this.send('setoption name Hash value '+CFG.hash);this.send('setoption name MultiPV value 2');this.send('isready');await this.until(l=>l==='readyok',8000)}
-  async search(fen,depth){this.cur={info:{}};this.send('position fen '+fen);this.send('go depth '+depth+' movetime '+CFG.posMs);
-    const bm=await this.until(l=>l.startsWith('bestmove'),CFG.posMs+8000);const info=this.cur.info;this.cur=null;
+  async search(fen,depth,ms){this.cur={info:{}};this.send('position fen '+fen);this.send('go depth '+depth+' movetime '+ms);
+    const bm=await this.until(l=>l.startsWith('bestmove'),ms+8000);const info=this.cur.info;this.cur=null;
     const best=bm.split(/\s+/)[1],rd=l=>{if(!l)return null;const m=/ score (cp|mate) (-?\d+)/.exec(l),pv=(/ pv (.+)$/.exec(l)||[,''])[1].split(/\s+/).filter(Boolean);return m?{cp:m[1]==='cp'?+m[2]:null,mate:m[1]==='mate'?+m[2]:null,pv}:null};
     const L=[rd(info[1]),rd(info[2])],top=L[0]||{cp:null,mate:null,pv:[]};
     return {best:best&&best!=='(none)'?best:null,cp:top.cp,mate:top.mate,pv:top.pv,second:L[1]}}
@@ -57,11 +57,11 @@ const cpOf=e=>e.mate!=null?(e.mate>0?CAP:-CAP):Math.max(-CAP,Math.min(CAP,e.cp))
 const moveAcc=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669));
 async function run(game,depth){
   const sf=new SF();const killer=setTimeout(()=>sf.close(),CFG.jobMs);
-  try{await sf.init();const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ev=[],bests=[],alts=[],pvs=[];
+  try{await sf.init();const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ms=Math.max(120,Math.min(CFG.posMs,Math.floor(CFG.budgetMs/fens.length))),ev=[],bests=[],alts=[],pvs=[];
     for(let i=0;i<fens.length;i++){const c=new Chess(fens[i]),turn=c.turn();let e,best=null,alt=null,pv=[];
       if(c.in_checkmate())e={cp:turn==='w'?-CAP:CAP,mate:null,term:'mate'};
       else if(c.game_over())e={cp:0,mate:null,term:'draw'};
-      else{const r=await sf.search(fens[i],depth);best=r.best;pv=r.pv&&r.pv[0]===best?r.pv:[best];const sg=turn==='w'?1:-1;if(r.second)alt={u:r.second.pv[0],...(r.second.mate!=null?{cp:null,mate:r.second.mate*sg}:{cp:(r.second.cp||0)*sg,mate:null})};
+      else{const r=await sf.search(fens[i],depth,ms);best=r.best;pv=r.pv&&r.pv[0]===best?r.pv:[best];const sg=turn==='w'?1:-1;if(r.second)alt={u:r.second.pv[0],...(r.second.mate!=null?{cp:null,mate:r.second.mate*sg}:{cp:(r.second.cp||0)*sg,mate:null})};
         e=r.mate!=null?{cp:null,mate:r.mate*sg}:{cp:(r.cp||0)*sg,mate:null}}
       ev.push(e);bests.push(best);alts.push(alt);pvs.push(pv)}
     return {ev,bests,alts,pvs,fens}}
@@ -71,7 +71,7 @@ const r1=x=>Math.round(x*10)/10;
 /* opening until the book ends or move 10, endgame once 6 or fewer pieces (not counting kings and pawns) are left */
 function phaseOf(fen,ply,bookEnd){const n=(fen.split(' ')[0].match(/[nbrq]/gi)||[]).length;return n<=6?'end':ply<Math.max(20,bookEnd)?'open':'mid'}
 function build(game,r,depth){
-  const mk=()=>({acc:[],loss:[],ph:{open:[],mid:[],end:[]},n:Object.fromEntries(K.CLASSES.map(c=>[c,0]))}),sides={w:mk(),b:mk()};
+  const mk=()=>({t:{},acc:[],loss:[],ph:{open:[],mid:[],end:[]},n:Object.fromEntries(K.CLASSES.map(c=>[c,0]))}),sides={w:mk(),b:mk()};
   const moves=[],puzzles=[];let book=game.fen0.split(' ')[0]===START.split(' ')[0],bookEnd=0,opening=null,oppDrop=0,prev=null;
   if(book)for(const p of game.plies){const k=K.posKey(p.fenAfter);if(!OPEN.b.has(k))break;bookEnd++;if(OPEN.n[k])opening=OPEN.n[k]}
   game.plies.forEach((p,i)=>{const col=p.color,sign=col==='w'?1:-1,before=r.ev[i],after=r.ev[i+1],fen=r.fens[i],mine=e=>sign>0?wpOf(e):100-wpOf(e);
@@ -90,16 +90,21 @@ function build(game,r,depth){
     const bad=cls==='mistake'||cls==='blunder'||cls==='miss',star=cls==='brilliant'||cls==='great';
     if(bestUci&&legal>1&&((bad&&mb>=35&&altForPuz!=null&&(mb-altForPuz>=5||drop>=20))||star))
       puzzles.push({ply:i+1,color:col,k:star?'star':cls==='miss'?'miss':'mistake',cls,f:fen,u:star?p.uci:bestUci,s:star?p.san:line[0],p:p.san,d:Math.round(drop),mate:before.mate!=null&&before.mate*sign>0?Math.abs(before.mate):0});
+    if(bad){const mt=K.motif({mateBefore:before.mate!=null&&before.mate*sign>0,mateAgainst:after.mate!=null&&after.mate*sign<0,bestFen:fen,best:bestUci,replyFen:p.fenAfter,reply:r.bests[i+1]});
+      moves[i].t=mt;s.t[mt]=(s.t[mt]||0)+1;if(r.bests[i+1])moves[i].reply={uci:r.bests[i+1],san:sansOf(p.fenAfter,[r.bests[i+1]],1)[0]||null};
+      const z=puzzles[puzzles.length-1];if(z&&z.ply===i+1)z.t=mt}
     oppDrop=i<bookEnd?0:drop;prev=mv});
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-  const side=s=>{const a=s.acc;if(!a.length)return {accuracy:null,acpl:null,counts:s.n,moves:0,phases:{}};
-    const hm=a.length/a.reduce((x,y)=>x+1/Math.max(y,1),0),ph={};for(const k of['open','mid','end'])if(s.ph[k].length)ph[k]=Math.round(avg(s.ph[k]));
-    return {accuracy:r1((avg(a)+hm)/2),acpl:Math.round(s.loss.reduce((x,y)=>x+Math.min(y,1000),0)/s.loss.length),counts:s.n,moves:a.length,phases:ph}};
-  const W=side(sides.w),B=side(sides.b),sum=k=>W.counts[k]+B.counts[k];
+  const elo=k=>+(game.headers&&game.headers[k])||0;
+  const side=(s,own,opp)=>{const a=s.acc;if(!a.length)return {accuracy:null,acpl:null,counts:s.n,moves:0,phases:{},motifs:{},rating:null};
+    const mix=q=>(avg(q)+q.length/q.reduce((x,y)=>x+1/Math.max(y,1),0))/2,ph={};for(const k of['open','mid','end'])if(s.ph[k].length)ph[k]=Math.round(K.strict(mix(s.ph[k])));
+    const acpl=Math.round(s.loss.reduce((x,y)=>x+Math.min(y,1000),0)/s.loss.length);
+    return {accuracy:r1(K.strict(mix(a))),acpl,counts:s.n,moves:a.length,phases:ph,motifs:s.t,rating:K.gameRating(acpl,a.length,own,opp)}};
+  const W=side(sides.w,elo('WhiteElo'),elo('BlackElo')),B=side(sides.b,elo('BlackElo'),elo('WhiteElo')),sum=k=>W.counts[k]+B.counts[k];
   const isBad=m=>['blunder','mistake','miss'].includes(m.cls);
   const turning=moves.filter(m=>m.cls==='brilliant'||m.cls==='great').slice(0,8).concat(moves.filter(isBad).sort((a,b)=>b.drop-a.drop).slice(0,6)).sort((a,b)=>a.ply-b.ply)
     .map(m=>({ply:m.ply,color:m.color,san:m.san,cls:m.cls,drop:m.drop,best:m.best&&m.best.san||null,eval:m.eval}));
-  return {ok:true,v:2,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
+  return {ok:true,v:3,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
     white:W,black:B,summary:{blunders:sum('blunder'),mistakes:sum('mistake'),inaccuracies:sum('inaccuracy')},
     turning,moves,puzzles,series:r.ev.map(e=>cpOf(e)),evalStart:ev2(r.ev[0])}}
 function ev2(e){return e.mate!=null?{mate:e.mate}:{cp:e.cp,...(e.term?{term:e.term}:{})}}
@@ -109,7 +114,7 @@ function slot(){return new Promise((res,rej)=>{if(running<CFG.conc){running++;re
 function release(){const n=waitq.shift();if(n)n();else running--}
 async function analyze(inp){
   const game=parseGame(inp||{});if(!game.plies.length)throw bad('That game has no moves');if(game.plies.length>CFG.maxPlies)throw bad('Game too long (max '+CFG.maxPlies+' moves)');
-  const depth=Math.max(8,Math.min(14,Math.round(+(inp&&inp.depth)||CFG.defDepth)));
+  const depth=Math.max(8,Math.min(18,Math.round(+(inp&&inp.depth)||CFG.defDepth)));
   const k=crypto.createHash('sha1').update(game.fen0+'|'+game.plies.map(p=>p.uci).join(' ')+'|'+depth).digest('hex');
   const hit=cache.get(k);if(hit){cache.delete(k);cache.set(k,hit);return {...hit,cached:true,headers:game.headers}}
   await slot();let r;

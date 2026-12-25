@@ -9,7 +9,7 @@
    Finished rated games are reported to Traders City (TC_REPORT_URL) from the authoritative room state, with a
    persisted retry queue, so players cannot spoof a result.  Rooms + queue survive restarts (MP_DATA json file).
    Gambit rankings (casual rooms, Glicko-2 on a 500 Elo scale, persisted in RANK_DATA) + Stockfish game analysis:
-             POST /mp/api/analyze {pgn|moves,depth}   GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)   POST /mp/api/me {auth}   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
+             POST /mp/api/analyze {pgn|moves,depth 8-18}   GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)   POST /mp/api/me {auth}   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {WebSocketServer}=require('ws');

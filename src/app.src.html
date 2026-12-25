@@ -1049,6 +1049,7 @@ function goHomeAll(){try{stopSpeech()}catch(e){}try{if(!$('#scrim').hidden)close
 window.gambitHome=goHomeAll;
 /* used by ga.js (game review and Chess.com import) */
 window.gambitPuzzles=(list,i)=>{if(!list.length)return;ccL=list;pt='cc';openBoard();rush=null;loadPuzzle(i||0)};
+window.gambitSay=t=>say(t,true);window.gambitHush=stopSpeech;
 window.gambitExplain=(fen,u,me)=>{const k=uc;uc=me;try{return explain(fen,u).s}finally{uc=k}};
 
 /* screens */
