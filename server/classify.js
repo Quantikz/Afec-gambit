@@ -55,7 +55,9 @@ function motif(x){
   return 'plan'}
 /* Our raw accuracy reads kinder than Chess.com's. This curve was fitted to reviewed games that carry both numbers;
    100 stays 100 and order never changes. It is a calibration, not their formula. */
-const strict=a=>{if(a==null)return null;const l=Math.max(0,100-a);return Math.max(0,100-Math.min(2*l,2.47*Math.pow(l,0.866)))};
+/* fitted between about 67 and 89 raw; below 67 there is nothing to fit, so it eases off in a straight line to 0 instead of punishing messy games twice */
+const KNEE=33,AT=2.47*Math.pow(KNEE,0.866);
+const strict=a=>{if(a==null)return null;const l=Math.max(0,Math.min(100,100-a));return 100-(l<=KNEE?Math.min(2*l,2.47*Math.pow(l,0.866)):AT+(l-KNEE)*(100-AT)/(100-KNEE))};
 /* rough playing level for one game: half from the average centipawn loss, half anchored on the players' own ratings */
 function gameRating(acpl,moves,own,opp){if(acpl==null||moves<12)return null;const c=Math.max(100,Math.min(2900,3100*Math.exp(-0.014*acpl))),r=[own,opp].filter(v=>v>0);
   const v=r.length?(c+r.reduce((a,b)=>a+b,0)/r.length)/2:c;return Math.round(v/50)*50}
