@@ -12,7 +12,13 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - **Every move is checked before it counts.** A good move gets a short reason and *Play*. A mistake turns the message orange, shows the reply it allows, and offers *Take it back*.
 - **More help** (the three dots): their threat, think ahead move by move, the full explanation with other options and a common mistake to avoid, and free questions answered on the device.
 - **Review**: after a game, the mistakes that cost the most, one at a time on the board, then *Try it again* as a puzzle.
-- **Practice**: puzzles (including positions from your own mistakes, Daily, 3-minute Rush), a basics course (11 lessons) and endgame drills. **Today** holds a daily plan made from your own repeated mistakes (checked Chess.com games first, coached games otherwise). It is fixed for the day and ticks itself off.
+- **Puzzles**: 10,169 rated puzzles in 43 themes from the Lichess database, with every move of the solution. A 12-puzzle test finds your level, then each answer moves it. Daily puzzle and a 3-minute, 3-life Rush that gets harder.
+- **Course**: 52 lessons in 8 parts, from how the pieces move to strategy, endgames and thinking. Tactics lessons use real games.
+- **Openings**: 10 openings, 24 lines, with a reason for every move. Learn with arrows, play from memory, repeat after 1, 3, 7, 14 and 30 days.
+- **Endgames**: 16 positions against full-strength Stockfish. **Famous games**: find the winner's moves in 8 classics. **Board vision**: 30-second square drills.
+- **You**: a skill bar for every area, and a backup you can save or move to another phone.
+- **Play it out**: continue any position from a review against Stockfish. **Your clock** (in Your patterns) shows whether bad moves come from rushing.
+- **Today** holds a daily plan made from your own repeated mistakes (checked Chess.com games first, coached games otherwise). It is fixed for the day and ticks itself off.
 - **Puzzles that come back**: a missed puzzle, or one solved with help, returns after 1 day, then 3, then 7. Three clean answers and it is learned; a miss starts it again. Kept on the device (`gb-srs`).
 - **Chess.com games** (Play or Practice): type a username, filter by rapid, blitz, bullet or daily, by result, and by the last 10 to 100 games or a date range. Tap any game for a full review, or turn the whole range into puzzles (mistakes, missed wins, best moves). Checked games and puzzles are kept on the device.
 - **Your patterns** (from the Chess.com screen, 3 or more checked games): accuracy over time, weakest phase, the mistakes you repeat with puzzles for each, openings, results by colour and how games are lost. Games under 8 moves are left out of the averages.
@@ -36,7 +42,7 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - `POST /mp/api/analyze` `{pgn|moves, depth}`: Stockfish with two lines per position, depth 8 to 18, at most about 80 seconds a game (`server/analyze.js`), labels in `server/classify.js`, opening book in `server/openings.json` (built by `tools/build-openings.js` from the CC0 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)).
 - The page reads Chess.com's public API directly. If that fails it uses `GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)` (`server/chesscom.js`): one request at a time, cached, no other URLs.
 - Limits per client and hour: 150 analyses, 300 import requests. Variants such as Chess960 are skipped.
-- Tests: `node server/review-test.js`.
+- Tests: `node server/review-test.js`. Content: `SF_BIN=... node tools/check-content.js` checks every lesson, drill, opening line and famous game with Stockfish. `tools/build-puzzles.js` rebuilds `data/pz/` and the lesson examples from the CC0 [Lichess puzzle database](https://database.lichess.org/#puzzles).
 - Changing `analyze.js`, `classify.js`, `chesscom.js` or `openings.json`? Also bump `REVIEW` in `server/mp-server.js`: the VPS deploy script restarts the service only when that file changes. `GET /mp/health` shows the running number.
 
 ## Run it
@@ -60,7 +66,7 @@ A service worker (`sw.js`) caches the app after the first visit, and there is a 
 
 ## Develop
 
-Edit `src/app.src.html`, then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
+Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
 
 ## Credits and licences
 

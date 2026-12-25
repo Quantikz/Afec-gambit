@@ -17,7 +17,8 @@ function get(path,ttl,map){const h=cache.get(path);if(h&&h.until>Date.now())retu
   const p=chain.then(async()=>{const h2=cache.get(path);if(h2&&h2.until>Date.now())return h2.v;const v=map(await raw(path));put(path,v,ttl);return v}).finally(()=>{waiting--});
   chain=p.catch(()=>{});return p}
 /* keep only what the app uses; clock comments make up most of an archive */
-function slim(j){return {games:(j.games||[]).map(g=>({url:g.url,pgn:String(g.pgn||'').replace(/\{[^}]*\}/g,'').replace(/\d+\.\.\.\s*/g,'').replace(/[ \t]+/g,' '),time_control:g.time_control,time_class:g.time_class,rules:g.rules,rated:g.rated,end_time:g.end_time,accuracies:g.accuracies,
+const clocks=p=>(p.match(/%clk [\d:.]+/g)||[]).slice(0,400).map(x=>{const q=x.slice(5).split(':').map(Number);return Math.round((q[0]*3600+q[1]*60+q[2])*10)/10});
+function slim(j){return {games:(j.games||[]).map(g=>({url:g.url,clk:clocks(String(g.pgn||'')),pgn:String(g.pgn||'').replace(/\{[^}]*\}/g,'').replace(/\d+\.\.\.\s*/g,'').replace(/[ \t]+/g,' '),time_control:g.time_control,time_class:g.time_class,rules:g.rules,rated:g.rated,end_time:g.end_time,accuracies:g.accuracies,
   white:{username:g.white&&g.white.username,rating:g.white&&g.white.rating,result:g.white&&g.white.result},black:{username:g.black&&g.black.username,rating:g.black&&g.black.rating,result:g.black&&g.black.result}}))}}
 /* path after /mp/api/chesscom/ : <user>/stats | <user>/games/archives | <user>/games/YYYY/MM */
 async function handle(p){const m=/^([a-z0-9_-]+)\/(stats|games\/archives|games\/(20\d\d)\/(0[1-9]|1[0-2]))$/.exec(p.toLowerCase());

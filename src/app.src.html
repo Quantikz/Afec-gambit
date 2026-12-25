@@ -133,6 +133,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </style>
 <section id="ed" class="scr" hidden><header class="bar"><button class="ib" id="edbk" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h1 style="flex:1">Setup board</h1><button class="ib" id="edfl" aria-label="Flip board"><svg class="i" viewBox="0 0 24 24"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg></button></header><div class="wrap" id="edw"></div></section>
 <section id="learn" class="scr" hidden><header class="bar"><h1>Practice</h1></header><div class="wrap" id="learnw"></div></section>
+<section id="sub" class="scr" hidden><header class="bar"><button class="ib" id="subb" aria-label="Back to Practice"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h1 id="subt">Course</h1></header><div class="wrap" id="subw"></div></section>
 <section id="me" class="scr" hidden><header class="bar"><h1>You</h1><button class="ib" id="gear" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></header><div class="wrap" id="mew"></div></section>
 
 <style>
@@ -190,6 +191,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;b
 .tk{display:flex;align-items:center;gap:4px;min-height:48px}.tk input{appearance:none;width:26px;height:26px;border-radius:13px;border:2px solid #7d8590;margin:0;flex:none;display:grid;place-items:center}.tk label{display:grid;place-items:center;width:38px;height:48px;margin-left:-6px;flex:none}
 .tk input:checked{background:var(--pr);border-color:var(--pr)}.tk input:checked::after{content:'';width:11px;height:6px;border:solid var(--onpr);border-width:0 0 3px 3px;transform:translateY(-1px) rotate(-45deg)}
 .tk button{flex:1;min-height:48px;border:0;background:transparent;text-align:left;font-size:16px;line-height:1.3;padding:0;color:var(--ink)}.tk.dn button{color:var(--mut)}
+/* skills, board vision */
+.skl{display:flex;flex-direction:column;gap:8px;width:100%;min-height:56px;justify-content:center;border:0;background:transparent;color:var(--ink);text-align:left;padding:8px 0;font-size:16px}.skl span:first-child{display:flex;justify-content:space-between;gap:8px}.skl em{font-style:normal;color:var(--mut);font-size:14px}
+.vb{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:10px;overflow:hidden;margin-top:12px}.vb button{border:0;padding:0;border-radius:0}.vb button:active{filter:brightness(1.25)}
 /* list rows */
 .lrow{display:flex;align-items:center;gap:14px;min-height:60px;width:100%;border:0;border-bottom:1px solid var(--ln);background:transparent;color:var(--ink);text-align:left;padding:6px 0}.lrow:last-child{border-bottom:0}
 .lrow>svg:first-child{color:var(--pr)}.lrow>svg:last-child{color:var(--mut);width:20px;height:20px}.lrow span{flex:1;display:flex;flex-direction:column;line-height:1.3}.lrow b{font-size:17px;font-weight:700}.lrow small{font-size:14px;color:var(--mut)}
@@ -265,6 +269,8 @@ details.lst>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;
 {
 const $=s=>document.querySelector(s),F='abcdefgh',START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PC=/*PIECES*/{};
+/*COURSE*/
+const EXS=/*EXAMPLES*/[];
 const PUZ=[
 {t:'Back-rank mate',f:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',h:'Their king is boxed in by its own pawns.'},
 {t:'Free piece',f:'4k3/8/8/8/1q6/8/3B4/3RK3 w - - 0 1',h:'Scan every enemy piece. Is it defended?'},
@@ -695,7 +701,7 @@ const sbtn=(p,ic,l,dis)=>`<button class="sb" data-v="${p}" aria-label="${l}"${di
 function moveLabel(n){const h=G.history(),off=new Chess(startFen).turn()==='b'?1:0;if(!n)return 'Start';const i=n-1+off,no=Math.floor(i/2)+1,m=h[n-1]+mk(marks[n-1]);return i%2?(n>1&&!CK?`${no}. ${h[n-2]} ${m}`:`${no}... ${m}`):`${no}. ${m}`}
 function moveList(){const h=G.history(),off=new Chess(startFen).turn()==='b'?1:0,cur=view==null?h.length:view;let s='';
   h.forEach((m,i)=>{const n=i+off;if(n%2===0||i===0)s+=`<b>${Math.floor(n/2)+1}.</b>${i===0&&off?'<span></span>':''}`;s+=`<button class="mv ${marks[i]||''}${i+1===cur?' cur':''}" data-p="${i+1}">${esc(m)}${mk(marks[i])}</button>`});return s?`<div class="mvg">${s}</div>`:''}
-function strip(){const e=$('#strip');$('#mvl').innerHTML=mode==='play'||mode==='drill'?moveList():'';
+function strip(){if(mode==='line')return lineStrip();const e=$('#strip');$('#mvl').innerHTML=mode==='play'||mode==='drill'?moveList():'';
   if(mode==='puzzle'){const n=rush?rush.n:dayPuz();e.innerHTML=pt==='cc'?`<div class="pbar"><i style="width:${Math.round((cur+(over?1:0))/PL.length*100)}%"></i></div>`:rush?`<div class="pbar"><i style="width:${Math.max(0,(rush.end-Date.now())/1800)}%"></i></div>`:pt==='try'?`<div class="segs">${PL.map((_,i)=>`<i class="${i<cur||(i===cur&&over)?'on':''}"></i>`).join('')}</div>`:`<div class="segs" aria-label="${n} puzzles solved today">${[0,1,2,3,4,5].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;return}
   if(mode==='lesson'){const L=LES[LS.i];e.innerHTML=`<div class="pbar"><i style="width:${Math.round((LS.done?L.s.length:LS.k+(over?1:0))/L.s.length*100)}%"></i></div>`;return}
   if(mode==='review'){const n=RV.list.length;e.innerHTML=sbtn('r-','prev','Previous mistake',RV.i===0)+`<div class="mid" style="line-height:44px">${esc(RV.list[RV.i].lb)}</div>`+sbtn('r+','next','Next mistake',RV.i>=n-1);return}
@@ -721,7 +727,8 @@ const ci=(k,ic,l,dis,c='')=>`<button class="ci ${c}" data-a="${k}" aria-label="$
 const micB=()=>ci('mic',DICT?'mic':'chat',DICT?'Speak a move or a question':'Ask the coach',false,'fab'+(listening?' on':''));
 const bad=x=>x&&(x.tag==='B'||x.tag==='M');
 function acts(){const n=G.history().length,mine=G.turn()===uc;let h='';
-  if(mode==='review')h=bt('all','All moves','ton')+bt('tryit','Try it again');
+  if(mode==='line')h=lineActs();
+  else if(mode==='review')h=bt('all','All moves','ton')+bt('tryit','Try it again');
   else if(LV)h=LV.i>=LV.u.length?bt('lvprev','Back','ton')+bt('lvdone','Back to my move'):ci('lvprev','prev','Previous step',LV.i===0)+bt('lvnext','Next move')+ci('lvdone','x','Stop thinking ahead');
   else if(view!=null)h=bt('live','Back to the game');
   else if(mode==='play'||mode==='drill'){const u=ci('undo','undo','Take back the last move',!n||!!preview);
@@ -730,10 +737,10 @@ function acts(){const n=G.history().length,mine=G.turn()===uc;let h='';
     else if(!mine||busy)h=u+bt('wait','One moment…','ton',true)+micB();
     else h=u+(HW?bt('wait','Looking…','ton',true):HL===0?bt('hint','Give me a hint'):HL===1?bt('hint','Another hint'):HL===2?bt('hint','Show the move'):bt('dobest','Play '+esc(bestSan)))+micB()}
   else if(mode==='puzzle')h=over?(rush?bt('wait','Next…','ton',true):(pt==='try'||pt==='cc')&&cur>=PL.length-1?bt('leave','Done'):bt('skip',pt==='daily'?'More puzzles':'Next puzzle')):bt('phint',HL===0?'Give me a hint':'Show the answer','ton',busy||HL>1)+(rush||pt==='you'||(pt==='cc'&&cur<PL.length-1)?ci('skip','skip','Skip this puzzle'):'')+(rush?'':micB());
-  else if(mode==='lesson'){const open=!!stepTask()&&!over;h=ci('lprev','prev','Previous step',!LS||LS.k===0||LS.done)+(LS&&LS.done?bt('nextles',LS.i+1<LES.length?'Next lesson':'Finish'):open?bt('show','Show me','ton'):bt('lnext','Next'))+micB()}
+  else if(mode==='lesson'){const open=!!stepTask()&&!over;h=ci('lprev','prev','Previous step',!LS||LS.k===0||LS.done)+(LS&&LS.done?bt('nextles',afterLes(LS.i)>=0?'Next lesson':'Finish'):open?bt('show','Show me','ton'):bt('lnext','Next'))+micB()}
   $('#gbar').innerHTML=h;
   const pips=(mode==='play'||mode==='drill')&&!over&&!preview&&view==null&&!LV&&mine&&!busy;$('#pips').innerHTML=pips?[1,2,3].map(i=>`<i class="${HL>=i?'on':''}"></i>`).join(''):''}
-const ACT={mic:()=>micClick(),undo,threat:threats,hint,dobest,best:()=>showBest(),phint:puzzleHint,sol:solution,list:drillSheet,restart:()=>loadDrill(cur),retry:()=>loadPuzzle(cur),skip:nextPuzzle,lprev:()=>lessonGo(LS.k-1),lnext:()=>lessonGo(LS.k+1),nextles:()=>LS.i+1<LES.length?openLesson(LS.i+1):show('learn'),show:showMe,
+const ACT={mic:()=>micClick(),undo,threat:threats,hint,dobest,best:()=>showBest(),phint:puzzleHint,sol:solution,list:drillSheet,restart:()=>loadDrill(cur),retry:()=>loadPuzzle(cur),skip:nextPuzzle,lprev:()=>lessonGo(LS.k-1),lnext:()=>lessonGo(LS.k+1),nextles:()=>openLesson(afterLes(LS.i)),show:showMe,
   play:commitPreview,another:cancelPreview,live:()=>{view=null;LV=null;restoreP();renderBoard()},lvprev:()=>lvGo(LV.i-1),lvnext:()=>lvGo(LV.i+1),lvdone:()=>{LV=null;restoreP();renderBoard()},more:detailSheet,ahead:thinkAhead,rematch:()=>newGame(),retrypos:()=>customCfg?startCustomGame(customCfg):newGame(),editpos:()=>openEditor(customCfg?customCfg.fen:G.fen()),report:()=>startReview(0),leave:()=>leave(),
   all:()=>{const L=RV&&RV.L;if(L&&L.pgn)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});else show('me')},tryit:()=>{tryL=RV.list.map(m=>({f:m.f,t:'From your game',h:'In your game '+m.san+' went wrong here.',m:m.mo||'plan'}));pt='try';loadPuzzle(RV.i)}};
 const runAct=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;unlock();const a=ACT[b.dataset.a];if(a)a()};
@@ -778,10 +785,10 @@ function prepUser(id){busy=false;sel=null;HL=0;HW=false;GLOW=[];bestSan='';const
       if(SET.quick)preP.then(P=>{if(id===gid&&!P.stale&&canMove()&&HL===0)showBest(true)})}}
   preP.then(p=>{if(id!==gid)return;if(ply>=0&&evals[ply]==null)evals[ply]=p.ew;if(mode!=='puzzle'&&mode!=='lesson')setEval(p.ew)});acts()}
 /* three steps of help: the idea, the piece, the move */
-function hint(){if(!preP||!canMove()||HW)return;const id=gid;HW=true;acts();preP.then(P=>{if(id!==gid)return;HW=false;if(!P.best||!canMove()){acts();return}if(HL>=2)return showBest();HL++;hints++;
+function hint(){if(mode==='line')return lineHint();if(!preP||!canMove()||HW)return;const id=gid;HW=true;acts();preP.then(P=>{if(id!==gid)return;HW=false;if(!P.best||!canMove()){acts();return}if(HL>=2)return showBest();HL++;hints++;
   if(HL===1){const[t,b]=ideaHint(P);coachSay(pt2(t,b),null,{l:'Hint 1, the idea'});say(t+' '+b)}
   else{const m=explain(P.fen,P.best).mv,k=/[kq]/.test(m.flags);GLOW=[m.from];renderBoard();const t=k?'Use your king.':`Use your ${PN[m.piece]} on ${m.from}.`,b=k?'It can move two squares at once here.':'Tap it to see where it can go.';coachSay(pt2(t,b),null,{l:'Hint 2, the piece'});say(t)}}).catch(()=>{HW=false;acts()})}
-function showBest(auto){if(!preP||!canMove())return;const id=gid;preP.then(P=>{if(id!==gid||!P.best||!canMove())return;if(!auto)hints++;HL=3;HW=false;GLOW=[];ARW=[{u:P.best,c:'#1f8f6b'}];bestSan=sanOf(P.fen,P.best);const s=explain(P.fen,P.best).s,w=moveWords(P.fen,P.best),ev=evWords(pvYou(P));renderBoard();
+function showBest(auto){if(mode==='line')return lineHint();if(!preP||!canMove())return;const id=gid;preP.then(P=>{if(id!==gid||!P.best||!canMove())return;if(!auto)hints++;HL=3;HW=false;GLOW=[];ARW=[{u:P.best,c:'#1f8f6b'}];bestSan=sanOf(P.fen,P.best);const s=explain(P.fen,P.best).s,w=moveWords(P.fen,P.best),ev=evWords(pvYou(P));renderBoard();
   coachSay(pt2(w+'.',`${s[0]} You are ${ev}.`,'<div class="pch"><button data-a="more">Why</button><button data-a="ahead">Think ahead</button></div>'),null,{l:'Best move',k:'good'});
   say(`The best move is ${bestSan}. ${s.slice(0,2).join(' ')} ${lineText(P.fen,P.pv,3)}`)})}
 function dobest(){if(!preP||!canMove())return;const id=gid;preP.then(P=>{if(id!==gid||!canMove())return;AUTO=true;userMove(U(P.best))})}
@@ -805,7 +812,7 @@ function lvGo(i){if(!LV)return;LV.i=Math.max(0,Math.min(LV.u.length,i));renderBo
 async function userMove(m){const auto=AUTO;AUTO=false;if(!canMove())return;clearBefore();const id=gid;busy=true;HW=false;GLOW=[];ARW=[];BADGE=null;const P=await preP;if(id!==gid)return;
   const mv=G.move(m);if(!mv){busy=false;return}last=mv;view=null;snd(mv);vib(10);renderBoard();acts();
   const uci=mv.from+mv.to+(mv.promotion||'');
-  if(mode==='puzzle')return judge(P,mv,uci,id);if(mode==='lesson')return lessonMove(P,mv,uci,id);
+  if(mode==='line')return lineMove(mv,uci,id);if(mode==='puzzle')return judge(P,mv,uci,id);if(mode==='lesson')return lessonMove(P,mv,uci,id);
   coachSay(pt2(`Checking ${mv.san}…`,''),null,{l:'Your move'});
   const res=await evaluate(P,mv,id);if(!res)return;
   if(mode==='play'&&!auto&&!G.in_checkmate()&&(SET.preview||res.tag==='B')){showPreview(res);return}
@@ -850,7 +857,7 @@ function end(){const hl=G.history().length;let res=null;
   if(mode==='drill'){const d=EG[cur];
     if(d.g==='mate'){if(G.in_checkmate()&&G.turn()!==uc)res=[1,'Checkmate. Drill passed.'];else if(G.game_over())res=[0,'The game ended without mate. Try again.'];else if(hl>=100)res=[0,'50 moves without mate. Try again.']}
     else if(d.g==='promote'){if(last&&last.color===uc&&last.promotion)res=[1,'Pawn promoted. Drill passed.'];else if(G.game_over())res=[0,'The game ended before you promoted. Try again.']}
-    else{if(last&&last.color!==uc&&last.promotion)res=[0,'The pawn queened. Keep the rook on the sixth rank.'];else if(G.in_draw()||G.in_stalemate())res=[1,'Draw secured. Drill passed.'];else if(hl>=60)res=[1,'You held for 30 moves. Drill passed.']}
+    else{if(G.in_checkmate())res=[0,'Checkmate. Try again.'];else if(last&&last.color!==uc&&last.promotion&&!G.in_draw()&&!G.in_stalemate())res=[0,'The pawn queened. Try again.'];else if(G.in_draw()||G.in_stalemate())res=[1,'Draw secured. Drill passed.'];else if(hl>=60)res=[1,'You held for 30 moves. Drill passed.']}
     if(!res)return false;over=true;busy=true;if(res[0]){const w=S.get('drills',{});w[cur]=(w[cur]||0)+1;S.set('drills',w)}sndEnd(res[0]);
     coachSay(pt2(res[1],''),null,{l:res[0]?'Passed':'Not yet',k:res[0]?'good':'warn'});say([pend,res[1]].filter(Boolean).join(' '));pend='';acts();return true}
   if(!G.game_over())return false;let r='Draw',why='by agreement';if(G.in_checkmate()){r=G.turn()===uc?'Loss':'Win';why='by checkmate'}else if(G.in_stalemate())why='by stalemate';else if(G.in_threefold_repetition())why='by repetition';else if(G.insufficient_material())why='by insufficient material';else why='by the 50-move rule';
@@ -895,7 +902,7 @@ let ccL=[],ccT='From your games',ccK='',ccB='cc',missd=false;
 const playSet=(L,t,k,back)=>{ccL=L;ccT=t||'From your games';ccK=k||'';ccB=back||'cc';pt='cc';openBoard();rush=null;loadPuzzle(0)};
 function puzList(){if(pt==='cc'&&ccL.length)return ccL;if(pt==='try'&&tryL.length)return tryL;if(pt==='daily'){const n=Math.floor(new Date(today()+'T00:00:00')/864e5);return[PUZ[n%PUZ.length]]}const mp=S.get('mypuz',[]),sv=S.get('solved',{});return rush?PUZ:mp.filter(q=>!sv[q.f]).concat(PUZ)}
 const dayPuz=()=>{const d=S.get('pzday',null);return d&&d.d===today()?d.n:0};
-function loadPuzzle(i){missd=false;mode='puzzle';PL=puzList();cur=((i%PL.length)+PL.length)%PL.length;const p=PL[cur],c=new Chess(p.f);reset(p.f,c.turn());setMode();GLOW=[];
+function loadPuzzle(i){missd=false;mode='puzzle';PL=puzList();cur=((i%PL.length)+PL.length)%PL.length;const p=PL[cur];if(p.all)return setPuzzle(p);const c=new Chess(p.f);reset(p.f,c.turn());setMode();GLOW=[];
   const s=S.get('solved',{}),mine=!!p.m;phead();coachSay(pt2(p.t&&p.q?p.t+'.':mine?'Find a better move.':'Find the winning move.',p.q?p.q:mine?'You went wrong here in your own game. Look at checks, captures and threats.':'Tap a piece, then tap where it goes.'),null,{l:`${uc==='w'?'White':'Black'} to move`});
   say(`${p.q?p.q+' ':mine?'A position from your own game. ':''}${uc==='w'?'White':'Black'} to move. Find the best move.`);go()}
 function phead(){const p=PL[cur];if(!p)return;const n=Object.keys(S.get('solved',{})).length,st=S.get('streak',0);
@@ -916,22 +923,28 @@ async function judge(P,mv,uci,id){let good=G.in_checkmate()||uci===P.best,loss=0
 function puzzleHint(){if(!preP||over||busy)return;if(HL>0)return solution();const id=gid;preP.then(P=>{if(id!==gid||over)return;hints++;HL=1;GLOW=[P.best.slice(0,2)];renderBoard();coachSay(pt2(PL[cur].h,'The glowing piece makes the move.'),null,{l:'Hint'});say(PL[cur].h)})}
 function solution(){if(!preP||over)return;if(!rush&&!missd){missd=true;srsMiss(PL[cur])}const id=gid;preP.then(P=>{if(id!==gid||over)return;hints++;HL=2;GLOW=[];ARW=[{u:P.best,c:'#1f8f6b'}];const s=sanOf(P.fen,P.best);renderBoard();coachSay(pt2(moveWords(P.fen,P.best)+'.',`${explain(P.fen,P.best).s[0]} Play it to finish.`),null,{l:'The answer'});say('The answer is '+s)})}
 function nextPuzzle(){if(rush&&Date.now()>rush.end)return;if(pt==='daily')pt='you';if(pt==='you'&&over){const L=puzList(),sv=S.get('solved',{});let i=L.findIndex((q,k)=>k>cur&&!sv[q.f]);if(i<0)i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?cur+1:i);return}loadPuzzle(cur+1)}
-function startRush(){pt='rush';rush={n:0,end:Date.now()+180000};const order=PUZ.map((p,i)=>i).sort(()=>Math.random()-.5);loadPuzzle(order[0]);const t=setInterval(()=>{if(!rush){clearInterval(t);return}phead();if(Date.now()>rush.end){clearInterval(t);const n=rush.n;rush=null;over=true;busy=true;if(n>S.get('rushbest',0))S.set('rushbest',n);pt='you';phead();ARW=[];GLOW=[];renderBoard();coachSay(pt2(`You solved ${n} puzzle${n===1?'':'s'}.`,`Your best is ${S.get('rushbest',0)} in 3 minutes.`),null,{l:'Time',k:'good'});say(`Time. You solved ${n}.`)}},500)}
 /* open the board screen from any page */
-function openBoard(){if(scr==='bs'&&mode==='play'&&!over&&!preview)saveGame();scr='bs';for(const id of['home','ph','learn','me','ed'])$('#'+id).hidden=true;$('#bs').hidden=false;$('#nav').hidden=true;window.scrollTo(0,0)}
-function openPuzzles(k){openBoard();rush=null;pt=k;if(k==='rush')return startRush();const L=puzList(),sv=S.get('solved',{}),i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?0:i)}
+function openBoard(){if(scr==='bs'&&mode==='play'&&!over&&!preview)saveGame();scr='bs';for(const id of['home','ph','learn','me','ed','sub'])$('#'+id).hidden=true;$('#bs').hidden=false;$('#nav').hidden=true;window.scrollTo(0,0)}
+function openPuzzles(k){if(k==='rush')return startRush();if(k==='daily')return startTac({daily:1});if(!S.get('mypuz',[]).some(q=>!S.get('solved',{})[q.f]))return startTac();openBoard();rush=null;pt=k;const L=puzList(),sv=S.get('solved',{}),i=L.findIndex(q=>!sv[q.f]);loadPuzzle(i<0?0:i)}
 
+/*TRAIN*/
 /* drills */
 function loadDrill(i){mode='drill';cur=i;const d=EG[i],c=new Chess(d.f);reset(d.f,c.turn());setMode();go()}
 function drillSheet(){const w=S.get('drills',{});sheet(`<h2>Endgame drills</h2><p class="mut" style="margin:0 0 8px">Win each one against full-strength Stockfish.</p>${EG.map((d,i)=>`<button class="it${w[i]?' dn':''}" data-i="${i}"><i></i>${esc(d.t)}</button>`).join('')}`,b=>{if(b.dataset.i){closeSheet();loadDrill(+b.dataset.i)}})}
 
 /* lessons */
 const stepTask=()=>LS&&LES[LS.i]&&LES[LS.i].s[LS.k]&&LES[LS.i].s[LS.k].k;
-function openLesson(i){newGameFlag=true;if(i>=LES.length){show('learn');toast('You finished the basics course');return}LS={i,k:0,done:false};mode='lesson';lessonGo(0)}
-function lessonGo(k){const L=LES[LS.i];if(k<0)return;if(k>=L.s.length){const d=S.get('lessons',{});d[LS.i]=1;S.set('lessons',d);over=true;busy=true;LS.done=true;strip();coachSay(pt2(L.t+'.',LS.i+1<LES.length?'Next: '+LES[LS.i+1].t+'.':'That was the last basics lesson. Well done.'),null,{l:'Lesson done',k:'good'});say('Lesson complete.');acts();return}
-  LS.k=k;const st=L.s[k],c=new Chess(st.f);reset(st.f,c.turn());setMode();
+function openLesson(i){newGameFlag=true;if(i<0||i>=LES.length){sub('course');toast('You finished the whole course');return}LS={i,k:0,done:false};mode='lesson';lessonGo(0)}
+function lessonGo(k){const L=LES[LS.i];if(k<0)return;if(k>=L.s.length){const d=S.get('lessons',{});d[LS.i]=1;S.set('lessons',d);over=true;busy=true;LS.done=true;strip();{const nx=afterLes(LS.i);coachSay(pt2(L.t+'.',nx>=0?'Next: '+LES[nx].t+'.':'That was the last lesson. You finished the course.'),null,{l:'Lesson done',k:'good'})}mode='lesson';say('Lesson complete.');acts();return}
+  mode='lesson';LS.k=k;const st=L.s[k];if(st.ex)return lessonEx(L,st);const c=new Chess(st.f);reset(st.f,c.turn());setMode();
   const lz=()=>coachSay(st.k?pt2(st.k.p,st.x):pt2(L.t+'.',st.x),null,{l:st.k?'Your task':'Lesson',k:st.k?'good':''});LS.say=lz;lz();say(st.x+(st.k?' '+st.k.p:''));
   if(st.k){renderBoard();acts();prepUser(gid)}else{busy=true;renderBoard();acts()}}
+/* a real position as a lesson step */
+function lessonEx(L,st){const a=st.ex.all,side=new Chess(st.ex.f).turn()==='w'?'b':'w',wd=side==='w'?'White':'Black',th=THM[st.z];
+  lineStart({lesson:1,f:st.ex.f,pre:a[0],mv:a.slice(1),side,mate:true,title:`${chOf(LS.i).t}`,chip:L.t,back:'course',hint:th[1],
+    onTurn(f){coachSay(f?pt2(`Your turn, as ${wd}.`,st.x):pt2('Good. Finish it.','There is one more move to find.'),null,{l:f?'From a real game':'Right',k:'good'});if(f)say(st.x)},
+    onWrong(m){coachSay(pt2('Not that one.',`${m.san} does not work here. ${th[1]}`),null,{l:'Not quite',k:'warn'})},onBack(){coachSay(pt2('Try again.',st.x),null,{l:'Your turn'})},
+    onEnd(){sndEnd(true);coachSay(pt2(th[0]+'.',th[1]),null,{l:'Correct',k:'good'});say('Correct.')},end:()=>ci('lprev','prev','Previous step',LS.k===0)+bt('lnext','Next')+micB()})}
 async function lessonMove(P,mv,uci,id){const t=stepTask();let ok=t.ok.includes(uci);const e=explain(P.fen,uci);
   if(!ok&&t.e){const r=await coachAnalyse(G.fen(),900);if(id!==gid)return;const a=ew(r,G.turn());ok=Math.max(0,uc==='w'?cap(P.ew)-cap(a):cap(a)-cap(P.ew))<=100}
   if(ok){over=true;sndEnd(true);strip();coachSay(pt2(moveWords(P.fen,uci)+'.',t.w),null,{l:'Correct',k:'good'});say('Correct. '+t.w);acts()}
@@ -947,7 +960,7 @@ function askSheet(q,auto){const my=(mode==='play'||mode==='drill')&&canMove(),ro
   <form class="askr" id="askf"><input class="inp" id="askq" type="text" aria-label="Ask about this position" placeholder="Ask about this position" value="${esc(q||'')}" autocomplete="off" enterkeyhint="send">${DICT?`<button type="button" class="ci" id="askmic" aria-label="Ask out loud"><svg class="i" viewBox="0 0 24 24">${IC.mic}</svg></button>`:''}<button type="submit" class="ci" style="background:var(--pr);color:var(--onpr)" aria-label="Ask"><svg class="i" viewBox="0 0 24 24">${IC.next}</svg></button></form>
   <div class="pch" style="overflow-x:auto;scrollbar-width:none">${sug.map(t=>`<button data-q="${esc(t)}" style="white-space:nowrap;flex:none">${esc(t)}</button>`).join('')}</div><div class="ans" id="ans" hidden aria-live="polite"></div>`,
   (b,e)=>{if(e&&e.type!=='click')return;if(b.id==='askmic'){micClick('ask');return}if(b.dataset.q){$('#askq').value=b.dataset.q;runAsk();return}
-    const k=b.dataset.m;if(!k)return;if(k==='more')return detailSheet();closeSheet();if(k==='threat')threats();if(k==='ahead')thinkAhead();if(k==='again')say(lastSay||$('#ctext').textContent,true);if(k==='lessons')show('learn')});
+    const k=b.dataset.m;if(!k)return;if(k==='more')return detailSheet();closeSheet();if(k==='threat')threats();if(k==='ahead')thinkAhead();if(k==='again')say(lastSay||$('#ctext').textContent,true);if(k==='lessons')sub('course')});
   $('#askf').addEventListener('submit',e=>{e.preventDefault();runAsk()});if(auto&&q)runAsk()}
 function askKind(q){const t=q.toLowerCase();
   if(/thinking about|think about|focus|notice|look for|what now/.test(t))return 'think';
@@ -1028,7 +1041,7 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);document.querySelectorAll('.gdx').forEach(x=>x.textContent=gdesc(SET.guide));applyTheme();renderBoard();return}
     if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
     if(k==='test'&&e.type==='click'){if(SET.natural&&PS==='idle')loadPiper(true);say('Knight f3 develops a piece and points at the center. Before you move, always check what your opponent threatens.',true);return}
-    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','dplan','dprog','dhist','srs','srsdone','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start','pzday','streak'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';over=true;if(scr!=='bs')show(scr);return}
+    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','dplan','dprog','prt','prh','tdone','thst','lvtest','ops','opd','fg','vis','visd','dailyd','dhist','srs','srsdone','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start','pzday','streak'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';over=true;if(scr!=='bs')show(scr);return}
     if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();if(k==='voice'&&!b.checked)stopSpeech();if(scr==='bs'){setMode();renderBoard()}if(k==='natural')pvApply();return}
     if(k==='rate'&&e.type==='input'){SET.rate=+b.value;$('#rt').textContent=SET.rate+'×';saveSet();return}
     if(k==='vq'&&e.type==='change'){SET.vq=b.value==='fast'?'fast':'natural';saveSet();pvApply();return}if(k==='name'&&e.type==='input'){SET[k]=b.value;saveSet();$('#meb').textContent=(SET.name||'A')[0].toUpperCase()}},'full')}
@@ -1037,12 +1050,13 @@ $('#meb').onclick=$('#gear').onclick=()=>{unlock();settingsSheet()};
 const vIcon=()=>{for(const id of['#vb1','#vb2']){$(id).classList.toggle('on',SET.voice);$(id).setAttribute('aria-pressed',SET.voice)}vLabel()};
 $('#vb1').onclick=$('#vb2').onclick=()=>{unlock();SET.voice=!SET.voice;saveSet();vIcon();toast(SET.voice?'Coach voice on':'Coach voice off');if(SET.voice)say('Coach voice on.');else stopSpeech()};
 $('#vstat').onclick=()=>{unlock();if(!SET.voice){SET.voice=true;saveSet();vIcon();say('Coach voice on.')}else voiceHelp()};
-function leave(){closeSheet();const m=mode,p=pt;if(m==='puzzle'&&p==='cc'){if(ccB!=='cc'){show(ccB);return}show('learn');if(window.GGA&&GGA.openImport)GGA.openImport();return}show(m==='puzzle'?(p==='try'?'me':'learn'):m==='lesson'||m==='drill'?'learn':m==='review'?'me':'home')}
+function leave(){closeSheet();const m=mode,p=pt;if(m==='line'){const b=X.back||'learn';T=null;if(b==='cc'){show('learn');if(window.GGA&&GGA.openImport)GGA.openImport()}else TBACK(b);return}if(m==='lesson'){sub('course');return}if(m==='drill'){sub('end');return}if(m==='puzzle'&&p==='cc'){if(ccB!=='cc'){show(ccB);return}show('learn');if(window.GGA&&GGA.openImport)GGA.openImport();return}show(m==='puzzle'?(p==='try'?'me':'learn'):m==='lesson'||m==='drill'?'learn':m==='review'?'me':'home')}
 $('#back').onclick=()=>{unlock();stopSpeech();leave()};
 function goHomeAll(){try{stopSpeech()}catch(e){}try{if(!$('#scrim').hidden)closeSheet()}catch(e){}try{window.GGA&&GGA.closeAll()}catch(e){}try{window.GMP&&GMP.close&&GMP.close()}catch(e){}show('home')}
 window.gambitHome=goHomeAll;
 /* used by ga.js (game review and Chess.com import) */
 window.gambitPuzzles=list=>{if(list.length)playSet(list)};
+window.gambitPlayFrom=(fen,side)=>startCustomGame({fen,sfColor:oth(side),style:'balanced',tc:'none',lvl});
 window.gambitSay=t=>say(t,true);window.gambitHush=stopSpeech;
 window.gambitExplain=(fen,u,me)=>{const k=uc;uc=me;try{return explain(fen,u).s}finally{uc=k}};
 
@@ -1062,19 +1076,19 @@ const fsOk=()=>!!(document.documentElement.requestFullscreen||document.documentE
 const fsSync=()=>setTimeout(fitBoard,60);
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>fitBoard());ro.observe($('#bs'));ro.observe($('.side'))}
-function setMode(){const L=mode==='lesson'?LES[LS.i]:null,T=mode==='play'?(customCfg?['Custom position',`Stockfish (${customCfg.sfColor==='w'?'White':'Black'}) · ${cap1(customCfg.style)} · Lvl ${lvl}`]:['Coached game',`Level ${lvl}, ${lvlName(lvl)}`]):mode==='drill'?[EG[cur].t,'Endgame drill']:L?[`Lesson ${LS.i+1} of ${LES.length}`,L.t]:mode==='review'?['Game review',RV.list.length>1?`${RV.i+1} of ${RV.list.length} to fix`:'One thing to fix']:null;
-  if(T){$('#bt').textContent=T[0];$('#bchip').textContent=T[1]}$('#evs').hidden=!(SET.evbar&&(mode==='play'||mode==='drill'));$('#nav').hidden=true;$('#menu').hidden=!(mode==='play'||mode==='drill');$('#more').hidden=mode==='review';$('#bs').dataset.m=mode;navSel()}
-function navSel(){document.querySelectorAll('.nv').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===scr))}
+function setMode(){const L=mode==='lesson'?LES[LS.i]:null,T=mode==='play'?(customCfg?['Custom position',`Stockfish (${customCfg.sfColor==='w'?'White':'Black'}) · ${cap1(customCfg.style)} · Lvl ${lvl}`]:['Coached game',`Level ${lvl}, ${lvlName(lvl)}`]):mode==='drill'?[EG[cur].t,'Endgame drill']:L?[chOf(LS.i).t,L.t]:mode==='review'?['Game review',RV.list.length>1?`${RV.i+1} of ${RV.list.length} to fix`:'One thing to fix']:null;
+  if(T){$('#bt').textContent=T[0];$('#bchip').textContent=T[1]}$('#evs').hidden=!(SET.evbar&&(mode==='play'||mode==='drill'));$('#nav').hidden=true;$('#menu').hidden=!(mode==='play'||mode==='drill');$('#more').hidden=mode==='review'||mode==='line';$('#bs').dataset.m=mode;navSel()}
+function navSel(){document.querySelectorAll('.nv').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===(scr==='sub'?'learn':scr)))}
 function show(s){$('#toast').hidden=true;if(scr==='bs'&&mode==='play'&&!over){if(preview){G.undo();preview=null;if(CK&&CK.paused)CK.paused=false;closeSheet()}saveGame()}
   if(s==='play'){const was=mode==='play'&&scr==='bs';openBoard();if(!was){if(!restore())newGame();else{setMode();go()}}return}
-  gid++;stopEng();LV=null;rush=null;stopSpeech();scr=s;for(const id of['home','ph','bs','learn','me','ed'])$('#'+id).hidden=id!==s;$('#nav').hidden=s==='ed';navSel();window.scrollTo(0,0);$('#'+s).scrollTop=0;
-  if(s==='home')drawHome();if(s==='ph')drawPlay();if(s==='learn')drawLearn();if(s==='me'){drawMe();homeRank()}if(s==='ed')drawEditor()}
+  gid++;stopEng();LV=null;rush=null;stopSpeech();scr=s;for(const id of['home','ph','bs','learn','me','ed','sub'])$('#'+id).hidden=id!==s;T=null;$('#nav').hidden=s==='ed';navSel();window.scrollTo(0,0);$('#'+s).scrollTop=0;
+  if(s==='home')drawHome();if(s==='ph')drawPlay();if(s==='learn')drawLearn();if(s==='me'){drawMe();homeRank()}if(s==='sub')drawSub();if(s==='ed')drawEditor()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('.nv');if(b){unlock();show(b.dataset.go)}});
 const bigMini=fen=>mini(fen,350);
 /* ===== puzzles that come back: a missed puzzle returns after 1 day, then 3, then 7. A clean answer moves it on, a miss starts it again ===== */
 const GAP=[1,3,7],dayPlus=n=>{const d=new Date();d.setHours(12);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dueList=()=>{const q=S.get('srs',{}),t=today();return Object.keys(q).filter(f=>q[f].d<=t).sort((a,b)=>q[a].d<q[b].d?-1:q[a].d>q[b].d?1:0).map(f=>({...q[f].p,f}))};
-function srsMiss(p){const q=S.get('srs',{}),o=q[p.f];q[p.f]={s:0,d:dayPlus(GAP[0]),p:{t:p.t,q:p.q,h:p.h,m:p.m},n:(o?o.n:0)+1};
+function srsMiss(p){const q=S.get('srs',{}),o=q[p.f];q[p.f]={s:0,d:dayPlus(GAP[0]),p:{t:p.t,q:p.q,h:p.h,m:p.m,...(p.all?{all:p.all,th:p.th,r:p.r,id:p.id}:{})},n:(o?o.n:0)+1};
   const k=Object.keys(q);if(k.length>200)k.sort((a,b)=>q[a].d<q[b].d?1:-1).slice(200).forEach(f=>delete q[f]);S.set('srs',q);return 'This one comes back tomorrow.'}
 function srsHit(p){const q=S.get('srs',{}),o=q[p.f];if(!o||o.d>today())return '';
   if(o.s+1>=GAP.length){delete q[p.f];S.set('srs',q);S.set('srsdone',S.get('srsdone',0)+1);return 'Right three times in a row. You have learned this one.'}
@@ -1084,29 +1098,36 @@ const FOCUS={hang:['Keep every piece safe','leaving pieces to be taken','Before 
   free:['Take what is free','missing free material','Before each move, look at everything you can capture.'],missmate:['Finish with checkmate','missing checkmate','Before each move, look at every check you have.'],mate:['Guard your king','walking into checkmate','Before each move, look at every check they have.'],
   plan:['Make every move count','letting the position slip','Before each move, find your worst piece and improve it.']};
 const OWNM={missed:'free',king:'mate'};
-const prog=()=>{const p=S.get('dprog',null);return p&&p.d===today()?p:{d:today(),rep:0,foc:0}};
-const bumpProg=k=>{const p=prog();p[k]++;S.set('dprog',p)};
+const prog=()=>{const p=S.get('dprog',null);return p&&p.d===today()?p:{d:today(),rep:0,foc:0,tac:0}};
+const bumpProg=k=>{const p=prog();p[k]=(p[k]||0)+1;S.set('dprog',p)};
 const nPuz=n=>n+' puzzle'+(n===1?'':'s');
 function planBuild(){const G=window.GGA&&GGA.plan?GGA.plan():null,own=G&&G.n>=3,sv=S.get('solved',{}),les=S.get('lessons',{}),w=S.get('drills',{}),it=[],due=dueList().length;
   let k=null,cnt=0,foc=[];
   if(own){const T=G.types.filter(t=>t.k!=='plan'&&t.z.length).concat(G.types.filter(t=>t.k==='plan'&&t.z.length))[0]||G.types[0];if(T){k=T.k;cnt=T.n;foc=T.z}}
-  else{const mo=S.get('motifs',{}),t=Object.keys(mo).sort((a,b)=>mo[b]-mo[a])[0];if(t){k=OWNM[t]||t;cnt=mo[t]}foc=S.get('mypuz',[]).filter(q=>!sv[q.f]);if(!foc.length)foc=PUZ.filter(q=>!sv[q.f])}
+  else{const mo=S.get('motifs',{}),t=Object.keys(mo).sort((a,b)=>mo[b]-mo[a])[0];if(t){k=OWNM[t]||t;cnt=mo[t]}foc=S.get('mypuz',[]).filter(q=>!sv[q.f])}
   if(!FOCUS[k])k=k?'plan':null;const F=k?FOCUS[k]:null;
   if(due)it.push({k:'rep',n:Math.min(due,10),t:`Repeat ${nPuz(Math.min(due,10))} you missed`});
-  if(foc.length)it.push({k:'foc',n:Math.min(foc.length,5),z:foc.slice(0,5).map(q=>({f:q.f,t:q.t,q:q.q,h:q.h,m:q.m})),t:own?`Solve ${nPuz(Math.min(foc.length,5))} about ${F[1]}`:`Solve ${nPuz(Math.min(foc.length,5))}`});
-  const nl=LES.findIndex((_,i)=>!les[i]),nd=EG.findIndex((_,i)=>!w[i]),endFirst=nd>=0&&(k==='missmate'||(own&&G.weak==='end'));
-  if(nl>=0&&!endFirst)it.push({k:'les',i:nl,t:`Lesson ${nl+1}: ${LES[nl].t}`});else if(nd>=0)it.push({k:'dr',i:nd,t:`Endgame drill: ${EG[nd].t}`});
+  if(foc.length)it.push({k:'foc',n:Math.min(foc.length,5),z:foc.slice(0,5).map(q=>({f:q.f,t:q.t,q:q.q,h:q.h,m:q.m})),t:F?`Solve ${nPuz(Math.min(foc.length,5))} about ${F[1]}`:`Solve ${nPuz(Math.min(foc.length,5))}`});
+  else it.push(prt().n?{k:'tac',n:5,t:'Solve 5 puzzles at your level'}:{k:'lv',t:'Find your puzzle level'});
+  const nl=nextLes(),nd=EG.findIndex((_,i)=>!w[i]),endFirst=nd>=0&&nd<5&&(k==='missmate'||(own&&G.weak==='end'));
+  if(nl>=0&&!endFirst)it.push({k:'les',i:nl,t:'Lesson: '+LES[nl].t});else if(nd>=0)it.push({k:'dr',i:nd,t:'Endgame: '+EG[nd].t});
+  /* one more thing, different every day: a line that is due, a new line, an endgame, board vision or a famous game */
+  {const dy=Math.floor(new Date(today()+'T12:00:00')/864e5),od=opDue()[0],os=S.get('ops',{}),on=opAll().find(x=>!os[x.k]&&(Object.keys(os).length||x.a===0)),gi=FG.findIndex((_,i)=>S.get('fg',{})[i]==null),basics=CH[0].l.every(i=>les[i]);
+    const o=[()=>on&&basics&&{k:'op',a:on.a,i:on.i,l:1,t:`Opening: ${OPN[on.a].t}`},()=>({k:'vi',t:'30 seconds of board vision'}),()=>nd>=0&&basics&&{k:'dr',i:nd,t:'Endgame: '+EG[nd].t},()=>gi>=0&&basics&&{k:'fg',i:gi,t:'Famous game: '+FG[gi].t}];
+    let x=own&&!prt().n?{k:'lv',t:'Find your puzzle level'}:od?{k:'op',a:od.a,i:od.i,t:`Repeat your opening: ${OPN[od.a].t}`}:null;for(let q=0;q<4&&!x;q++){x=o[(dy+q)%4]();if(x&&it.some(y=>y.k===x.k))x=null}if(x)it.push(x)}
   it.push({k:'pl',t:`Play 1 coached game${own&&G.side?' as '+(G.side==='w'?'White':'Black'):''}`});
   if(!own||G.age>=3)it.push({k:'cc',t:own?'Check your new Chess.com games':'Add your Chess.com games'});
   return{d:today(),src:own?'own':'gen',h:F?F[0]:'Look before you move',tip:F?F[2]:'Before each move, look at checks, captures and threats.',
     why:F&&cnt?(own?`Your games show ${F[1]} ${cnt} time${cnt===1?'':'s'} in ${G.n} checked games.`:`Your coached games show ${F[1]} ${cnt} time${cnt===1?'':'s'}.`):'Add your Chess.com games and this plan will use your own mistakes.',it}}
 function plan(){let p=S.get('dplan',null);const rdy=window.GGA&&GGA.plan;if(p&&p.d===today()&&!(p.src==='gen'&&rdy&&GGA.plan().n>=3))return p;p=planBuild();if(rdy)S.set('dplan',p);return p}
-function taskDone(x){if(x.x!=null)return x.x;const g=prog();return x.k==='rep'?g.rep>=x.n||!dueList().length:x.k==='foc'?g.foc>=x.n:x.k==='les'?!!S.get('lessons',{})[x.i]:x.k==='dr'?!!S.get('drills',{})[x.i]:x.k==='pl'?S.get('games',[]).some(q=>q.d===today()):x.k==='cc'?!!(window.GGA&&GGA.plan&&GGA.plan().n>=3&&GGA.plan().age<1):false}
+function taskDone(x){if(x.x!=null)return x.x;const g=prog();return x.k==='rep'?g.rep>=x.n||!dueList().length:x.k==='foc'?g.foc>=x.n:x.k==='les'?!!S.get('lessons',{})[x.i]:x.k==='dr'?!!S.get('drills',{})[x.i]:x.k==='tac'?(g.tac||0)>=x.n:x.k==='lv'?!!S.get('lvtest',null):x.k==='op'?S.get('opd','')===today()&&!!S.get('ops',{})[opsKey(x.a,x.i)]:x.k==='vi'?S.get('visd','')===today():x.k==='fg'?S.get('fg',{})[x.i]!=null:x.k==='pl'?S.get('games',[]).some(q=>q.d===today()):x.k==='cc'?!!(window.GGA&&GGA.plan&&GGA.plan().n>=3&&GGA.plan().age<1):false}
 function taskGo(x){if(x.k==='rep'){const L=dueList().slice(0,Math.max(1,x.n-prog().rep));if(L.length)playSet(L,'Coming back','rep','home');else toast('Nothing left to repeat today')}
   else if(x.k==='foc'){const sv=S.get('solved',{}),L=x.z.filter(q=>!sv[q.f]);playSet(L.length?L:x.z,'Today’s puzzles','foc','home')}
+  else if(x.k==='tac')startTac({back:'home'});else if(x.k==='lv')startTest('home');else if(x.k==='op')startOpen(x.a,x.i,!S.get('ops',{})[opsKey(x.a,x.i)],'home');else if(x.k==='vi')sub('vision');else if(x.k==='fg')startGame(x.i,'home');
   else if(x.k==='les')openLessonScr(x.i);else if(x.k==='dr'){openBoard();loadDrill(x.i)}else if(x.k==='cc'){if(window.GGA)GGA.openImport()}else show('ph')}
-const taskBtn=x=>({rep:'Repeat them',foc:'Solve puzzles',les:'Start the lesson',dr:'Start the drill',cc:'Get my games'})[x.k]||'Choose a game';
-const taskPic=x=>x.k==='rep'?(dueList()[0]||PUZ[0]).f:x.k==='foc'?(x.z.find(q=>!S.get('solved',{})[q.f])||x.z[0]).f:x.k==='les'?LES[x.i].s[LES[x.i].s.length-1].f:x.k==='dr'?EG[x.i].f:START;
+const taskBtn=x=>({rep:'Repeat them',foc:'Solve puzzles',les:'Start the lesson',dr:'Start the drill',cc:'Get my games',tac:'Solve puzzles',lv:'Find my level',op:'Play the opening',vi:'Start',fg:'Play the game'})[x.k]||'Choose a game';
+const openPic=m=>{const c=new Chess();m.split(' ').forEach(v=>c.move(v));return c.fen()},lesPic=L=>{for(let i=L.s.length-1;i>=0;i--)if(L.s[i].f)return L.s[i].f;return L.s[0].ex.f};
+const taskPic=x=>x.k==='rep'?(dueList()[0]||PUZ[0]).f:x.k==='foc'?(x.z.find(q=>!S.get('solved',{})[q.f])||x.z[0]).f:x.k==='les'?lesPic(LES[x.i]):x.k==='dr'?EG[x.i].f:x.k==='op'?openPic(OPN[x.a].l[x.i].m):START;
 function dayMark(P){const n=P.it.filter(taskDone).length,h=S.get('dhist',{});if(n||h[today()]){h[today()]=[n,P.it.length];const k=Object.keys(h).sort().slice(-60),o={};k.forEach(d=>o[d]=h[d]);S.set('dhist',o)}return n}
 function drawHome(){const P=plan(),dn=P.it.map(taskDone),nd=dayMark(P),nx=dn.indexOf(false),sg=S.get('game',null);let hero;
   if(sg&&sg.moves&&sg.moves.length){const c=new Chess();sg.moves.forEach(u=>c.move(U(u)));hero=`<section class="hero"><div class="pic mid">${bigMini(c.fen())}</div><div class="in"><p class="lab" style="margin:0">Your game is waiting</p><h2>${c.turn()===sg.uc?'It is your move':'Stockfish is thinking'}</h2><p>Level ${sg.lvl}, move ${Math.floor(sg.moves.length/2)+1}.</p><button class="bt" data-h="play">Continue the game</button></div></section>`}
@@ -1130,14 +1151,13 @@ function drawPlay(){const sg=S.get('game',null),live=!!(sg&&sg.moves&&sg.moves.l
   if(k==='start'){const sg=S.get('game',null);startNew(b,!!(sg&&sg.moves&&sg.moves.length),()=>({d:today(),l:sg.lvl,r:'Loss',a:avg(sg.acc||{}),b:(sg.tally||{}).B||0,m:(sg.tally||{}).M||0}))}
   if(k==='setup')openEditor();if(k==='friend'&&window.GMP)GMP.open();if(k==='rank'&&window.GGA)GGA.openLeaderboard();if(k==='cc'&&window.GGA)GGA.openImport();if(k==='an'&&window.GGA)GGA.openAnalyze({})};$('#phw').addEventListener('click',on);$('#phw').addEventListener('input',on)}
 function openLessonScr(i){openBoard();openLesson(Math.max(0,i))}
-function drawLearn(){const srs=Object.keys(S.get('srs',{})).length,due=dueList().length,lrn=S.get('srsdone',0),les=S.get('lessons',{}),w=S.get('drills',{}),mo=S.get('motifs',{}),n=LES.filter((_,i)=>les[i]).length,nl=LES.findIndex((_,i)=>!les[i]),sv=S.get('solved',{}),mine=S.get('mypuz',[]).filter(q=>!sv[q.f]).length,dl=PUZ[Math.floor(new Date(today()+'T00:00:00')/864e5)%PUZ.length],tot=Object.values(mo).reduce((a,b)=>a+b,0);
-  $('#learnw').innerHTML=`<div class="fl"><p class="lab">Puzzles</p><div class="tiles"><button data-pz="you"><b>For you</b><small>${mine?mine+' from your mistakes':'Find the winning move'}</small></button><button data-pz="daily"><b>Daily</b><small>${sv[dl.f]?'Solved':'One a day'}</small></button><button data-pz="rush"><b>Rush</b><small>3 minutes, best ${S.get('rushbest',0)}</small></button></div>${lrow('cc','list','From Chess.com games','Puzzles from the games you played')}${srs||lrn?lrow('rep','undo','Puzzles that come back',`${due?due+' ready now':'None due today'}, ${srs-due} waiting${lrn?', '+lrn+' learned':''}`):''}</div>
-  <section class="card"><p class="lab" style="display:flex;justify-content:space-between"><span>Basics course</span><span>${n} of ${LES.length}</span></p><div class="pbar"><i style="width:${Math.round(n/LES.length*100)}%"></i></div><h2>${nl>=0?esc(LES[nl].t):'You finished the course'}</h2>${nl>=0?`<button class="bt" data-l="${nl}">Start lesson ${nl+1}</button>`:''}
-  <details class="lst"><summary>See all lessons</summary>${LES.map((l,i)=>`<button class="it${les[i]?' dn':''}" data-l="${i}"><i></i>${i+1}. ${esc(l.t)}</button>`).join('')}</details></section>
-  <div><p class="lab" style="margin-bottom:4px">Endgame drills</p>${EG.map((e,i)=>`<button class="it${w[i]?' dn':''}" data-d="${i}"><i></i>${esc(e.t)}</button>`).join('')}</div>
-  ${tot?`<section class="card"><p class="lab">Mistakes you repeat</p>${Object.keys(MOT).filter(k=>mo[k]).sort((a,b)=>mo[b]-mo[a]).map(k=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${esc(MOT[k])}</span><b>${mo[k]}</b></div><div class="pbar"><i style="width:${Math.round(mo[k]/tot*100)}%;background:var(--mit)"></i></div></div>`).join('')}</section>`:''}
+function drawLearn(){const srs=Object.keys(S.get('srs',{})).length,due=dueList().length,lrn=S.get('srsdone',0),d=lesDone(),n=ORD.filter(i=>d[i]).length,nl=nextLes(),p=prt(),w=S.get('drills',{}),od=opDue().length;
+  $('#learnw').innerHTML=`<section class="card"><p class="lab" style="display:flex;justify-content:space-between"><span>Puzzles</span><span>${p.n?'Level '+p.r:''}</span></p><h2>${p.n?'Puzzles at your level':'Find your puzzle level'}</h2><button class="bt" data-go2="${p.n?'tac':'test'}">${p.n?'Solve puzzles':'Take the short test'}</button></section>
+  <div class="tiles"><button data-go2="themes"><b>Themes</b><small>${THK.length} ideas</small></button><button data-pz="daily"><b>Daily</b><small>${S.get('dailyd','')===today()?'Solved':'One a day'}</small></button><button data-pz="rush"><b>Rush</b><small>3 minutes, best ${S.get('rushbest',0)}</small></button></div>
+  <section class="card"><p class="lab" style="display:flex;justify-content:space-between"><span>Course</span><span>${n} of ${ORD.length}</span></p><div class="pbar"><i style="width:${Math.round(n/ORD.length*100)}%"></i></div><h2>${nl>=0?esc(LES[nl].t):'You finished the course'}</h2>${nl>=0?`<div class="mut">${chOf(nl).t}</div><button class="bt" data-les="${nl}">Start the lesson</button>`:''}<button class="lk" data-go2="course">All lessons</button></section>
+  <div>${lrow('rep','undo','Puzzles that come back',srs||lrn?`${due?due+' ready now':'None due today'}, ${srs-due} waiting${lrn?', '+lrn+' learned':''}`:'The ones you miss return until you know them')}${lrow('cc','list','From Chess.com games','Puzzles from the games you played')}${lrow('open','book','Openings',od?od+' line'+(od===1?'':'s')+' to repeat today':OPN.length+' openings, '+opKnown()+' of '+opAll().length+' lines known')}${lrow('end','flag','Endgames',EG.filter((_,i)=>w[i]).length+' of '+EG.length+' won')}${lrow('games','cup','Famous games','Find the moves of the masters')}${lrow('vision','eye','Board vision','Know every square at a glance')}</div>
   <section class="card"><p class="lab">Your last 7 days</p><div class="days">${weekHtml()}</div></section>`}
-$('#learnw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.l==='rep'){const L=dueList();if(L.length)playSet(L,'Coming back','rep','learn');else toast('Nothing to repeat today. Come back tomorrow.')}else if(b.dataset.l==='cc'){if(window.GGA)GGA.openImport()}else if(b.dataset.l)openLessonScr(+b.dataset.l);else if(b.dataset.d){openBoard();loadDrill(+b.dataset.d)}else if(b.dataset.pz)openPuzzles(b.dataset.pz)});
+$('#learnw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const g2=b.dataset.go2;if(g2){if(g2==='tac')startTac();else if(g2==='test')startTest();else sub(g2);return}if(b.dataset.les){openLessonScr(+b.dataset.les);return}if(SUBT[b.dataset.l]){sub(b.dataset.l);return}if(b.dataset.l==='rep'){const L=dueList();if(L.length)playSet(L,'Coming back','rep','learn');else toast('Nothing to repeat today. Come back tomorrow.')}else if(b.dataset.l==='cc'){if(window.GGA)GGA.openImport()}else if(b.dataset.l)openLessonScr(+b.dataset.l);else if(b.dataset.d){openBoard();loadDrill(+b.dataset.d)}else if(b.dataset.pz)openPuzzles(b.dataset.pz)});
 function evGraph(ev){const n=Math.max(2,ev.length),pts=ev.map((v,i)=>`${(i*356/(n-1)).toFixed(1)} ${(40-Math.max(-5,Math.min(5,(v??0)/100))*7.2).toFixed(1)}`);
   return `<svg viewBox="0 0 356 80" style="width:100%;height:auto;display:block" role="img" aria-label="Who was ahead during the game. White is ahead above the line."><rect width="356" height="80" rx="10" fill="#2a2f36"/>${pts.length?`<path d="M0 80 L${pts.join(' L')} L${((ev.length-1)*356/(n-1)).toFixed(1)} 80 Z" fill="#e6e8eb"/>`:''}<line x1="0" y1="40" x2="356" y2="40" stroke="#7d8590" stroke-dasharray="3 3"/></svg>`}
 const RES={Win:['Won','var(--pr)'],Loss:['Lost','var(--mit)'],Draw:['Draw','var(--mut)']};
@@ -1147,10 +1167,11 @@ function drawMe(){const L=S.get('last',null),g=S.get('games',[]),l5=g.slice(-5),
   else h+='<section class="card"><h2>No games yet</h2><div style="color:#c9ced4">Finish a coached game and I will show you the one mistake worth fixing.</div><button class="bt" data-y="ph">Choose a game</button></section>';
   h+=`<div class="nums"><div><b id="rkv">500</b><span>Rating</span></div><div><b>${l5.length?(l5.reduce((s,x)=>s+(+x.b||0),0)/l5.length).toFixed(1):'–'}</b><span>Blunders a game</span></div><div><b>${S.get('streak',0)}</b><span>Puzzle streak</span></div></div>`;
   if(top)h+=`<section class="card" style="gap:8px"><p class="lab">Mistake you repeat most</p><div style="font-size:18px;font-weight:700;line-height:1.3">${esc(MOT[top])}</div><button class="bt ton" data-y="pz" style="margin-top:4px">Practice it</button></section>`;
+  h+=`<section class="card" style="gap:4px"><p class="lab">Your skills</p>${skillBars()}</section>`;
   if(g.length)h+=`<div><p class="lab">Recent games</p>${g.slice(-10).reverse().map(x=>{const r=RES[x.r]||['–','var(--mut)'];return `<div class="gm"><b style="color:${r[1]}">${r[0]}</b><span>Coach, level ${+x.l}</span><em>${x.a!=null?+x.a+'%':''}</em></div>`}).join('')}</div>`;
-  h+=`<div>${lrow('rank','cup','Rankings','See where you stand','rkl')}${L&&L.pgn?lrow('copy','list','Copy the last game','As PGN, for any chess site'):''}</div>`;$('#mew').innerHTML=h}
+  h+=`<div>${lrow('rank','cup','Rankings','See where you stand','rkl')}${L&&L.pgn?lrow('copy','list','Copy the last game','As PGN, for any chess site'):''}${lrow('bk','undo','Save or move your progress',S.get('bkd',null)?'Last saved '+S.get('bkd',''):'Make a backup of everything')}</div>`;$('#mew').innerHTML=h}
 function homeRank(){if(!window.GGA||!GGA.mine||!$('#rkv'))return;GGA.mine().then(m=>{const v=$('#rkv'),t=$('#rkl');if(!v||!m||!m.ok||!m.card)return;v.textContent=m.card.rating;if(t)t.textContent=m.card.rank?`You are number ${m.card.rank} of ${m.card.total}`:'Play a ranked game to get on the list'}).catch(()=>{})}
-$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L=S.get('last',null),y=b.dataset.y||b.dataset.l;if(y==='review')startReview(0);if(y==='an'&&L)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});if(y==='ph')show('ph');if(y==='pz')openPuzzles('you');if(y==='rank')GGA.openLeaderboard();if(y==='copy'&&L)GGA.copy(L.pgn,'Copied')});
+$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L=S.get('last',null),y=b.dataset.y||b.dataset.l;if(b.dataset.sk){goSkill(b.dataset.sk);return}if(y==='bk')backupSheet();if(y==='review')startReview(0);if(y==='an'&&L)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});if(y==='ph')show('ph');if(y==='pz')openPuzzles('you');if(y==='rank')GGA.openLeaderboard();if(y==='copy'&&L)GGA.copy(L.pgn,'Copied')});
 
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
@@ -1310,7 +1331,7 @@ $('#edw').addEventListener('input',e=>{
 (function(){let TG=null;
   const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy||!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform&&window.Telegram.WebApp.platform!=='unknown')}catch(e){return false}};
   function syncBack(){if(!TG||!TG.BackButton)return;try{const open=!$('#scrim').hidden||scr!=='home';open?TG.BackButton.show():TG.BackButton.hide()}catch(e){}}
-  function onBack(){try{if(!$('#scrim').hidden)closeSheet();else if(scr==='bs')leave();else if(scr==='ed')show(ED.back||'home');else if(scr!=='home')show('home')}catch(e){}syncBack()}
+  function onBack(){try{if(!$('#scrim').hidden)closeSheet();else if(scr==='bs')leave();else if(scr==='ed')show(ED.back||'home');else if(scr==='sub')show('learn');else if(scr!=='home')show('home')}catch(e){}syncBack()}
   window.tgHaptic=(k,style)=>{if(!TG||!TG.HapticFeedback)return;try{k==='n'?TG.HapticFeedback.notificationOccurred(style):TG.HapticFeedback.impactOccurred(style)}catch(e){}};
   function start(w){TG=w;try{w.ready();w.expand()}catch(e){}
     try{w.setHeaderColor&&w.setHeaderColor('#0f1114');w.setBackgroundColor&&w.setBackgroundColor('#0f1114');w.setBottomBarColor&&w.isVersionAtLeast('7.10')&&w.setBottomBarColor('#0f1114')}catch(e){}

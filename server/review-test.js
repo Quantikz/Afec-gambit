@@ -26,7 +26,7 @@ assert.strictEqual(K.gameRating(50,8,300,300),null);assert(K.gameRating(20,40,30
   await new Promise(r=>s.listen(0,'127.0.0.1',r));process.env.CC_BASE='http://127.0.0.1:'+s.address().port+'/';const cc=require('./chesscom.js');
   const R=await Promise.all([cc.handle('Abc/games/2024/01'),cc.handle('abc/games/2024/01'),cc.handle('abc/games/archives'),cc.handle('abc/stats')]);
   assert.strictEqual(hits,3);assert.strictEqual(max,1);ok('importer: serial and cached');
-  assert(/1\. e4 e5 1-0/.test(R[0].games[0].pgn),R[0].games[0].pgn);assert(!R[0].games[0].tcn);ok('importer: clock comments removed');
+  assert(/1\. e4 e5 1-0/.test(R[0].games[0].pgn),R[0].games[0].pgn);assert(!R[0].games[0].tcn);assert.deepStrictEqual(R[0].games[0].clk,[599,598]);ok('importer: clock comments removed');
   await assert.rejects(cc.handle('ghost/games/archives'),e=>e.http===404);
   for(const p of ['../x/stats','abc/../../y','abc/games/2024/13','a b/stats','abc','abc/clubs'])await assert.rejects(cc.handle(p),e=>e.http===400);assert.strictEqual(hits,4);ok('importer: only known URL shapes go out');
   s.close();console.log('ALL PASS')})().catch(e=>{console.error('FAIL',e);process.exit(1)});
