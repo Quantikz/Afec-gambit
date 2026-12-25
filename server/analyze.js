@@ -6,6 +6,7 @@ const {spawn}=require('child_process'),crypto=require('crypto');
 const fsx=require('fs');const SFB='/opt/afec-gambit/bin/';
 const pickBin=()=>['stockfish19','stockfish18','stockfish17'].map(n=>SFB+n).find(p=>fsx.existsSync(p))||SFB+'stockfish17';
 const {Chess}=require('../chess.js');
+const K=require('./classify.js'),OPEN=(()=>{try{const o=require('./openings.json');return {b:new Set(o.b),n:o.n}}catch(e){return {b:new Set(),n:{}}}})();
 const CFG={bin:process.env.SF_BIN||pickBin(),nice:process.env.AN_NICE||'15',conc:+process.env.AN_CONC||2,maxQueue:+process.env.AN_QUEUE||6,
   hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,jobMs:+process.env.AN_JOB_MS||110000,maxPlies:300};
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -39,53 +40,68 @@ class SF{constructor(){this.buf='';this.waiters=[];this.dead=false;
     this.p.on('error',()=>{this.dead=true;this.flush(new Error('engine failed to start'))});this.p.on('close',()=>{this.dead=true;this.flush(new Error('engine stopped'))});
     this.cur=null}
   flush(err){const w=this.waiters.splice(0);for(const x of w)x.rej(err)}
-  line(l){for(const w of [...this.waiters]){if(w.test(l)){this.waiters.splice(this.waiters.indexOf(w),1);w.res(l)}}if(this.cur&&l.startsWith('info ')&&/ score /.test(l)&&!/ (lowerbound|upperbound) /.test(l))this.cur.info=l}
+  line(l){for(const w of [...this.waiters]){if(w.test(l)){this.waiters.splice(this.waiters.indexOf(w),1);w.res(l)}}if(this.cur&&l.startsWith('info ')&&/ score /.test(l)&&!/ (lowerbound|upperbound) /.test(l)){const m=/ multipv (\d+)/.exec(l);this.cur.info[m?+m[1]:1]=l}}
   send(s){if(!this.dead)this.p.stdin.write(s+'\n')}
   until(test,ms){return new Promise((res,rej)=>{const w={test,res,rej};this.waiters.push(w);setTimeout(()=>{const i=this.waiters.indexOf(w);if(i>=0){this.waiters.splice(i,1);rej(new Error('engine timeout'))}},ms)})}
-  async init(){this.send('uci');await this.until(l=>l==='uciok',8000);this.send('setoption name Threads value 1');this.send('setoption name Hash value '+CFG.hash);this.send('setoption name UCI_AnalyseMode value true');this.send('isready');await this.until(l=>l==='readyok',8000)}
-  async search(fen,depth){this.cur={info:null};this.send('position fen '+fen);this.send('go depth '+depth+' movetime '+CFG.posMs);
+  async init(){this.send('uci');await this.until(l=>l==='uciok',8000);this.send('setoption name Threads value 1');this.send('setoption name Hash value '+CFG.hash);this.send('setoption name MultiPV value 2');this.send('isready');await this.until(l=>l==='readyok',8000)}
+  async search(fen,depth){this.cur={info:{}};this.send('position fen '+fen);this.send('go depth '+depth+' movetime '+CFG.posMs);
     const bm=await this.until(l=>l.startsWith('bestmove'),CFG.posMs+8000);const info=this.cur.info;this.cur=null;
-    const best=bm.split(/\s+/)[1];let cp=null,mate=null;
-    if(info){const m=/ score (cp|mate) (-?\d+)/.exec(info);if(m){if(m[1]==='cp')cp=+m[2];else mate=+m[2]}}
-    return {best:best&&best!=='(none)'?best:null,cp,mate}}
+    const best=bm.split(/\s+/)[1],rd=l=>{if(!l)return null;const m=/ score (cp|mate) (-?\d+)/.exec(l),pv=(/ pv (.+)$/.exec(l)||[,''])[1].split(/\s+/).filter(Boolean);return m?{cp:m[1]==='cp'?+m[2]:null,mate:m[1]==='mate'?+m[2]:null,pv}:null};
+    const L=[rd(info[1]),rd(info[2])],top=L[0]||{cp:null,mate:null,pv:[]};
+    return {best:best&&best!=='(none)'?best:null,cp:top.cp,mate:top.mate,pv:top.pv,second:L[1]}}
   close(){try{this.send('quit')}catch(e){}try{this.p.kill('SIGKILL')}catch(e){}}}
 /* ---- scoring ---- */
 const CAP=1000;
 const wpOf=e=>{if(e.mate!=null)return e.mate>0?100:e.mate<0?0:50;const cp=Math.max(-CAP,Math.min(CAP,e.cp));return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1)};
 const cpOf=e=>e.mate!=null?(e.mate>0?CAP:-CAP):Math.max(-CAP,Math.min(CAP,e.cp));
 const moveAcc=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669));
-function classify(drop,isBest){if(isBest)return 'best';if(drop<5)return 'good';if(drop<10)return 'inaccuracy';if(drop<20)return 'mistake';return 'blunder'}
 async function run(game,depth){
   const sf=new SF();const killer=setTimeout(()=>sf.close(),CFG.jobMs);
-  try{await sf.init();const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ev=[],bests=[];
-    for(let i=0;i<fens.length;i++){const c=new Chess(fens[i]),turn=c.turn();let e,best=null;
+  try{await sf.init();const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ev=[],bests=[],alts=[],pvs=[];
+    for(let i=0;i<fens.length;i++){const c=new Chess(fens[i]),turn=c.turn();let e,best=null,alt=null,pv=[];
       if(c.in_checkmate())e={cp:turn==='w'?-CAP:CAP,mate:null,term:'mate'};
       else if(c.game_over())e={cp:0,mate:null,term:'draw'};
-      else{const r=await sf.search(fens[i],depth);best=r.best;const sg=turn==='w'?1:-1;
+      else{const r=await sf.search(fens[i],depth);best=r.best;pv=r.pv&&r.pv[0]===best?r.pv:[best];const sg=turn==='w'?1:-1;if(r.second)alt={u:r.second.pv[0],...(r.second.mate!=null?{cp:null,mate:r.second.mate*sg}:{cp:(r.second.cp||0)*sg,mate:null})};
         e=r.mate!=null?{cp:null,mate:r.mate*sg}:{cp:(r.cp||0)*sg,mate:null}}
-      ev.push(e);bests.push(best)}
-    return {ev,bests,fens}}
+      ev.push(e);bests.push(best);alts.push(alt);pvs.push(pv)}
+    return {ev,bests,alts,pvs,fens}}
   finally{clearTimeout(killer);sf.close()}}
+const sansOf=(fen,pv,n)=>{const c=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push(m.san)}return o};
+const r1=x=>Math.round(x*10)/10;
+/* opening until the book ends or move 10, endgame once 6 or fewer pieces (not counting kings and pawns) are left */
+function phaseOf(fen,ply,bookEnd){const n=(fen.split(' ')[0].match(/[nbrq]/gi)||[]).length;return n<=6?'end':ply<Math.max(20,bookEnd)?'open':'mid'}
 function build(game,r,depth){
-  const sides={w:{acc:[],loss:[],n:{best:0,good:0,inaccuracy:0,mistake:0,blunder:0}},b:{acc:[],loss:[],n:{best:0,good:0,inaccuracy:0,mistake:0,blunder:0}}};
-  const moves=[];
-  game.plies.forEach((p,i)=>{const col=p.color,sign=col==='w'?1:-1,before=r.ev[i],after=r.ev[i+1];
-    const wb=wpOf(before),wa=wpOf(after),mb=sign>0?wb:100-wb,ma=sign>0?wa:100-wa;
-    const isBest=r.bests[i]&&r.bests[i]===p.uci;const drop=isBest?0:Math.max(0,mb-ma);const cls=classify(drop,isBest);
-    let bestSan=null;if(r.bests[i]){try{const c=new Chess(i===0?game.fen0:game.plies[i-1].fenAfter);const b=r.bests[i];const mv=c.move({from:b.slice(0,2),to:b.slice(2,4),promotion:b[4]});bestSan=mv&&mv.san}catch(e){}}
-    const s=sides[col];s.acc.push(moveAcc(drop));s.n[cls]++;s.loss.push(isBest?0:Math.max(0,(cpOf(before)-cpOf(after))*sign));
-    moves.push({ply:i+1,color:col,san:p.san,uci:p.uci,cls,drop:Math.round(drop*10)/10,best:r.bests[i]&&!isBest?{uci:r.bests[i],san:bestSan}:null,
-      eval:ev2(after),evalBefore:ev2(before)})});
-  const side=s=>{const a=s.acc;if(!a.length)return {accuracy:null,acpl:null,counts:s.n,moves:0};
-    const ar=a.reduce((x,y)=>x+y,0)/a.length,hm=a.length/a.reduce((x,y)=>x+1/Math.max(a_(y),1),0);
-    return {accuracy:Math.round(((ar+hm)/2)*10)/10,acpl:Math.round(s.loss.reduce((x,y)=>x+Math.min(y,1000),0)/s.loss.length),counts:s.n,moves:a.length}};
-  const W=side(sides.w),B=side(sides.b);
-  const turning=moves.filter(m=>m.cls==='blunder'||m.cls==='mistake').sort((a,b)=>b.drop-a.drop).slice(0,5).sort((a,b)=>a.ply-b.ply)
+  const mk=()=>({acc:[],loss:[],ph:{open:[],mid:[],end:[]},n:Object.fromEntries(K.CLASSES.map(c=>[c,0]))}),sides={w:mk(),b:mk()};
+  const moves=[],puzzles=[];let book=game.fen0.split(' ')[0]===START.split(' ')[0],bookEnd=0,opening=null,oppDrop=0,prev=null;
+  if(book)for(const p of game.plies){const k=K.posKey(p.fenAfter);if(!OPEN.b.has(k))break;bookEnd++;if(OPEN.n[k])opening=OPEN.n[k]}
+  game.plies.forEach((p,i)=>{const col=p.color,sign=col==='w'?1:-1,before=r.ev[i],after=r.ev[i+1],fen=r.fens[i],mine=e=>sign>0?wpOf(e):100-wpOf(e);
+    const mates=after.term==='mate',ma=mates?100:mine(after),isBest=!!r.bests[i]&&r.bests[i]===p.uci,mb=isBest?Math.max(mine(before),0):mine(before);
+    const pos=new Chess(fen),legal=pos.moves().length,mv=pos.move({from:p.uci.slice(0,2),to:p.uci.slice(2,4),promotion:p.uci[4]});
+    /* best move other than the one played */
+    const alt=isBest?(r.alts[i]?mine(r.alts[i]):null):mb,altForPuz=r.alts[i]?mine(r.alts[i]):null;
+    const recapture=!!(mv.captured&&prev&&prev.captured&&prev.to===mv.to);
+    const freeCapture=!!mv.captured&&!K.attackers(K.parse(p.fenAfter),K.sq(mv.to),col==='w'?'b':'w').length;
+    const cls=K.classify({inBook:i<bookEnd,legal,isBest,mates,before:mb,after:isBest?mb:ma,alt,oppDrop,recapture,freeCapture,sac:()=>K.sacrifice(p.fenAfter,pos.moves({verbose:true}),mv.captured)});
+    const drop=isBest||mates?0:Math.max(0,mb-ma),s=sides[col],ac=moveAcc(drop);
+    s.acc.push(ac);s.ph[phaseOf(fen,i,bookEnd)].push(ac);s.n[cls]++;s.loss.push(isBest||mates?0:Math.max(0,(cpOf(before)-cpOf(after))*sign));
+    const line=isBest?[]:sansOf(fen,r.pvs[i],5),bestUci=r.bests[i];
+    moves.push({ply:i+1,color:col,san:p.san,uci:p.uci,cls,drop:r1(drop),best:bestUci&&!isBest?{uci:bestUci,san:line[0]||null,line}:null,eval:ev2(after),evalBefore:ev2(before)});
+    /* puzzle: a position where one move stood out, either missed or found by this player */
+    const bad=cls==='mistake'||cls==='blunder'||cls==='miss',star=cls==='brilliant'||cls==='great';
+    if(bestUci&&legal>1&&((bad&&mb>=35&&altForPuz!=null&&(mb-altForPuz>=5||drop>=20))||star))
+      puzzles.push({ply:i+1,color:col,k:star?'star':cls==='miss'?'miss':'mistake',cls,f:fen,u:star?p.uci:bestUci,s:star?p.san:line[0],p:p.san,d:Math.round(drop),mate:before.mate!=null&&before.mate*sign>0?Math.abs(before.mate):0});
+    oppDrop=i<bookEnd?0:drop;prev=mv});
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const side=s=>{const a=s.acc;if(!a.length)return {accuracy:null,acpl:null,counts:s.n,moves:0,phases:{}};
+    const hm=a.length/a.reduce((x,y)=>x+1/Math.max(y,1),0),ph={};for(const k of['open','mid','end'])if(s.ph[k].length)ph[k]=Math.round(avg(s.ph[k]));
+    return {accuracy:r1((avg(a)+hm)/2),acpl:Math.round(s.loss.reduce((x,y)=>x+Math.min(y,1000),0)/s.loss.length),counts:s.n,moves:a.length,phases:ph}};
+  const W=side(sides.w),B=side(sides.b),sum=k=>W.counts[k]+B.counts[k];
+  const isBad=m=>['blunder','mistake','miss'].includes(m.cls);
+  const turning=moves.filter(m=>m.cls==='brilliant'||m.cls==='great').slice(0,8).concat(moves.filter(isBad).sort((a,b)=>b.drop-a.drop).slice(0,6)).sort((a,b)=>a.ply-b.ply)
     .map(m=>({ply:m.ply,color:m.color,san:m.san,cls:m.cls,drop:m.drop,best:m.best&&m.best.san||null,eval:m.eval}));
-  return {ok:true,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,
-    white:W,black:B,summary:{blunders:W.counts.blunder+B.counts.blunder,mistakes:W.counts.mistake+B.counts.mistake,inaccuracies:W.counts.inaccuracy+B.counts.inaccuracy},
-    turning,moves,series:r.ev.map(e=>cpOf(e)),evalStart:ev2(r.ev[0])}}
-const a_=x=>x;
+  return {ok:true,v:2,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
+    white:W,black:B,summary:{blunders:sum('blunder'),mistakes:sum('mistake'),inaccuracies:sum('inaccuracy')},
+    turning,moves,puzzles,series:r.ev.map(e=>cpOf(e)),evalStart:ev2(r.ev[0])}}
 function ev2(e){return e.mate!=null?{mate:e.mate}:{cp:e.cp,...(e.term?{term:e.term}:{})}}
 /* ---- queue + cache ---- */
 let running=0;const waitq=[],cache=new Map();
@@ -98,6 +114,6 @@ async function analyze(inp){
   const hit=cache.get(k);if(hit){cache.delete(k);cache.set(k,hit);return {...hit,cached:true,headers:game.headers}}
   await slot();let r;
   try{r=await run(game,depth)}catch(e){const er=new Error('Stockfish could not finish: '+(e&&e.message||e));er.code='engine';throw er}finally{release()}
-  const out=build(game,r,depth);out.sans=game.plies.map(p=>p.san);cache.set(k,out);if(cache.size>60)cache.delete(cache.keys().next().value);
+  const out=build(game,r,depth);out.sans=game.plies.map(p=>p.san);cache.set(k,out);if(cache.size>200)cache.delete(cache.keys().next().value);
   return {...out,headers:game.headers}}
 module.exports={analyze,parseGame,CFG,stats:()=>({running,queued:waitq.length,cached:cache.size})};

@@ -9,17 +9,17 @@
    Finished rated games are reported to Traders City (TC_REPORT_URL) from the authoritative room state, with a
    persisted retry queue, so players cannot spoof a result.  Rooms + queue survive restarts (MP_DATA json file).
    Gambit rankings (casual rooms, Glicko-2 on a 500 Elo scale, persisted in RANK_DATA) + Stockfish game analysis:
-             POST /mp/api/analyze {pgn|moves,depth}   POST /mp/api/me {auth}   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
+             POST /mp/api/analyze {pgn|moves,depth}   GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)   POST /mp/api/me {auth}   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {WebSocketServer}=require('ws');
 const {Chess}=require('../chess.js');
-const rank=require('./rankings.js'),an=require('./analyze.js');
+const rank=require('./rankings.js'),an=require('./analyze.js'),cc=require('./chesscom.js');
 const CFG={port:+process.env.MP_PORT||3043,host:'127.0.0.1',secret:process.env.GAMBIT_SECRET||'',
   tcUrl:process.env.TC_REPORT_URL||'http://127.0.0.1:3010/api/gambit/report',
   dataFile:process.env.MP_DATA||'/opt/afec-gambit/mp-data/state.json',
   origins:(process.env.MP_ORIGINS||'https://gambit.playtraderscity.com,https://playtraderscity.com,https://www.playtraderscity.com,http://localhost:8000,http://127.0.0.1:8000').split(','),
-  maxRooms:5000,analyzePerHour:40,meLimitPerHour:600,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
+  maxRooms:5000,analyzePerHour:150,importPerHour:300,meLimitPerHour:600,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 const TCS={'none':null,'5+0':{base:300,inc:0},'10+5':{base:600,inc:5},'3+2':{base:180,inc:2}};
 const rooms=new Map(),queue=[];let dirty=false;
@@ -141,6 +141,11 @@ const server=http.createServer(async(req,res)=>{
       const b=await body(req,48000);
       try{const out=await an.analyze({pgn:b.pgn,moves:b.moves,fen:b.fen,depth:b.depth});return json(res,200,out,cors)}
       catch(e){return json(res,e.code==='bad'?400:e.code==='busy'?503:500,{ok:false,error:String(e.message||e).slice(0,160)},cors)}}
+    if(req.method==='GET'&&url.startsWith('/mp/api/chesscom/')){
+      if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
+      const k='cc:'+clientIp(req),n=(hits.get(k)||0)+1;hits.set(k,n);if(n>CFG.importPerHour)return json(res,429,{ok:false,error:'Too many imports this hour, try later'},cors);
+      try{return json(res,200,Object.assign({ok:true},await cc.handle(url.slice(17))),cors)}
+      catch(e){return json(res,e.http||500,{ok:false,error:String(e.message||e).slice(0,160)},cors)}}
     if(req.method==='POST'&&url==='/mp/api/me'){
       if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
       const ip=clientIp(req),k='me:'+ip,n=(hits.get(k)||0)+1;hits.set(k,n);if(n>CFG.meLimitPerHour)return json(res,429,{ok:false,error:'slow down'},cors);

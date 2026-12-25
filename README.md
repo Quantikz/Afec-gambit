@@ -13,6 +13,8 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - **More help** (the three dots): their threat, think ahead move by move, the full explanation with other options and a common mistake to avoid, and free questions answered on the device.
 - **Review**: after a game, the mistakes that cost the most, one at a time on the board, then *Try it again* as a puzzle.
 - **Practice**: puzzles (including positions from your own mistakes, Daily, 3-minute Rush), a basics course (11 lessons) and endgame drills. **Today** holds a 7-day plan that ticks itself off as you go.
+- **Chess.com games** (Play or Practice): type a username, filter by rapid, blitz, bullet or daily, by result, and by the last 10 to 100 games or a date range. Tap any game for a full review, or turn the whole range into puzzles (mistakes, missed wins, best moves). Checked games and puzzles are kept on the device.
+- **Game review labels**: brilliant, great, best, excellent, good, book, only move, inaccuracy, mistake, miss, blunder, plus accuracy overall and by phase. The cut-offs are the ones Chess.com publishes (2, 5, 10 and 20 percent of winning chance); its exact formulas are private, so labels and accuracy can differ. Its "Tricky" label is not included.
 - Friend games with clocks and ratings, rankings, full-game analysis, drag or tap to move, sounds, three board themes. Progress is saved on the device. On an unfolded phone or a tablet held wide, the board sits beside the coach.
 
 ## Engine
@@ -25,6 +27,13 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 ### API
 
 `POST /engine/analyse` with JSON `{fen, movetime and/or depth (or nodes), multipv, searchmoves (1 to 4 legal UCI moves), elo, newgame}`. Limits: movetime 10 to 3000 ms, depth up to 22, nodes up to 3,000,000, multipv up to 12, elo 1320 to 3190, body under 2 KB. Reply: `{ok, bestmove, ponder, depth, score:{type,value}, nodes, nps, pv, lines:[{multipv,depth,score,pv}], ms, engine}`. Errors: 400 (invalid input), 403 (origin), 429 (rate limit), 503 (busy), 504 (engine timeout). The server keeps a pool of 2 engine processes (1 thread, 32 MB hash each) at nice 15 and pinned to two CPU cores, a per-client token bucket (2.5 requests per second, burst 12, at most 3 in flight) and a bounded queue.
+
+### Game review and Chess.com import
+
+- `POST /mp/api/analyze` `{pgn|moves, depth}`: Stockfish with two lines per position (`server/analyze.js`), labels in `server/classify.js`, opening book in `server/openings.json` (built by `tools/build-openings.js` from the CC0 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)).
+- The page reads Chess.com's public API directly. If that fails it uses `GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)` (`server/chesscom.js`): one request at a time, cached, no other URLs.
+- Limits per client and hour: 150 analyses, 300 import requests. Variants such as Chess960 are skipped.
+- Tests: `node server/review-test.js`.
 
 ## Run it
 

@@ -705,7 +705,7 @@ function moveLabel(n){const h=G.history(),off=new Chess(startFen).turn()==='b'?1
 function moveList(){const h=G.history(),off=new Chess(startFen).turn()==='b'?1:0,cur=view==null?h.length:view;let s='';
   h.forEach((m,i)=>{const n=i+off;if(n%2===0||i===0)s+=`<b>${Math.floor(n/2)+1}.</b>${i===0&&off?'<span></span>':''}`;s+=`<button class="mv ${marks[i]||''}${i+1===cur?' cur':''}" data-p="${i+1}">${esc(m)}${mk(marks[i])}</button>`});return s?`<div class="mvg">${s}</div>`:''}
 function strip(){const e=$('#strip');$('#mvl').innerHTML=mode==='play'||mode==='drill'?moveList():'';
-  if(mode==='puzzle'){const n=rush?rush.n:dayPuz();e.innerHTML=rush?`<div class="pbar"><i style="width:${Math.max(0,(rush.end-Date.now())/1800)}%"></i></div>`:pt==='try'?`<div class="segs">${PL.map((_,i)=>`<i class="${i<cur||(i===cur&&over)?'on':''}"></i>`).join('')}</div>`:`<div class="segs" aria-label="${n} puzzles solved today">${[0,1,2,3,4,5].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;return}
+  if(mode==='puzzle'){const n=rush?rush.n:dayPuz();e.innerHTML=pt==='cc'?`<div class="pbar"><i style="width:${Math.round((cur+(over?1:0))/PL.length*100)}%"></i></div>`:rush?`<div class="pbar"><i style="width:${Math.max(0,(rush.end-Date.now())/1800)}%"></i></div>`:pt==='try'?`<div class="segs">${PL.map((_,i)=>`<i class="${i<cur||(i===cur&&over)?'on':''}"></i>`).join('')}</div>`:`<div class="segs" aria-label="${n} puzzles solved today">${[0,1,2,3,4,5].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;return}
   if(mode==='lesson'){const L=LES[LS.i];e.innerHTML=`<div class="pbar"><i style="width:${Math.round((LS.done?L.s.length:LS.k+(over?1:0))/L.s.length*100)}%"></i></div>`;return}
   if(mode==='review'){const n=RV.list.length;e.innerHTML=sbtn('r-','prev','Previous mistake',RV.i===0)+`<div class="mid" style="line-height:44px">${esc(RV.list[RV.i].lb)}</div>`+sbtn('r+','next','Next mistake',RV.i>=n-1);return}
   const N=G.history().length,c=view==null?N:view,lock=!!preview;
@@ -738,7 +738,7 @@ function acts(){const n=G.history().length,mine=G.turn()===uc;let h='';
     else if(over)h=mode==='drill'?bt('list','All drills','ton')+bt('restart','Play it again'):customCfg?bt('retrypos','Retry','ton')+bt('editpos','Edit board','ton')+bt('report','Review'):bt('rematch','Rematch','ton')+bt('report','See the review');
     else if(!mine||busy)h=u+bt('wait','One moment…','ton',true)+micB();
     else h=u+(HW?bt('wait','Looking…','ton',true):HL===0?bt('hint','Give me a hint'):HL===1?bt('hint','Another hint'):HL===2?bt('hint','Show the move'):bt('dobest','Play '+esc(bestSan)))+micB()}
-  else if(mode==='puzzle')h=over?(rush?bt('wait','Next…','ton',true):pt==='try'&&cur>=PL.length-1?bt('leave','Done'):bt('skip',pt==='daily'?'More puzzles':'Next puzzle')):bt('phint',HL===0?'Give me a hint':'Show the answer','ton',busy||HL>1)+(rush||pt==='you'?ci('skip','skip','Skip this puzzle'):'')+(rush?'':micB());
+  else if(mode==='puzzle')h=over?(rush?bt('wait','Next…','ton',true):(pt==='try'||pt==='cc')&&cur>=PL.length-1?bt('leave','Done'):bt('skip',pt==='daily'?'More puzzles':'Next puzzle')):bt('phint',HL===0?'Give me a hint':'Show the answer','ton',busy||HL>1)+(rush||pt==='you'||(pt==='cc'&&cur<PL.length-1)?ci('skip','skip','Skip this puzzle'):'')+(rush?'':micB());
   else if(mode==='lesson'){const open=!!stepTask()&&!over;h=ci('lprev','prev','Previous step',!LS||LS.k===0||LS.done)+(LS&&LS.done?bt('nextles',LS.i+1<LES.length?'Next lesson':'Finish'):open?bt('show','Show me','ton'):bt('lnext','Next'))+micB()}
   $('#gbar').innerHTML=h;
   const pips=(mode==='play'||mode==='drill')&&!over&&!preview&&view==null&&!LV&&mine&&!busy;$('#pips').innerHTML=pips?[1,2,3].map(i=>`<i class="${HL>=i?'on':''}"></i>`).join(''):''}
@@ -900,14 +900,15 @@ function restore(){const s=S.get('game',null);if(!s||!s.moves)return false;mode=
   marks=s.marks||{};notes=s.notes||{};acc=s.acc||{};evals=s.evals||{};tally=s.tally||{};if(s.ck){CK={...s.ck,on:G.history().length>0,ts:performance.now(),paused:false}}pend='Welcome back.';return true}
 
 /* puzzles */
-function puzList(){if(pt==='try'&&tryL.length)return tryL;if(pt==='daily'){const n=Math.floor(new Date(today()+'T00:00:00')/864e5);return[PUZ[n%PUZ.length]]}const mp=S.get('mypuz',[]),sv=S.get('solved',{});return rush?PUZ:mp.filter(q=>!sv[q.f]).concat(PUZ)}
+let ccL=[];
+function puzList(){if(pt==='cc'&&ccL.length)return ccL;if(pt==='try'&&tryL.length)return tryL;if(pt==='daily'){const n=Math.floor(new Date(today()+'T00:00:00')/864e5);return[PUZ[n%PUZ.length]]}const mp=S.get('mypuz',[]),sv=S.get('solved',{});return rush?PUZ:mp.filter(q=>!sv[q.f]).concat(PUZ)}
 const dayPuz=()=>{const d=S.get('pzday',null);return d&&d.d===today()?d.n:0};
 function loadPuzzle(i){mode='puzzle';PL=puzList();cur=((i%PL.length)+PL.length)%PL.length;const p=PL[cur],c=new Chess(p.f);reset(p.f,c.turn());setMode();GLOW=[];
-  const s=S.get('solved',{}),mine=!!p.m;phead();coachSay(pt2(mine?'Find a better move.':'Find the winning move.',mine?'You went wrong here in your own game. Look at checks, captures and threats.':'Tap a piece, then tap where it goes.'),null,{l:`${uc==='w'?'White':'Black'} to move`});
-  say(`${mine?'A position from your own game. ':''}${uc==='w'?'White':'Black'} to move. Find the best move.`);go()}
+  const s=S.get('solved',{}),mine=!!p.m;phead();coachSay(pt2(p.t&&p.q?p.t+'.':mine?'Find a better move.':'Find the winning move.',p.q?p.q:mine?'You went wrong here in your own game. Look at checks, captures and threats.':'Tap a piece, then tap where it goes.'),null,{l:`${uc==='w'?'White':'Black'} to move`});
+  say(`${p.q?p.q+' ':mine?'A position from your own game. ':''}${uc==='w'?'White':'Black'} to move. Find the best move.`);go()}
 function phead(){const p=PL[cur];if(!p)return;const n=Object.keys(S.get('solved',{})).length,st=S.get('streak',0);
-  $('#bt').textContent=rush?'Puzzle rush':pt==='daily'?'Daily puzzle':pt==='try'?'Try it again':'Puzzle';
-  $('#bchip').textContent=rush?`${Math.max(0,Math.ceil((rush.end-Date.now())/1000))} seconds left, ${rush.n} solved`:pt==='try'?`${cur+1} of ${PL.length}`:`${n} solved${st>1?`, ${st} in a row`:''}`;strip()}
+  $('#bt').textContent=rush?'Puzzle rush':pt==='daily'?'Daily puzzle':pt==='try'?'Try it again':pt==='cc'?'From your games':'Puzzle';
+  $('#bchip').textContent=rush?`${Math.max(0,Math.ceil((rush.end-Date.now())/1000))} seconds left, ${rush.n} solved`:pt==='try'||pt==='cc'?`${cur+1} of ${PL.length}`:`${n} solved${st>1?`, ${st} in a row`:''}`;strip()}
 async function judge(P,mv,uci,id){let good=G.in_checkmate()||uci===P.best,loss=0;
   if(!good){coachSay(pt2(`Checking ${mv.san}…`,''),null,{l:'Your answer'});const r=await coachAnalyse(G.fen(),1200);if(id!==gid)return;const a=ew(r,G.turn());loss=Math.max(0,uc==='w'?cap(P.ew)-cap(a):cap(a)-cap(P.ew));good=loss<=60}
   const p=PL[cur],e=explain(P.fen,uci);
@@ -1042,10 +1043,13 @@ $('#meb').onclick=$('#gear').onclick=()=>{unlock();settingsSheet()};
 const vIcon=()=>{for(const id of['#vb1','#vb2']){$(id).classList.toggle('on',SET.voice);$(id).setAttribute('aria-pressed',SET.voice)}vLabel()};
 $('#vb1').onclick=$('#vb2').onclick=()=>{unlock();SET.voice=!SET.voice;saveSet();vIcon();toast(SET.voice?'Coach voice on':'Coach voice off');if(SET.voice)say('Coach voice on.');else stopSpeech()};
 $('#vstat').onclick=()=>{unlock();if(!SET.voice){SET.voice=true;saveSet();vIcon();say('Coach voice on.')}else voiceHelp()};
-function leave(){closeSheet();const m=mode,p=pt;show(m==='puzzle'?(p==='try'?'me':'learn'):m==='lesson'||m==='drill'?'learn':m==='review'?'me':'home')}
+function leave(){closeSheet();const m=mode,p=pt;if(m==='puzzle'&&p==='cc'){show('learn');if(window.GGA&&GGA.openImport)GGA.openImport();return}show(m==='puzzle'?(p==='try'?'me':'learn'):m==='lesson'||m==='drill'?'learn':m==='review'?'me':'home')}
 $('#back').onclick=()=>{unlock();stopSpeech();leave()};
 function goHomeAll(){try{stopSpeech()}catch(e){}try{if(!$('#scrim').hidden)closeSheet()}catch(e){}try{window.GGA&&GGA.closeAll()}catch(e){}try{window.GMP&&GMP.close&&GMP.close()}catch(e){}show('home')}
 window.gambitHome=goHomeAll;
+/* used by ga.js (game review and Chess.com import) */
+window.gambitPuzzles=(list,i)=>{if(!list.length)return;ccL=list;pt='cc';openBoard();rush=null;loadPuzzle(i||0)};
+window.gambitExplain=(fen,u,me)=>{const k=uc;uc=me;try{return explain(fen,u).s}finally{uc=k}};
 
 /* screens */
 function mini(fen,size){const g=grid(new Chess(fen)),t=THEMES[SET.theme]||THEMES.slate;let h=`<div class="mini" style="width:${size}px;height:${size}px">`;for(let r=7;r>=0;r--)for(let f=0;f<8;f++){const s=F[f]+(r+1),p=g[s];h+=`<div style="background:${(f+r)%2?t[0]:t[1]}">${p?`<img src="${PC[p.color+p.type.toUpperCase()]}" alt="">`:''}</div>`}return h+'</div>'}
@@ -1102,19 +1106,19 @@ const lrow=(k,ic,t,d,id)=>`<button class="lrow" data-l="${k}"><svg class="i" vie
 function drawPlay(){const sg=S.get('game',null),live=!!(sg&&sg.moves&&sg.moves.length);
   $('#phw').innerHTML=`${live?`<section class="card"><h2>Your game is waiting</h2><div class="mut">Level ${sg.lvl}, move ${Math.floor(sg.moves.length/2)+1}</div><button class="bt" data-l="resume">Continue the game</button></section>`:''}
   <section class="card" style="gap:16px"><h2>${live?'Start a new game':'Coached game'}</h2>${setupHtml()}<button class="bt${live?' ton':''}" data-l="start">Start the game</button></section>
-  <div>${lrow('setup','grid','Setup Board','Arrange any position & play Stockfish')}${lrow('friend','friend','Play a friend','Send a link and play live')}${lrow('rank','cup','Rankings','Ranked games change your rating')}${lrow('an','chart','Analyze a game','Paste moves from any site')}</div>`}
+  <div>${lrow('setup','grid','Setup Board','Arrange any position & play Stockfish')}${lrow('friend','friend','Play a friend','Send a link and play live')}${lrow('rank','cup','Rankings','Ranked games change your rating')}${lrow('cc','list','Chess.com games','Review any game by username')}${lrow('an','chart','Analyze a game','Paste moves from any site')}</div>`}
 {const on=e=>{const b=e.target.closest('button,input');if(!b)return;if(e.type==='click')unlock();if(setupPick(b,e)||e.type!=='click')return;const k=b.dataset.l;if(k==='resume')show('play');
   if(k==='start'){const sg=S.get('game',null);startNew(b,!!(sg&&sg.moves&&sg.moves.length),()=>({d:today(),l:sg.lvl,r:'Loss',a:avg(sg.acc||{}),b:(sg.tally||{}).B||0,m:(sg.tally||{}).M||0}))}
-  if(k==='setup')openEditor();if(k==='friend'&&window.GMP)GMP.open();if(k==='rank'&&window.GGA)GGA.openLeaderboard();if(k==='an'&&window.GGA)GGA.openAnalyze({})};$('#phw').addEventListener('click',on);$('#phw').addEventListener('input',on)}
+  if(k==='setup')openEditor();if(k==='friend'&&window.GMP)GMP.open();if(k==='rank'&&window.GGA)GGA.openLeaderboard();if(k==='cc'&&window.GGA)GGA.openImport();if(k==='an'&&window.GGA)GGA.openAnalyze({})};$('#phw').addEventListener('click',on);$('#phw').addEventListener('input',on)}
 function openLessonScr(i){openBoard();openLesson(Math.max(0,i))}
 function drawLearn(){const d=dayNo(),les=S.get('lessons',{}),w=S.get('drills',{}),mo=S.get('motifs',{}),n=LES.filter((_,i)=>les[i]).length,nl=LES.findIndex((_,i)=>!les[i]),sv=S.get('solved',{}),mine=S.get('mypuz',[]).filter(q=>!sv[q.f]).length,dl=PUZ[Math.floor(new Date(today()+'T00:00:00')/864e5)%PUZ.length],tot=Object.values(mo).reduce((a,b)=>a+b,0);
-  $('#learnw').innerHTML=`<div class="fl"><p class="lab">Puzzles</p><div class="tiles"><button data-pz="you"><b>For you</b><small>${mine?mine+' from your mistakes':'Find the winning move'}</small></button><button data-pz="daily"><b>Daily</b><small>${sv[dl.f]?'Solved':'One a day'}</small></button><button data-pz="rush"><b>Rush</b><small>3 minutes, best ${S.get('rushbest',0)}</small></button></div></div>
+  $('#learnw').innerHTML=`<div class="fl"><p class="lab">Puzzles</p><div class="tiles"><button data-pz="you"><b>For you</b><small>${mine?mine+' from your mistakes':'Find the winning move'}</small></button><button data-pz="daily"><b>Daily</b><small>${sv[dl.f]?'Solved':'One a day'}</small></button><button data-pz="rush"><b>Rush</b><small>3 minutes, best ${S.get('rushbest',0)}</small></button></div>${lrow('cc','list','From Chess.com games','Puzzles from the games you played')}</div>
   <section class="card"><p class="lab" style="display:flex;justify-content:space-between"><span>Basics course</span><span>${n} of ${LES.length}</span></p><div class="pbar"><i style="width:${Math.round(n/LES.length*100)}%"></i></div><h2>${nl>=0?esc(LES[nl].t):'You finished the course'}</h2>${nl>=0?`<button class="bt" data-l="${nl}">Start lesson ${nl+1}</button>`:''}
   <details class="lst"><summary>See all lessons</summary>${LES.map((l,i)=>`<button class="it${les[i]?' dn':''}" data-l="${i}"><i></i>${i+1}. ${esc(l.t)}</button>`).join('')}</details></section>
   <div><p class="lab" style="margin-bottom:4px">Endgame drills</p>${EG.map((e,i)=>`<button class="it${w[i]?' dn':''}" data-d="${i}"><i></i>${esc(e.t)}</button>`).join('')}</div>
   ${tot?`<section class="card"><p class="lab">Mistakes you repeat</p>${Object.keys(MOT).filter(k=>mo[k]).sort((a,b)=>mo[b]-mo[a]).map(k=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${esc(MOT[k])}</span><b>${mo[k]}</b></div><div class="pbar"><i style="width:${Math.round(mo[k]/tot*100)}%;background:var(--mit)"></i></div></div>`).join('')}</section>`:''}
   <section class="card"><p class="lab">Your 7 days</p><div class="days">${PLAN.map(p=>`<div><b class="${p.d<d?'dn':p.d===d?'td':''}">${p.d}</b>${p.d===d?'Today':''}</div>`).join('')}</div></section>`}
-$('#learnw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.l)openLessonScr(+b.dataset.l);else if(b.dataset.d){openBoard();loadDrill(+b.dataset.d)}else if(b.dataset.pz)openPuzzles(b.dataset.pz)});
+$('#learnw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.l==='cc'){if(window.GGA)GGA.openImport()}else if(b.dataset.l)openLessonScr(+b.dataset.l);else if(b.dataset.d){openBoard();loadDrill(+b.dataset.d)}else if(b.dataset.pz)openPuzzles(b.dataset.pz)});
 function evGraph(ev){const n=Math.max(2,ev.length),pts=ev.map((v,i)=>`${(i*356/(n-1)).toFixed(1)} ${(40-Math.max(-5,Math.min(5,(v??0)/100))*7.2).toFixed(1)}`);
   return `<svg viewBox="0 0 356 80" style="width:100%;height:auto;display:block" role="img" aria-label="Who was ahead during the game. White is ahead above the line."><rect width="356" height="80" rx="10" fill="#2a2f36"/>${pts.length?`<path d="M0 80 L${pts.join(' L')} L${((ev.length-1)*356/(n-1)).toFixed(1)} 80 Z" fill="#e6e8eb"/>`:''}<line x1="0" y1="40" x2="356" y2="40" stroke="#7d8590" stroke-dasharray="3 3"/></svg>`}
 const RES={Win:['Won','var(--pr)'],Loss:['Lost','var(--mit)'],Draw:['Draw','var(--mut)']};
