@@ -38,7 +38,17 @@ function leastLoss(fen,played,stop){let least=99;const g=new Chess(fen);for(cons
 /* was the piece on this square already there for the taking before the move? */
 function wasHanging(fen,at){const f=fen.split(' ');f[1]=f[1]==='w'?'b':'w';f[3]='-';const g=new Chess();if(!g.load(f.join(' ')))return false;const M=g.moves({verbose:true}).filter(m=>m.to===at&&m.captured);return M.length>0&&sacrifice(f.join(' '),M,{})>=2}
 /* what a player offered on purpose with this move: {v: material, left: the piece was already attacked and simply left there}, or null */
-function offered(fen,mv,fenAfter,oppMoves){const o={},v=sacrifice(fenAfter,oppMoves,mv,o);if(v<2)return null;const least=leastLoss(fen,mv.from+mv.to,v-2);if(least!==99&&least>v-2)return null;return {v,left:wasHanging(fen,o.sq===mv.to?mv.from:o.sq)}}
+function offered(fen,mv,fenAfter,oppMoves){const o={},v=sacrifice(fenAfter,oppMoves,mv,o);if(v<2)return null;const least=leastLoss(fen,mv.from+mv.to,v-2);if(least!==99&&least>v-2)return null;return {v,at:o.sq,left:wasHanging(fen,o.sq===mv.to?mv.from:o.sq)}}
+/* what a sacrifice buys. pv starts with the capture of the offered piece; mate is counted from there (negative: the taker is mated).
+   -> {gave, take, next, win:[pieces, biggest first], pawns, net, mate} read off the engine's own line, nothing guessed */
+function payoff(fenAfter,at,pv,got,mate){const g=new Chess(fenAfter),p=g.get(at);if(!p||!pv||!pv.length)return null;const san=[],St=[];let win=got?[got]:[],lost=[];
+  for(const u of pv.slice(0,22)){const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;san.push(m.san);if(m.captured)(m.color===p.color?win:lost).push(m.captured);if(m.promotion&&m.color===p.color)win.push(m.promotion==='q'?'q':m.promotion);
+    const sum=L=>L.reduce((a,x)=>a+VAL[x],0);if(san.length%2===1||g.game_over())St.push({win:win.slice(),lost:lost.slice(),net:sum(win)-sum(lost)})}
+  if(!san.length||!/x/.test(san[0]))return null;const o={gave:p.type,take:san[0],next:san[1]||null};if(mate!=null&&mate<0)return Object.assign(o,{mate:-mate,win:[],pawns:0,net:0});
+  /* the first quiet moment from which the gain never drops away again (the reply after each of our moves is already counted) */
+  const k=St.findIndex((s,i)=>i>0&&s.net>=1&&St.slice(i).every(t=>t.net>=1)),s=k<0?St[St.length-1]:St[k],W=s.win.slice(),L=s.lost.slice(1);
+  for(const x of L){const i=W.findIndex(y=>y===x||(VAL[y]===3&&VAL[x]===3));if(i>=0)W.splice(i,1)}
+  return Object.assign(o,{win:W.filter(x=>x!=='p').sort((a,b)=>VAL[b]-VAL[a]),pawns:W.filter(x=>x==='p').length,net:s.net,mate:null})}
 
 /* x: {isBest, mates, inBook, legal, check, before, after, alt, checked, oppDrop, recapture, freeCapture, sac(), repeated}
    checked is the win chance after the move from the search of the next position: a second opinion on the move itself.
@@ -74,4 +84,4 @@ const strict=a=>{if(a==null)return null;const l=Math.max(0,Math.min(100,100-a));
 /* rough playing level for one game: half from the average centipawn loss, half anchored on the players' own ratings */
 function gameRating(acpl,moves,own,opp){if(acpl==null||moves<12)return null;const c=Math.max(100,Math.min(2900,3100*Math.exp(-0.014*acpl))),r=[own,opp].filter(v=>v>0);
   const v=r.length?(c+r.reduce((a,b)=>a+b,0)/r.length)/2:c;return Math.round(v/50)*50}
-module.exports={motif,forks,winsBy,strict,gameRating,classify,sacrifice,leastLoss,wasHanging,offered,EASY,see,parse,sq,attackers,posKey,band,CLASSES,VAL};
+module.exports={motif,forks,winsBy,strict,gameRating,classify,sacrifice,leastLoss,wasHanging,offered,payoff,EASY,see,parse,sq,attackers,posKey,band,CLASSES,VAL};

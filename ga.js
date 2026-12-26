@@ -112,8 +112,14 @@ function report(wn,bn){var W=A.white,B=A.black,pc=function(v){return v==null?'�
    +(W.rating||B.rating?row(W.rating||'–','Played like',B.rating||'–'):'')
    +CLS.filter(function(k){return k==='brilliant'||k==='great'||k==='miss'||k==='blunder'||W.counts[k]||B.counts[k]}).map(function(k){return row(W.counts[k]||0,LBL[k]+(GL[k]?' '+GL[k]:''),B.counts[k]||0,k)}).join('')
    +[['open','Opening'],['mid','Middlegame'],['end','Endgame']].filter(function(p){return W.phases&&(W.phases[p[0]]!=null||B.phases[p[0]]!=null)}).map(function(p){return row(pc(W.phases[p[0]]),p[1],pc(B.phases[p[0]]))}).join('')+'</div>'+(W.rating||B.rating?'<div class="sm mut">Played like is a rough guess at the level shown in this one game.</div>':'')+'</div>'}
+/* a brilliant in words: what was given, what it buys, and how it goes on, all from the engine's line */
+var GN={q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
+function listOf(W){var c={},o=[];W.forEach(function(x){c[x]=(c[x]||0)+1});['q','r','b','n'].forEach(function(k){if(c[k])o.push(c[k]===1?'a '+GN[k]:({2:'two ',3:'three ',4:'four '}[c[k]]||c[k]+' ')+GN[k]+'s')});return o.length>1?o.slice(0,-1).join(', ')+' and '+o[o.length-1]:o[0]||''}
+function giftWords(m,talk){var g=m.gift,cp=m.eval&&m.eval.cp!=null?m.eval.cp*(m.color==='w'?1:-1):null,s=function(x){return talk?sanWords(x):x},a=g.gave==='q'?'the queen':'a '+GN[g.gave],w=g.win.slice();
+  var near=g.mate&&g.mate<=5,x='Gives up '+a+(near?' to force checkmate.':!g.mate&&g.net>=1&&w.length?' to win '+(w.length===1&&w[0]==='q'?'the queen':listOf(w))+'.':!g.mate&&g.net>=1?' and gets more back in pawns.':' for '+(g.mate||cp>=300?'a winning attack.':cp>=120?'a strong attack.':'better play.'));
+  if(!g.next)return x;x+=' If they take it, '+(talk?'next comes '+sanWords(g.next):s(g.next)+(g.mate===1?' is checkmate':' comes next'))+'.';return x+(near&&g.mate>1?' That leads to checkmate in '+g.mate+'.':'')}
 /* plain-words reason, from the coach in the main app (not on the multiplayer-only page) */
-function why(m){if(!window.gambitExplain)return '';try{var f=fens[m.ply-1],bad=/^(inaccuracy|mistake|miss|blunder)$/.test(m.cls);if(m.cls==='book')return 'A known opening move.';if(m.cls==='forced')return 'The only legal move.';
+function why(m,talk){if(m.gift)return giftWords(m,talk);if(!window.gambitExplain)return '';try{var f=fens[m.ply-1],bad=/^(inaccuracy|mistake|miss|blunder)$/.test(m.cls);if(m.cls==='book')return 'A known opening move.';if(m.cls==='forced')return 'The only legal move.';
   if(bad&&m.best)return window.gambitExplain(f,m.best.uci,A.me||m.color)[0]||'';var s=window.gambitExplain(f,m.uci,A.me||m.color);return m.cls==='brilliant'?'A sacrifice that works. '+(s.filter(function(x){return !/^(Careful|It leaves|It takes a)/.test(x)})[0]||''):s[0]||''}catch(e){return ''}}
 function drawA(){var hd=A.headers||{},wn=hd.White||'White',bn=hd.Black||'Black',m=sel>0?A.moves[sel-1]:null,pz=m&&A.cc&&window.gambitPuzzles&&m.color===A.me?(A.puzzles||[]).filter(function(p){return p.ply===m.ply})[0]:null;
   var mvs='';A.moves.forEach(function(x,i){if(x.color==='w')mvs+='<b>'+(Math.floor((x.ply-1)/2)+1)+'.</b>';else if(i===0)mvs+='<b>1.</b><span></span>';mvs+='<button data-p="'+(i+1)+'" class="'+x.cls+(sel===i+1?' cur':'')+'">'+esc(x.san)+GL[x.cls]+'</button>'});
@@ -140,7 +146,7 @@ var PNM={K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight'};
 function sanWords(s){if(!s)return '';if(/^O-O-O/.test(s))return 'castling queenside';if(/^O-O/.test(s))return 'castling kingside';var m=/^([KQRBN]?)[a-h]?[1-8]?(x?)([a-h][1-8])(=([QRBN]))?/.exec(s);if(!m)return s;
   return (PNM[m[1]]||'pawn')+(m[2]?' takes on ':' to ')+m[3]+(m[5]?', making a '+PNM[m[5]]:'')+(/#/.test(s)?', checkmate':/\+/.test(s)?', check':'')}
 function tellMove(m){var me=A.me||'w',mine=m.color===me,who=A.me?(mine?'You':'They'):(m.color==='w'?'White':'Black'),no=Math.floor((m.ply-1)/2)+1,kind=LBL[m.cls].toLowerCase(),x='Move '+no+'. '+who+' played '+sanWords(m.san)+'. ';
-  if(m.cls==='brilliant')return x+'Brilliant. '+why(m).replace(/^A sacrifice/,'It is a sacrifice');
+  if(m.cls==='brilliant')return x+'Brilliant. '+why(m,true).replace(/^A sacrifice/,'It is a sacrifice').replace(/^Gives/,'It gives');
   if(m.cls==='great')return x+'A great move, the one that kept the result. '+why(m);
   x+='That is '+(/^[aeiou]/.test(kind)?'an ':'a ')+kind+'. ';
   var rp=m.reply&&m.reply.san?sanWords(m.reply.san):'';
