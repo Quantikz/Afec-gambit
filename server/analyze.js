@@ -8,7 +8,7 @@ const pickBin=()=>['stockfish19','stockfish18','stockfish17'].map(n=>SFB+n).find
 const {Chess}=require('../chess.js');
 const K=require('./classify.js'),OPEN=(()=>{try{const o=require('./openings.json');return {b:new Set(o.b),n:o.n}}catch(e){return {b:new Set(),n:{}}}})();
 const CFG={bin:process.env.SF_BIN||pickBin(),nice:process.env.AN_NICE||'15',conc:+process.env.AN_CONC||2,maxQueue:+process.env.AN_QUEUE||6,
-  hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,budgetMs:+process.env.AN_BUDGET_MS||80000,jobMs:+process.env.AN_JOB_MS||110000,maxPlies:300};
+  hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,budgetMs:+process.env.AN_BUDGET_MS||80000,jobMs:+process.env.AN_JOB_MS||115000,secondMs:+process.env.AN_SECOND_MS||22000,maxPlies:300};
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const bad=m=>{const e=new Error(m);e.code='bad';return e};
 /* ---- input: PGN text or a list of SAN/UCI moves -> {fen0, plies:[{san,uci,fenAfter,color}], headers} ---- */
@@ -44,7 +44,8 @@ class SF{constructor(){this.buf='';this.waiters=[];this.dead=false;
   send(s){if(!this.dead)this.p.stdin.write(s+'\n')}
   until(test,ms){return new Promise((res,rej)=>{const w={test,res,rej};this.waiters.push(w);setTimeout(()=>{const i=this.waiters.indexOf(w);if(i>=0){this.waiters.splice(i,1);rej(new Error('engine timeout'))}},ms)})}
   async init(){this.send('uci');await this.until(l=>l==='uciok',8000);this.send('setoption name Threads value 1');this.send('setoption name Hash value '+CFG.hash);this.send('setoption name MultiPV value 2');this.send('isready');await this.until(l=>l==='readyok',8000)}
-  async search(fen,depth,ms){this.cur={info:{}};this.send('position fen '+fen);this.send('go depth '+depth+' movetime '+ms);
+  /* the moves that led here go along, so the engine knows about repeated positions */
+  async search(fen,depth,ms,path){this.cur={info:{}};this.send('position fen '+(path?path.fen0+(path.moves.length?' moves '+path.moves.join(' '):''):fen));this.send('go depth '+depth+' movetime '+ms);
     const bm=await this.until(l=>l.startsWith('bestmove'),ms+8000);const info=this.cur.info;this.cur=null;
     const best=bm.split(/\s+/)[1],rd=l=>{if(!l)return null;const m=/ score (cp|mate) (-?\d+)/.exec(l),pv=(/ pv (.+)$/.exec(l)||[,''])[1].split(/\s+/).filter(Boolean);return m?{cp:m[1]==='cp'?+m[2]:null,mate:m[1]==='mate'?+m[2]:null,pv}:null};
     const L=[rd(info[1]),rd(info[2])],top=L[0]||{cp:null,mate:null,pv:[]};
@@ -58,18 +59,24 @@ const moveAcc=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669));
 async function run(game,depth){
   const sf=new SF();const killer=setTimeout(()=>sf.close(),CFG.jobMs);
   try{await sf.init();const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ms=Math.max(120,Math.min(CFG.posMs,Math.floor(CFG.budgetMs/fens.length))),ev=[],bests=[],alts=[],pvs=[];
-    for(let i=0;i<fens.length;i++){const c=new Chess(fens[i]),turn=c.turn();let e,best=null,alt=null,pv=[];
+    const look=async(i,depth,ms)=>{const c=new Chess(fens[i]),turn=c.turn();let e,best=null,alt=null,pv=[];
       if(c.in_checkmate())e={cp:turn==='w'?-CAP:CAP,mate:null,term:'mate'};
       else if(c.game_over())e={cp:0,mate:null,term:'draw'};
-      else{const r=await sf.search(fens[i],depth,ms);best=r.best;pv=r.pv&&r.pv[0]===best?r.pv:[best];const sg=turn==='w'?1:-1;if(r.second)alt={u:r.second.pv[0],...(r.second.mate!=null?{cp:null,mate:r.second.mate*sg}:{cp:(r.second.cp||0)*sg,mate:null})};
+      else{const r=await sf.search(fens[i],depth,ms,{fen0:game.fen0,moves:game.plies.slice(0,i).map(p=>p.uci)});best=r.best;pv=r.pv&&r.pv[0]===best?r.pv:[best];const sg=turn==='w'?1:-1;if(r.second)alt={u:r.second.pv[0],...(r.second.mate!=null?{cp:null,mate:r.second.mate*sg}:{cp:(r.second.cp||0)*sg,mate:null})};
         e=r.mate!=null?{cp:null,mate:r.mate*sg}:{cp:(r.cp||0)*sg,mate:null}}
-      ev.push(e);bests.push(best);alts.push(alt);pvs.push(pv)}
-    return {ev,bests,alts,pvs,fens}}
+      ev[i]=e;bests[i]=best;alts[i]=alt;pvs[i]=pv};
+    for(let i=0;i<fens.length;i++)await look(i,depth,ms);
+    /* second look: every move that may earn a brilliant or a great is searched again, deeper, together with the position after it */
+    const R={ev,bests,alts,pvs,fens},stop=Date.now()+CFG.secondMs,seen=new Set();
+    for(const i of stars(game,R)){for(const k of [i,i+1])if(!seen.has(k)&&Date.now()<stop){seen.add(k);await look(k,Math.max(18,depth+4),2500)}}
+    return R}
   finally{clearTimeout(killer);sf.close()}}
 const sansOf=(fen,pv,n)=>{const c=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push(m.san)}return o};
 const r1=x=>Math.round(x*10)/10;
 /* opening until the book ends or move 10, endgame once 6 or fewer pieces (not counting kings and pawns) are left */
 function phaseOf(fen,ply,bookEnd){const n=(fen.split(' ')[0].match(/[nbrq]/gi)||[]).length;return n<=6?'end':ply<Math.max(20,bookEnd)?'open':'mid'}
+/* plies worth a second look: labelled brilliant or great now, or a piece was offered and the move is close to the best */
+function stars(game,r){const out=build(game,r,0).moves;return out.filter(m=>m.cls==='great'||m.cls==='brilliant'||(m.offer&&m.drop<10)).sort((a,b)=>(b.offer||0)-(a.offer||0)).slice(0,10).map(m=>m.ply-1)}
 function build(game,r,depth){
   const mk=()=>({t:{},acc:[],loss:[],ph:{open:[],mid:[],end:[]},n:Object.fromEntries(K.CLASSES.map(c=>[c,0]))}),sides={w:mk(),b:mk()};
   const moves=[],puzzles=[];let book=game.fen0.split(' ')[0]===START.split(' ')[0],bookEnd=0,opening=null,oppDrop=0,prev=null;
@@ -80,12 +87,13 @@ function build(game,r,depth){
     /* best move other than the one played */
     const alt=isBest?(r.alts[i]?mine(r.alts[i]):null):mb,altForPuz=r.alts[i]?mine(r.alts[i]):null;
     const recapture=!!(mv.captured&&prev&&prev.captured&&prev.to===mv.to);
-    const freeCapture=!!mv.captured&&!K.attackers(K.parse(p.fenAfter),K.sq(mv.to),col==='w'?'b':'w').length;
-    const cls=K.classify({inBook:i<bookEnd,legal,isBest,mates,before:mb,after:isBest?mb:ma,alt,oppDrop,recapture,freeCapture,sac:()=>K.sacrifice(p.fenAfter,pos.moves({verbose:true}),mv.captured)});
+    const freeCapture=!!mv.captured&&!K.attackers(K.parse(p.fenAfter),K.sq(mv.to),col==='w'?'b':'w').length||K.winsBy(fen,p.uci)>=2;
+    let off;const offer=()=>off===undefined?(off=K.offered(fen,mv,p.fenAfter,pos.moves({verbose:true}))):off;
+    const cls=K.classify({inBook:i<bookEnd,legal,isBest,mates,before:mb,after:isBest?mb:ma,alt,oppDrop,recapture,freeCapture,check:/\+$/.test(i?game.plies[i-1].san:''),checked:after.term?null:mine(after),sac:offer,repeated:game.plies.slice(0,i).some(q=>K.posKey(q.fenAfter)===K.posKey(p.fenAfter))});
     const drop=isBest||mates?0:Math.max(0,mb-ma),s=sides[col],ac=moveAcc(drop);
     s.acc.push(ac);s.ph[phaseOf(fen,i,bookEnd)].push(ac);s.n[cls]++;s.loss.push(isBest||mates?0:Math.max(0,(cpOf(before)-cpOf(after))*sign));
     const line=isBest?[]:sansOf(fen,r.pvs[i],5),bestUci=r.bests[i];
-    moves.push({ply:i+1,color:col,san:p.san,uci:p.uci,cls,drop:r1(drop),best:bestUci&&!isBest?{uci:bestUci,san:line[0]||null,line}:null,eval:ev2(after),evalBefore:ev2(before)});
+    moves.push({ply:i+1,color:col,san:p.san,uci:p.uci,cls,drop:r1(drop),best:bestUci&&!isBest&&cls!=='brilliant'?{uci:bestUci,san:line[0]||null,line}:null,eval:ev2(after),evalBefore:ev2(before),...(!depth&&i>=bookEnd&&legal>1&&!mates&&drop<10&&(isBest?mb:ma)>=40&&offer()?{offer:off.v}:{})});
     /* puzzle: a position where one move stood out, either missed or found by this player */
     const bad=cls==='mistake'||cls==='blunder'||cls==='miss',star=cls==='brilliant'||cls==='great';
     if(bestUci&&legal>1&&((bad&&mb>=35&&altForPuz!=null&&(mb-altForPuz>=5||drop>=20))||star))
@@ -104,7 +112,7 @@ function build(game,r,depth){
   const isBad=m=>['blunder','mistake','miss'].includes(m.cls);
   const turning=moves.filter(m=>m.cls==='brilliant'||m.cls==='great').slice(0,8).concat(moves.filter(isBad).sort((a,b)=>b.drop-a.drop).slice(0,6)).sort((a,b)=>a.ply-b.ply)
     .map(m=>({ply:m.ply,color:m.color,san:m.san,cls:m.cls,drop:m.drop,best:m.best&&m.best.san||null,eval:m.eval}));
-  return {ok:true,v:3,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
+  return {ok:true,v:4,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
     white:W,black:B,summary:{blunders:sum('blunder'),mistakes:sum('mistake'),inaccuracies:sum('inaccuracy')},
     turning,moves,puzzles,series:r.ev.map(e=>cpOf(e)),evalStart:ev2(r.ev[0])}}
 function ev2(e){return e.mate!=null?{mate:e.mate}:{cp:e.cp,...(e.term?{term:e.term}:{})}}

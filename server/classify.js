@@ -3,7 +3,7 @@
      best 0, excellent up to 2%, good up to 5%, inaccuracy up to 10%, mistake up to 20%, blunder above that.
    Brilliant, great and miss follow its written rules. The exact formulas are not public, so labels can differ from theirs. */
 'use strict';
-const crypto=require('crypto');
+const crypto=require('crypto'),{Chess}=require('../chess.js');
 const CLASSES=['brilliant','great','best','excellent','good','book','forced','inaccuracy','mistake','miss','blunder'];
 const VAL={p:1,n:3,b:3,r:5,q:9,k:100};
 /* placement + side to move: transpositions still count as book */
@@ -24,22 +24,35 @@ function attackers(b,t,col){const r=t>>3,f=t&7,o=[],at=(rr,ff)=>rr>=0&&rr<8&&ff>
 function see(b,t,col){const v=b[t];if(!v)return 0;const A=attackers(b,t,col).sort((x,y)=>VAL[b[x].t]-VAL[b[y].t]);if(!A.length)return 0;
   const opp=col==='w'?'b':'w',from=A[0];if(b[from].t==='k'&&attackers(b,t,opp).length)return 0;return Math.max(0,captureGain(b,from,t,col))}
 function captureGain(b,from,t,col){const opp=col==='w'?'b':'w',v=b[t],c=b.slice();c[t]=c[from];c[from]=null;return VAL[v.t]-see(c,t,opp)}
-/* material a move really gives up: the opponent's best capture of a piece, minus what the move took and what can be won straight back */
-function sacrifice(fenAfter,oppMoves,capturedByMove){const b=parse(fenAfter),me=fenAfter.split(' ')[1]==='w'?'b':'w';let best=0;
-  const got=capturedByMove?VAL[capturedByMove]:0,piece=v=>v>=3?v:0;     // a piece given for pawns still counts as a sacrifice
-  for(const m of oppMoves){if(!m.captured||m.captured==='p')continue;const to=sq(m.to),c=b.slice();c[to]=c[sq(m.from)];c[sq(m.from)]=null;
-    let back=0;for(let i=0;i<64;i++)if(c[i]&&c[i].c!==me&&c[i].t!=='k')back=Math.max(back,see(c,i,me));
-    const v=VAL[m.captured];if(v-got-back>=1)best=Math.max(best,v-piece(got)-piece(back))}
+/* material a move really gives up: the opponent's best capture of a piece, minus what the move took and the best real capture back.
+   Only legal captures count, so pins and checks are respected.  A pawn that just promoted is still only a pawn if it is taken. */
+function sacrifice(fenAfter,oppMoves,mv,out){mv=mv||{};if(typeof mv==='string')mv={captured:mv};const me=fenAfter.split(' ')[1]==='w'?'b':'w';let best=0;
+  const got=mv.captured?VAL[mv.captured]:0,piece=v=>v>=3?v:0;     // a piece given for pawns still counts as a sacrifice
+  for(const m of oppMoves){if(!m.captured||m.captured==='p'||(mv.promotion&&m.to===mv.to))continue;const v=VAL[m.captured];if(v-piece(got)<=best)continue;
+    const g=new Chess(fenAfter);if(!g.move({from:m.from,to:m.to,promotion:m.promotion}))continue;const b=parse(g.fen());let back=0;
+    for(const c of g.moves({verbose:true}))if(c.captured)back=Math.max(back,captureGain(b,sq(c.from),sq(c.to),me));
+    if(v-got-back>=1&&v-piece(got)-piece(back)>best){best=v-piece(got)-piece(back);if(out)out.sq=m.to}}
   return best}
+/* the smallest loss among the other legal moves: if every move loses that much, nothing was offered, it was already gone */
+function leastLoss(fen,played,stop){let least=99;const g=new Chess(fen);for(const m of g.moves({verbose:true})){if(m.from+m.to===played.slice(0,4))continue;g.move(m);const v=g.in_checkmate()?0:sacrifice(g.fen(),g.moves({verbose:true}),m);g.undo();if(v<least)least=v;if(least<=stop)break}return least}
+/* was the piece on this square already there for the taking before the move? */
+function wasHanging(fen,at){const f=fen.split(' ');f[1]=f[1]==='w'?'b':'w';f[3]='-';const g=new Chess();if(!g.load(f.join(' ')))return false;const M=g.moves({verbose:true}).filter(m=>m.to===at&&m.captured);return M.length>0&&sacrifice(f.join(' '),M,{})>=2}
+/* what a player offered on purpose with this move: {v: material, left: the piece was already attacked and simply left there}, or null */
+function offered(fen,mv,fenAfter,oppMoves){const o={},v=sacrifice(fenAfter,oppMoves,mv,o);if(v<2)return null;const least=leastLoss(fen,mv.from+mv.to,v-2);if(least!==99&&least>v-2)return null;return {v,left:wasHanging(fen,o.sq===mv.to?mv.from:o.sq)}}
 
-/* x: {isBest, mates, inBook, legal, before, after, alt, oppDrop, recapture, freeCapture, sac()}
+/* x: {isBest, mates, inBook, legal, check, before, after, alt, checked, oppDrop, recapture, freeCapture, sac(), repeated}
+   checked is the win chance after the move from the search of the next position: a second opinion on the move itself.
    before/after/alt are win chances (0..100) for the player who moved; alt is the best OTHER move, null if unknown */
+const EASY=90;                              // about 6 pawns up: any sensible move wins
 function classify(x){
   if(x.inBook)return 'book';
   if(x.legal===1)return 'forced';
   const drop=x.isBest||x.mates?0:Math.max(0,x.before-x.after);
-  if((x.isBest||drop<2)&&!x.mates&&x.after>=50&&x.alt!=null&&x.alt<95&&x.sac()>=2)return 'brilliant';
-  if(x.isBest&&!x.mates&&!x.recapture&&!x.freeCapture&&x.alt!=null&&x.before-x.alt>=10&&band(x.before)>band(x.alt))return 'great';
+  /* brilliant: a piece offered on purpose, the best move or as good as it, not already winning easily without it, and it really works */
+  if((x.isBest||drop<1)&&!x.mates&&x.after>=50&&(x.checked==null||(x.checked>=50&&x.before-x.checked<4))&&x.alt!=null&&x.alt<EASY){const o=x.sac();
+    /* ignoring an attack on a piece is only brilliant when nothing else comes close */
+    if(o&&o.v>=2&&(!o.left||x.before-x.alt>=5))return 'brilliant'}
+  if(x.isBest&&!x.mates&&!x.repeated&&!(x.check&&x.legal<=3)&&!x.recapture&&!x.freeCapture&&x.alt!=null&&x.before-x.alt>=10&&band(x.before)>band(x.alt))return 'great';
   if(x.isBest||x.mates)return 'best';
   if(drop>=10&&x.oppDrop>=10&&x.before>=70&&x.after<70&&x.after>=35)return 'miss';
   if(drop<2)return 'excellent';if(drop<5)return 'good';if(drop<10)return 'inaccuracy';if(drop<20)return 'mistake';return 'blunder'}
@@ -61,4 +74,4 @@ const strict=a=>{if(a==null)return null;const l=Math.max(0,Math.min(100,100-a));
 /* rough playing level for one game: half from the average centipawn loss, half anchored on the players' own ratings */
 function gameRating(acpl,moves,own,opp){if(acpl==null||moves<12)return null;const c=Math.max(100,Math.min(2900,3100*Math.exp(-0.014*acpl))),r=[own,opp].filter(v=>v>0);
   const v=r.length?(c+r.reduce((a,b)=>a+b,0)/r.length)/2:c;return Math.round(v/50)*50}
-module.exports={motif,forks,winsBy,strict,gameRating,classify,sacrifice,see,parse,sq,attackers,posKey,band,CLASSES,VAL};
+module.exports={motif,forks,winsBy,strict,gameRating,classify,sacrifice,leastLoss,wasHanging,offered,EASY,see,parse,sq,attackers,posKey,band,CLASSES,VAL};

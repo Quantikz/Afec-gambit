@@ -56,7 +56,7 @@ async function accRun(){let pulled=false,out=false;const id=(ACC()||{}).id;
 /* show what came from the account, without disturbing a game or an open sheet */
 function accRefresh(){Object.assign(SET,S.get('set',{}));lvl=S.get('lvl',lvl);applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();const g=$('#gga');if($('#scrim').hidden&&(!g||g.hidden)&&['home','learn','me'].includes(scr))show(scr)}
 /* ---- the card on You ---- */
-function accCard(){const A=ACC();if(!A)return '<section class="card"><h2>Keep your progress safe</h2><div class="mut">Make a free account. Your lessons, puzzles and checked games are saved online and follow you to any phone.</div><button class="bt" data-y="acnew">Create an account</button><button class="lk" data-y="acin">I have an account</button></section>';
+function accCard(){const A=ACC();if(!A)return '<section class="card"><h2>Keep your progress safe</h2><div class="mut">A free account saves everything online, so it follows you to any phone.</div><div class="row"><button class="bt" data-y="acnew">Sign up</button><button class="bt ton" data-y="acin">Sign in</button></div></section>';
   if(A.out)return `<section class="card"><h2>Sign in again</h2><div class="mut">You were signed out of ${esc(A.name)}. Your progress is still on this phone.</div><button class="bt" data-y="acin">Sign in</button></section>`;
   return `<div><button class="lrow" data-y="acc"><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span><b>${esc(A.name)}</b><small id="acst" aria-live="polite">${esc(accState())}</small></span><svg class="i" viewBox="0 0 24 24">${IC.next}</svg></button></div>`}
 const drawAcc=()=>{if(scr==='me'&&$('#scrim').hidden)show('me')};

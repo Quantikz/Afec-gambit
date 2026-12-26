@@ -2,18 +2,26 @@
 /* node server/review-test.js : move labels, sacrifice detection and the Chess.com importer (no engine, no network). */
 const assert=require('assert'),http=require('http'),{Chess}=require('../chess.js');const ok=n=>console.log('PASS',n);
 const K=require('./classify.js');
-const base={isBest:false,mates:false,inBook:false,legal:30,before:60,after:60,alt:55,oppDrop:0,recapture:false,freeCapture:false,sac:()=>0},c=o=>K.classify({...base,...o});
+const base={isBest:false,mates:false,inBook:false,legal:30,before:60,after:60,alt:55,oppDrop:0,recapture:false,freeCapture:false,sac:()=>null},c=o=>K.classify({...base,...o});
 for(const [d,want] of [[1,'excellent'],[3,'good'],[7,'inaccuracy'],[15,'mistake'],[30,'blunder']])assert.strictEqual(c({after:60-d}),want);ok('cut-offs 2/5/10/20');
 assert.strictEqual(c({isBest:true}),'best');assert.strictEqual(c({inBook:true,after:40}),'book');assert.strictEqual(c({legal:1}),'forced');
-assert.strictEqual(c({isBest:true,mates:true,before:100,alt:50,sac:()=>9}),'best');ok('best, book, only move, checkmate');
+assert.strictEqual(c({isBest:true,mates:true,before:100,alt:50,sac:()=>({v:9})}),'best');ok('best, book, only move, checkmate');
 assert.strictEqual(c({isBest:true,before:80,after:80,alt:50}),'great');assert.strictEqual(c({isBest:true,before:80,after:80,alt:50,recapture:true}),'best');assert.strictEqual(c({isBest:true,before:80,after:80,alt:50,freeCapture:true}),'best');ok('great: only move that keeps the result, not a plain recapture');
-assert.strictEqual(c({isBest:true,before:80,after:80,sac:()=>3}),'brilliant');assert.strictEqual(c({isBest:true,before:99,after:99,alt:98,sac:()=>3}),'best');assert.strictEqual(c({isBest:true,before:30,after:30,alt:20,sac:()=>3}),'best');ok('brilliant: sound sacrifice, not when already winning or losing');
+assert.strictEqual(c({isBest:true,before:80,after:80,sac:()=>({v:3})}),'brilliant');assert.strictEqual(c({isBest:true,before:99,after:99,alt:98,sac:()=>({v:3})}),'best');assert.strictEqual(c({isBest:true,before:30,after:30,alt:20,sac:()=>({v:3})}),'best');ok('brilliant: sound sacrifice, not when already winning or losing');
 assert.strictEqual(c({before:85,after:50,oppDrop:25}),'miss');assert.strictEqual(c({before:85,after:10,oppDrop:25}),'blunder');ok('miss vs blunder');
+const S3=()=>({v:3}),L3=()=>({v:3,left:true});assert.strictEqual(c({after:58.5,alt:60,sac:S3}),'excellent');assert.strictEqual(c({after:59.5,alt:60,sac:S3}),'brilliant');assert.strictEqual(c({isBest:true,before:80,after:80,alt:78,checked:70,sac:S3}),'best');
+assert.strictEqual(c({isBest:true,before:70,after:70,alt:68,sac:L3}),'best');assert.strictEqual(c({isBest:true,before:70,after:70,alt:60,sac:L3}),'brilliant');assert.strictEqual(c({isBest:true,before:95,after:95,alt:91,sac:S3}),'best');ok('brilliant: must be as good as the best, survive the second look, and be more than ignoring a threat');
+assert.strictEqual(c({isBest:true,before:80,after:80,alt:50,check:true,legal:2}),'best');assert.strictEqual(c({isBest:true,before:80,after:80,alt:50,repeated:true}),'best');ok('great: not a forced king move or a repeated check');
 const sac=(fen,m)=>{const g=new Chess(fen),v=g.move(m);assert(v,m);return K.sacrifice(g.fen(),g.moves({verbose:true}),v.captured)};
 assert(sac('4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16','Qb8+')>=8);ok('queen sacrifice (Opera game)');
 assert.strictEqual(sac('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2','exd5'),0);
 assert.strictEqual(sac('r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4','Bxc6'),0);ok('even trades are not sacrifices');
 assert(sac('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 3','Bxf7+')>=3);ok('piece for a pawn is a sacrifice');
+const off=(fen,m)=>{const g=new Chess(fen),v=g.move(m);assert(v,m);return K.offered(fen,v,g.fen(),g.moves({verbose:true}))};
+assert.strictEqual(off('3r2k1/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 1','b8=Q'),null);ok('a new queen that is taken at once cost only a pawn');
+assert.strictEqual(off('6k1/5ppp/8/8/1p6/N7/PP6/1K6 w - - 0 1','Ka1')&&off('6k1/5ppp/8/8/1p6/N7/PP6/1K6 w - - 0 1','Ka1').left,true);ok('a piece left under attack is noticed');
+assert.strictEqual(off('7k/8/8/8/8/1pp5/pk6/N6K b - - 0 1'.replace(' b ',' w '),'Kg1'),null);ok('a piece that was lost anyway is not an offer');
+{const o=off('rnbqkb1r/ppp1pppp/8/3p4/3PnP2/5K2/PPP1P1PP/RNBQ1BNR b kq - 3 4','Bg4+');assert(o&&o.v>=3&&!o.left);ok('Bg4+ gives a bishop to fork king and queen')}
 assert.strictEqual(K.motif({mateBefore:true}),'missmate');assert.strictEqual(K.motif({mateAgainst:true}),'mate');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/3r4/8/8/8/3QK3 b - - 0 1',reply:'d5d1'}),'hang');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1',reply:'b4c2'}),'fork');

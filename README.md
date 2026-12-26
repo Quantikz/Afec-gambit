@@ -43,6 +43,7 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - `POST /mp/api/analyze` `{pgn|moves, depth}`: Stockfish with two lines per position, depth 8 to 18, at most about 80 seconds a game (`server/analyze.js`), labels in `server/classify.js`, opening book in `server/openings.json` (built by `tools/build-openings.js` from the CC0 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)).
 - The page reads Chess.com's public API directly. If that fails it uses `GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)` (`server/chesscom.js`): one request at a time, cached, no other URLs.
 - Limits per client and hour: 150 analyses, 300 import requests. Variants such as Chess960 are skipped.
+- Brilliant: a piece (or the exchange) is offered on purpose, the move is the best or within 1% of it, the player was not already about six pawns up without it, and a second, deeper search agrees. Leaving an attacked piece only counts when no other move comes close. Rules in `server/classify.js`; `v` in the answer goes up when labels change, and `RV` in `ga.js` then offers old games for a new check.
 - Tests: `node server/review-test.js`. Content: `SF_BIN=... node tools/check-content.js` checks every lesson, drill, opening line and famous game with Stockfish. `tools/build-puzzles.js` rebuilds `data/pz/` and the lesson examples from the CC0 [Lichess puzzle database](https://database.lichess.org/#puzzles).
 - Accounts: `server/accounts.js` (API and storage rules at the top) and `src/account.js` (sync and screens). Data lives in `/opt/afec-gambit/data/accounts/` on the VPS, outside the repo, with a daily off-site backup (below). Test with `node server/accounts-test.js`.
 - Backup: `server/backup.js`, run by the Telegram bot. The owner sends `/backup <setup code>` to the bot once; then one locked file a day goes to that chat (`/backup`, `/backup now`, `/backup off`). Restore on the VPS: `node tools/restore-backup.js backup.gbk key.txt out/` writes the files to a new folder; stop `afec-gambit-mp`, copy them into `/opt/afec-gambit/data/`, start it again. Test: `node server/backup-test.js`.
@@ -69,13 +70,14 @@ A service worker (`sw.js`) caches the app after the first visit, and there is a 
 
 ## Develop
 
-Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games) or `src/account.js` (accounts), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
+Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games), `src/account.js` (accounts), or `src/glass.css` and `src/glass.js` (the look: your board under glass), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
 
 ## Credits and licences
 
 - Engine: [Stockfish](https://stockfishchess.org) 18 on the server and [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 (lite, single-threaded WASM) in the browser, both GPLv3 (`COPYING-stockfish.txt`). This project is released under the GPLv3 (see `LICENSE`); the server source is in `server/`.
 - Pieces: cburnett set by Colin M.L. Burnett (GPLv2+), via [lichess](https://github.com/lichess-org/lila).
 - Rules: [chess.js](https://github.com/jhlywa/chess.js) 0.10.3 (BSD-2-Clause).
+- Font: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL OFL 1.1), served from `assets/fonts/`.
 - Voice: [Piper](https://github.com/rhasspy/piper) (MIT), voice model en_US-ljspeech-medium trained on the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) dataset; [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.18 (MIT); espeak-ng phonemizer via [piper-wasm](https://github.com/diffusionstudio/piper-wasm) (GPLv3).
 
 ## Telegram Mini App
