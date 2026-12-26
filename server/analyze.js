@@ -8,7 +8,7 @@ const pickBin=()=>['stockfish19','stockfish18','stockfish17'].map(n=>SFB+n).find
 const {Chess}=require('../chess.js');
 const K=require('./classify.js'),OPEN=(()=>{try{const o=require('./openings.json');return {b:new Set(o.b),n:o.n}}catch(e){return {b:new Set(),n:{}}}})();
 const CFG={bin:process.env.SF_BIN||pickBin(),nice:process.env.AN_NICE||'15',conc:+process.env.AN_CONC||2,maxQueue:+process.env.AN_QUEUE||6,
-  hash:+process.env.AN_HASH||32,defDepth:+process.env.AN_DEPTH||12,posMs:+process.env.AN_POS_MS||1500,budgetMs:+process.env.AN_BUDGET_MS||80000,jobMs:+process.env.AN_JOB_MS||115000,secondMs:+process.env.AN_SECOND_MS||22000,maxPlies:300};
+  hash:+process.env.AN_HASH||32,depth:+process.env.AN_DEPTH||18,par:+process.env.AN_PAR||(require('os').cpus().length>=4?2:1),posMs:+process.env.AN_POS_MS||1500,budgetMs:+process.env.AN_BUDGET_MS||80000,jobMs:+process.env.AN_JOB_MS||115000,secondMs:+process.env.AN_SECOND_MS||22000,maxPlies:300};
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const bad=m=>{const e=new Error(m);e.code='bad';return e};
 /* ---- input: PGN text or a list of SAN/UCI moves -> {fen0, plies:[{san,uci,fenAfter,color}], headers} ---- */
@@ -56,25 +56,27 @@ const CAP=1000;
 const wpOf=e=>{if(e.mate!=null)return e.mate>0?100:e.mate<0?0:50;const cp=Math.max(-CAP,Math.min(CAP,e.cp));return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1)};
 const cpOf=e=>e.mate!=null?(e.mate>0?CAP:-CAP):Math.max(-CAP,Math.min(CAP,e.cp));
 const moveAcc=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669));
-async function run(game,depth){
-  const sf=new SF();const killer=setTimeout(()=>sf.close(),CFG.jobMs);
-  try{await sf.init();const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ms=Math.max(120,Math.min(CFG.posMs,Math.floor(CFG.budgetMs/fens.length))),ev=[],bests=[],alts=[],pvs=[];
-    const look=async(i,depth,ms)=>{const c=new Chess(fens[i]),turn=c.turn();let e,best=null,alt=null,pv=[];
+/* a long game is shared by two engines, each taking one half, when no other game is being checked */
+async function run(game,depth,tick){
+  const E=Array.from({length:game.plies.length>=20&&running<2?CFG.par:1},()=>new SF()),sf=E[0];const killer=setTimeout(()=>E.forEach(s=>s.close()),CFG.jobMs);
+  try{await Promise.all(E.map(s=>s.init()));const fens=[game.fen0,...game.plies.map(p=>p.fenAfter)],ms=Math.max(120,Math.min(CFG.posMs,Math.floor(CFG.budgetMs*E.length/fens.length))),ev=[],bests=[],alts=[],pvs=[];
+    const look=async(sf,i,depth,ms)=>{const c=new Chess(fens[i]),turn=c.turn();let e,best=null,alt=null,pv=[];
       if(c.in_checkmate())e={cp:turn==='w'?-CAP:CAP,mate:null,term:'mate'};
       else if(c.game_over())e={cp:0,mate:null,term:'draw'};
       else{const r=await sf.search(fens[i],depth,ms,{fen0:game.fen0,moves:game.plies.slice(0,i).map(p=>p.uci)});best=r.best;pv=r.pv&&r.pv[0]===best?r.pv:[best];const sg=turn==='w'?1:-1;if(r.second)alt={u:r.second.pv[0],...(r.second.mate!=null?{cp:null,mate:r.second.mate*sg}:{cp:(r.second.cp||0)*sg,mate:null})};
         e=r.mate!=null?{cp:null,mate:r.mate*sg}:{cp:(r.cp||0)*sg,mate:null}}
       ev[i]=e;bests[i]=best;alts[i]=alt;pvs[i]=pv};
-    for(let i=0;i<fens.length;i++)await look(i,depth,ms);
+    const part=Math.ceil(fens.length/E.length);let done=0;await Promise.all(E.map(async(s,k)=>{for(let i=k*part;i<Math.min(fens.length,(k+1)*part);i++){await look(s,i,depth,ms);tick(++done/fens.length)}}));
     /* second look: every move that may earn a brilliant or a great is searched again, deeper, together with the position after it */
     const R={ev,bests,alts,pvs,fens},stop=Date.now()+CFG.secondMs,seen=new Set();
-    for(const i of stars(game,R)){for(const k of [i,i+1])if(!seen.has(k)&&Date.now()<stop){seen.add(k);await look(k,Math.max(18,depth+4),2500)}}
+    const again=[];for(const i of stars(game,R))for(const k of [i,i+1])if(!seen.has(k)){seen.add(k);again.push(k)}
+    await Promise.all(E.map(async s=>{while(again.length&&Date.now()<stop)await look(s,again.shift(),depth+4,2500)}));
     /* what each brilliant buys: let the other side take the piece in the best way and follow the line */
     R.gifts={};for(const m of build(game,R,0).moves)if(m.cls==='brilliant'&&m.at&&Date.now()<stop+6000){const i=m.ply-1,c=new Chess(fens[i+1]),T=c.moves({verbose:true}).filter(x=>x.to===m.at&&x.captured).map(x=>x.from+x.to+(x.promotion||''));
       if(!T.length)continue;const r=await sf.search(fens[i+1],Math.max(16,depth),1500,{fen0:game.fen0,moves:game.plies.slice(0,i+1).map(p=>p.uci)},T);const v=new Chess(fens[i]).move({from:game.plies[i].uci.slice(0,2),to:game.plies[i].uci.slice(2,4),promotion:game.plies[i].uci[4]});
       R.gifts[i]=K.payoff(fens[i+1],m.at,r.pv,v&&v.captured,r.mate)}
     return R}
-  finally{clearTimeout(killer);sf.close()}}
+  finally{clearTimeout(killer);E.forEach(s=>s.close())}}
 const sansOf=(fen,pv,n)=>{const c=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push(m.san)}return o};
 const r1=x=>Math.round(x*10)/10;
 /* opening until the book ends or move 10, endgame once 6 or fewer pieces (not counting kings and pawns) are left */
@@ -108,29 +110,33 @@ function build(game,r,depth){
     oppDrop=i<bookEnd?0:drop;prev=mv});
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   const elo=k=>+(game.headers&&game.headers[k])||0;
-  const side=(s,own,opp)=>{const a=s.acc;if(!a.length)return {accuracy:null,acpl:null,counts:s.n,moves:0,phases:{},motifs:{},rating:null};
-    const mix=q=>(avg(q)+q.length/q.reduce((x,y)=>x+1/Math.max(y,1),0))/2,ph={};for(const k of['open','mid','end'])if(s.ph[k].length)ph[k]=Math.round(K.strict(mix(s.ph[k])));
+  const side=(s,own)=>{const a=s.acc;if(!a.length)return {accuracy:null,acpl:null,counts:s.n,moves:0,phases:{},motifs:{},rating:null};
+    const ph={};for(const k of['open','mid','end'])if(s.ph[k].length)ph[k]=Math.round(K.strict(avg(s.ph[k])));
     const acpl=Math.round(s.loss.reduce((x,y)=>x+Math.min(y,1000),0)/s.loss.length);
-    return {accuracy:r1(K.strict(mix(a))),acpl,counts:s.n,moves:a.length,phases:ph,motifs:s.t,rating:K.gameRating(acpl,a.length,own,opp)}};
-  const W=side(sides.w,elo('WhiteElo'),elo('BlackElo')),B=side(sides.b,elo('BlackElo'),elo('WhiteElo')),sum=k=>W.counts[k]+B.counts[k];
+    return {accuracy:r1(K.strict(avg(a))),acpl,counts:s.n,moves:a.length,phases:ph,motifs:s.t,rating:K.gameRating(K.strict(avg(a)),a.length-s.n.book-s.n.forced,own),rated:own>0}};
+  const W=side(sides.w,elo('WhiteElo')),B=side(sides.b,elo('BlackElo')),sum=k=>W.counts[k]+B.counts[k];
   const isBad=m=>['blunder','mistake','miss'].includes(m.cls);
   const turning=moves.filter(m=>m.cls==='brilliant'||m.cls==='great').slice(0,8).concat(moves.filter(isBad).sort((a,b)=>b.drop-a.drop).slice(0,6)).sort((a,b)=>a.ply-b.ply)
     .map(m=>({ply:m.ply,color:m.color,san:m.san,cls:m.cls,drop:m.drop,best:m.best&&m.best.san||null,eval:m.eval}));
-  return {ok:true,v:4,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
+  return {ok:true,v:5,engine:'Stockfish 19',depth,plies:moves.length,startFen:game.fen0,result:game.headers&&game.headers.Result||null,opening,
     white:W,black:B,summary:{blunders:sum('blunder'),mistakes:sum('mistake'),inaccuracies:sum('inaccuracy')},
     turning,moves,puzzles,series:r.ev.map(e=>cpOf(e)),evalStart:ev2(r.ev[0])}}
 function ev2(e){return e.mate!=null?{mate:e.mate}:{cp:e.cp,...(e.term?{term:e.term}:{})}}
 /* ---- queue + cache ---- */
-let running=0;const waitq=[],cache=new Map();
+let running=0;const waitq=[],cache=new Map(),jobs=new Map();
+/* how far a running check is, 0..1, for the progress bar; null when unknown */
+const progress=id=>jobs.has(id)?jobs.get(id):null;
 function slot(){return new Promise((res,rej)=>{if(running<CFG.conc){running++;return res()}if(waitq.length>=CFG.maxQueue){const e=new Error('The analysis server is busy. Try again in a minute.');e.code='busy';return rej(e)}waitq.push(res)})}
 function release(){const n=waitq.shift();if(n)n();else running--}
 async function analyze(inp){
   const game=parseGame(inp||{});if(!game.plies.length)throw bad('That game has no moves');if(game.plies.length>CFG.maxPlies)throw bad('Game too long (max '+CFG.maxPlies+' moves)');
-  const depth=Math.max(8,Math.min(18,Math.round(+(inp&&inp.depth)||CFG.defDepth)));
+  /* one depth for everyone: the deep one */
+  const depth=CFG.depth,job=typeof inp.job==='string'&&/^[a-z0-9]{8,24}$/.test(inp.job)&&jobs.size<500?inp.job:null;
   const k=crypto.createHash('sha1').update(game.fen0+'|'+game.plies.map(p=>p.uci).join(' ')+'|'+depth).digest('hex');
   const hit=cache.get(k);if(hit){cache.delete(k);cache.set(k,hit);return {...hit,cached:true,headers:game.headers}}
-  await slot();let r;
-  try{r=await run(game,depth)}catch(e){const er=new Error('Stockfish could not finish: '+(e&&e.message||e));er.code='engine';throw er}finally{release()}
+  if(job)jobs.set(job,0);let r;
+  try{await slot()}catch(e){jobs.delete(job);throw e}
+  try{r=await run(game,depth,f=>{if(job)jobs.set(job,Math.round(f*100)/100)})}catch(e){const er=new Error('Stockfish could not finish: '+(e&&e.message||e));er.code='engine';throw er}finally{release();jobs.delete(job)}
   const out=build(game,r,depth);out.sans=game.plies.map(p=>p.san);cache.set(k,out);if(cache.size>200)cache.delete(cache.keys().next().value);
   return {...out,headers:game.headers}}
-module.exports={analyze,parseGame,CFG,stats:()=>({running,queued:waitq.length,cached:cache.size})};
+module.exports={analyze,progress,parseGame,CFG,stats:()=>({running,queued:waitq.length,cached:cache.size})};

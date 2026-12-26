@@ -71,7 +71,7 @@ function drawLb(L,M){
   $('#bp').onclick=function(){closeAll();if(window.GMP)GMP.open()};
   var hs=$('#hs');if(hs)hs.onclick=function(){var v=($('#hn').value||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,20);if(!v)return toast('Type a name first');LS('gb-handle',v);var g0=gen;mineV=null;post('/me',{auth:auth()},15000).then(function(m){toast(m.ok?'Name saved':'Could not save');if(g0===gen)openLeaderboard()})}}
 /* ---- Analysis ---- */
-var A=null,sel=0,fens=[],depthPick=12;
+var A=null,sel=0,fens=[];
 var GL={brilliant:'!!',great:'!',best:'',excellent:'',good:'',book:'',forced:'',inaccuracy:'?!',mistake:'?',miss:'✕',blunder:'??'};
 var LBL={brilliant:'Brilliant',great:'Great',best:'Best',excellent:'Excellent',good:'Good',book:'Book',forced:'Only move',inaccuracy:'Inaccuracy',mistake:'Mistake',miss:'Miss',blunder:'Blunder'};
 var CLS=['brilliant','great','best','excellent','good','book','forced','inaccuracy','mistake','miss','blunder'],MARK={brilliant:'!!',great:'!',best:'★',excellent:'✓',inaccuracy:'?!',mistake:'?',miss:'✕',blunder:'??'};
@@ -81,19 +81,19 @@ function openAnalyze(o){o=o||{};++gen;root.hidden=false;A=null;backFn=null;
   var loc=localGames(),h=(meData&&meData.history)||[];
   var recent=loc.map(function(x,i){return '<button class="b out sm" data-l="'+i+'" style="justify-content:flex-start;text-align:left">'+esc(x.t.replace(' · ',', '))+', '+esc(x.d)+'</button>'}).join('');
   root.innerHTML=HDR('Analyze a game')+'<div class="c"><h2>From Chess.com</h2><div class="mut">Type a username, pick any game, and turn your games into puzzles.</div><button class="b" id="ci">Get Chess.com games</button></div><div class="c"><h2>Paste the moves</h2><textarea id="ap" rows="7" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..."></textarea>'
-   +'<div class="tabs" id="dp">'+[[10,'Quick'],[12,'Standard'],[14,'Deep']].map(function(x){return '<button class="'+(depthPick===x[0]?'on':'')+'" data-d="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
    +'<button class="b ton" id="ar">Check this game</button><div class="sm" id="ae" style="color:#ffb4b4"></div></div>'
    +'<div class="c"><h2>Recent games</h2><div class="sm mut">Games from this phone'+(h.length?' and your ranked games':'')+'.</div>'+(recent||h.length?recent:'<div class="sm mut">None yet. Finish a game and it appears here.</div>')
    +(h.length?h.map(function(x,i){return '<button class="b out sm" data-h="'+i+'" style="justify-content:flex-start;text-align:left">Ranked against '+esc(x.opp)+', '+({W:'won',L:'lost',D:'draw'}[x.res]||x.res)+' '+(x.delta>=0?'+':'')+x.delta+'</button>'}).join(''):'')+'</div>';
   hdrWire();$('#ci').onclick=function(){openImport()};
-  root.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){depthPick=+b.dataset.d;root.querySelectorAll('[data-d]').forEach(function(x){x.classList.toggle('on',x===b)})}});
   root.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){run({pgn:loc[+b.dataset.l].pgn,title:loc[+b.dataset.l].t})}});
   root.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){run({pgn:h[+b.dataset.h].pgn,title:'vs '+h[+b.dataset.h].opp})}});
   $('#ar').onclick=function(){var t=($('#ap').value||'').trim();if(t.length<4){$('#ae').textContent='Paste a PGN or moves first.';return}
     if(/^\s*(\[|\d+\s*\.)/.test(t)||/[a-h][1-8]/.test(t)&&t.indexOf('.')>=0)run({pgn:t,title:'Pasted game'});else run({moves:t.replace(/\d+\.(\.\.)?/g,' ').split(/\s+/).filter(Boolean),title:'Pasted game'})}}
 function run(o){var my=++gen;root.hidden=false;backFn=o.back||null;var title=o.title||'Game analysis';
-  root.innerHTML=HDR(title)+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Checking every move…</div><div class="sm mut" style="text-align:center">'+(o.depth>16?'A deeper check can take up to a minute and a half.':'This usually takes 10 to 40 seconds.')+'</div></div>';hdrWire();
-  post('/analyze',{pgn:o.pgn,moves:o.moves,fen:o.fen,depth:o.depth||depthPick},120000).then(function(j){
+  root.innerHTML=HDR(title)+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Checking every move…</div><div class="prog"><i id="abar" style="display:block;height:100%;border-radius:2px;background:var(--l,#dfe5ea);width:2%;transition:width .6s"></i></div><div class="sm mut" style="text-align:center">Stockfish looks deep at each move. A long game can take a minute.</div></div>';hdrWire();
+  var job=Math.random().toString(36).slice(2,12)+Date.now().toString(36),tm=setInterval(function(){var b=$('#abar');if(my!==gen||!b)return clearInterval(tm);
+    fetch(API+'/analyze/'+job).then(function(r){return r.json()}).then(function(q){if(q&&q.done>0&&my===gen&&$('#abar'))$('#abar').style.width=Math.max(2,Math.round(q.done*92))+'%'}).catch(function(){})},1500);
+  post('/analyze',{pgn:o.pgn,moves:o.moves,fen:o.fen,job:job},150000).then(function(j){clearInterval(tm);
     if(my!==gen)return;if(!j.ok){root.innerHTML=HDR(title)+'<div class="c"><div style="color:#ffb4b4">'+esc(j.error||'Analysis failed')+'</div><button class="b" id="rb">Try again</button><button class="b out" id="nb">Analyze a different game</button></div>';hdrWire();$('#rb').onclick=function(){run(o)};$('#nb').onclick=function(){openAnalyze({})};return}
     A=j;A.title=title;A.pgn=o.pgn||null;A.me=o.me||null;A.cc=o.cc||null;A.src=o;sel=0;if(o.cc)saveRev(o.cc,j);buildFens();drawA();root.scrollTop=0})}
 function buildFens(){var c=new Chess(A.startFen);fens=[c.fen()];A.moves.forEach(function(m){c.move({from:m.uci.slice(0,2),to:m.uci.slice(2,4),promotion:m.uci[4]});fens.push(c.fen())})}
@@ -111,7 +111,7 @@ function report(wn,bn){var W=A.white,B=A.black,pc=function(v){return v==null?'�
    +(ca&&ca.w!=null&&ca.b!=null?row(Math.round(ca.w*10)/10+'%','On Chess.com',Math.round(ca.b*10)/10+'%'):'')
    +(W.rating||B.rating?row(W.rating||'–','Played like',B.rating||'–'):'')
    +CLS.filter(function(k){return k==='brilliant'||k==='great'||k==='miss'||k==='blunder'||W.counts[k]||B.counts[k]}).map(function(k){return row(W.counts[k]||0,LBL[k]+(GL[k]?' '+GL[k]:''),B.counts[k]||0,k)}).join('')
-   +[['open','Opening'],['mid','Middlegame'],['end','Endgame']].filter(function(p){return W.phases&&(W.phases[p[0]]!=null||B.phases[p[0]]!=null)}).map(function(p){return row(pc(W.phases[p[0]]),p[1],pc(B.phases[p[0]]))}).join('')+'</div>'+(W.rating||B.rating?'<div class="sm mut">Played like is a rough guess at the level shown in this one game.</div>':'')+'</div>'}
+   +[['open','Opening'],['mid','Middlegame'],['end','Endgame']].filter(function(p){return W.phases&&(W.phases[p[0]]!=null||B.phases[p[0]]!=null)}).map(function(p){return row(pc(W.phases[p[0]]),p[1],pc(B.phases[p[0]]))}).join('')+'</div>'+(W.rating||B.rating?'<div class="sm mut">'+(W.rated||B.rated?'Played like compares this game with how players of the same rating usually do.':'Played like is only a rough guess, because this game has no player ratings.')+'</div>':'')+'</div>'}
 /* a brilliant in words: what was given, what it buys, and how it goes on, all from the engine's line */
 var GN={q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
 function listOf(W){var c={},o=[];W.forEach(function(x){c[x]=(c[x]||0)+1});['q','r','b','n'].forEach(function(k){if(c[k])o.push(c[k]===1?'a '+GN[k]:({2:'two ',3:'three ',4:'four '}[c[k]]||c[k]+' ')+GN[k]+'s')});return o.length>1?o.slice(0,-1).join(', ')+' and '+o[o.length-1]:o[0]||''}
@@ -131,9 +131,8 @@ function drawA(){var hd=A.headers||{},wn=hd.White||'White',bn=hd.Black||'Black',
   root.innerHTML=HDR(A.title)+'<div class="bd" id="ab">'+board(sel)+'</div><div class="w nvb"><button id="pf" aria-label="First move"'+(sel?'':' disabled')+'>'+ik('first')+'</button><button id="pp" aria-label="Previous move"'+(sel?'':' disabled')+'>'+ik('prev')+'</button><b>'+esc(lb)+'</b><button id="pn" aria-label="Next move"'+(sel<A.moves.length?'':' disabled')+'>'+ik('next')+'</button><button id="pl" aria-label="Last move"'+(sel<A.moves.length?'':' disabled')+'>'+ik('last')+'</button></div>'+(A.tour&&m?talkCard(m):info+(moments().length?'<div class="c pl"><button class="b" id="tk">Talk me through it</button></div>':''))
    +'<div class="c pl">'+graph()+'</div><div class="c pl"><div class="mvs" id="amv">'+mvs+'</div></div>'
    +report(wn,bn)+'<div class="c"><h2>Key moments</h2><div style="display:flex;flex-direction:column">'+tp+'</div></div>'
-   +'<div class="c pl" style="margin-bottom:16px"><button class="b ton" id="cp">Copy as PGN</button>'+(A.depth<18?'<button class="b ton" id="dc">Check it deeper</button>':'')+'<button class="b ton" id="na">Check another game</button><div class="sm mut" style="text-align:center">Stockfish 19, depth '+A.depth+'</div></div>';
+   +'<div class="c pl" style="margin-bottom:16px"><button class="b ton" id="cp">Copy as PGN</button>'+'<button class="b ton" id="na">Check another game</button><div class="sm mut" style="text-align:center">Stockfish 19, depth '+A.depth+'</div></div>';
   hdrWire();var tk=$('#tk');if(tk)tk.onclick=function(){A.tour=moments();talkGo(0)};if(A.tour&&m){$('#tn').onclick=function(){talkGo(A.at+1)};$('#tx').onclick=function(){talkEnd()};$('#tr').onclick=function(){if(window.gambitSay)window.gambitSay(tellMove(m))}}
-  var dc=$('#dc');if(dc)dc.onclick=function(){var s=A.src;run({pgn:s.pgn,moves:s.moves,fen:s.fen,title:s.title,me:s.me,cc:s.cc,back:s.back,depth:18})};
   var go=function(i,top){if(A.tour){A.tour=null;if(window.gambitHush)window.gambitHush()}var y=root.scrollTop;sel=Math.max(0,Math.min(A.moves.length,i));drawA();root.scrollTop=top?0:y;if(top){var t=$('#ab');if(t&&t.scrollIntoView)try{t.scrollIntoView({block:'center'})}catch(e){}}};
   root.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){go(+b.dataset.p,true)}});
   $('#pf').onclick=function(){go(0)};$('#pp').onclick=function(){go(sel-1)};$('#pn').onclick=function(){go(sel+1)};$('#pl').onclick=function(){go(A.moves.length)};
@@ -227,7 +226,7 @@ try{localStorage.removeItem('gb-ccrev');var o3=localStorage.getItem('gb-ccrev3')
   Object.keys(Q).forEach(function(k){Q[k].a=ease(Q[k].a);Object.keys(Q[k].ph||{}).forEach(function(p){Q[k].ph[p]=Math.round(ease(Q[k].ph[p]))})});localStorage.setItem(RK,JSON.stringify(Q))}localStorage.removeItem('gb-ccrev3')}catch(e){}
 function revs(){try{return JSON.parse(LS(RK)||'{}')}catch(e){return {}}}
 /* games checked before the ratings improved still count, but are offered for a new check */
-var RV=4;function fresh(r){return !!r&&(r.v||0)>=RV}
+var RV=5;function fresh(r){return !!r&&(r.v||0)>=RV}
 function saveRev(g,a){var R=revs(),s=g.me==='w'?a.white:a.black,c={};Object.keys(s.counts).forEach(function(k){if(s.counts[k])c[k]=s.counts[k]});
   R[g.id]={at:Date.now(),v:a.v,u:CC?CC.user:null,g:meta(g),a:s.accuracy,c:c,n:s.moves,ph:s.phases||{},t:s.motifs||{},o:String(a.opening||'').replace(/^[A-E]\d\d /,'').split(/[:,]/)[0]||null,z:(a.puzzles||[]).filter(function(p){return p.color===g.me}).map(function(p){return {k:p.k,c:p.cls,f:p.f,u:p.u,s:p.s,p:p.p,n:p.ply,m:p.mate,t:p.t}})};R[g.id].w=timing(g,R[g.id].z);
   var ks=Object.keys(R).sort(function(x,y){return R[y].at-R[x].at}).slice(0,400),o={};ks.forEach(function(k){o[k]=R[k]});
@@ -275,7 +274,7 @@ function puzCard(L,R){var done=L.filter(function(g){return R[g.id]}).length,left
   if(!L.length)return '';
   if(done)h+=tabs('pk',PK,CC.pk)+'<div class="mut">'+(P.length?plu(P.length,'puzzle')+(open<P.length?', '+open+' not solved yet':'')+'. ':'No puzzles of this kind yet. ')+done+' of '+L.length+' games checked.</div>'+(P.length?'<button class="b" id="pp">'+(open?'Solve '+plu(open,'puzzle'):'Solve them again')+'</button>':'');
   else h+='<div class="mut">Stockfish finds the moves you missed and the wins you let go, and turns each one into a puzzle.</div>';
-  if(old)h+='<div class="sm mut">Brilliant and great moves are rated more carefully now. Check your games again to update them.</div>';
+  if(old)h+='<div class="sm mut">Every game is now checked deeper. Check your games again to update them.</div>';
   if(left)h+='<button class="b'+(P.length?' ton':'')+'" id="pc">'+(done?(old===left?'Check '+plu(Math.min(left,MAXSCAN),'game')+' again':'Check '+plu(Math.min(left,MAXSCAN),old?'game':'more game')):'Make puzzles')+'</button>'+(left>MAXSCAN?'<div class="sm mut">'+MAXSCAN+' games at a time.</div>':'');
   if(done>=3)h+='<button class="b ton" id="pt">See your patterns</button>';
   if(CC.note)h+='<div class="sm" role="status" style="color:#ffb4b4">'+esc(CC.note)+'</div>';return h+'</div>'}
@@ -301,11 +300,11 @@ function drawCC(){var y=root.scrollTop,L=picked(),R=revs(),s=CC.stats,rt=s?[['Ra
   on('cm',function(){LS('gb-ccme',CC.user);LS('gb-dplan','null');toast('Your plan now uses these games');drawCC()});on('rf',fill);on('ol',fill);on('sm',function(){CC.show+=30;drawCC()});on('pc',scan);on('ps',function(){CC.scan.stop=true;CC.scan=null;drawCC()});on('pp',playPuz);on('pt',function(){CC.y=root.scrollTop;openPatterns();root.scrollTop=0});
   root.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){var g=CC.games.find(function(x){return x.id===b.dataset.g});CC.y=root.scrollTop;reviewCC(g)}})}
 function backToCC(){gen++;A=null;if(!CC)return openImport();drawCC();root.scrollTop=CC.y||0}
-function reviewCC(g,back,depth){run({pgn:ccPgn(g),title:'vs '+g.opp,me:g.me,cc:g,depth:depth||14,back:back||backToCC})}
+function reviewCC(g,back){run({pgn:ccPgn(g),title:'vs '+g.opp,me:g.me,cc:g,back:back||backToCC})}
 /* analyse the picked games one after another; every finished game is saved, so stopping or losing the network loses nothing */
 function scan(){var C=CC,R=revs(),L=picked().filter(function(g){return !fresh(R[g.id])}).slice(0,MAXSCAN),s=C.scan={i:0,n:L.length,stop:false},busy=0,skipped=0;C.note='';drawCC();
   (function next(){if(CC!==C||s.stop)return;if(s.i>=L.length){C.scan=null;C.note=skipped?plu(skipped,'game')+' could not be checked.':'';if(onCC())drawCC();return}
-    var g=L[s.i];post('/analyze',{pgn:ccPgn(g),depth:14},120000).then(function(j){
+    var g=L[s.i];post('/analyze',{pgn:ccPgn(g)},150000).then(function(j){
       if(j.ok){busy=0;saveRev(g,j);if(CC!==C||s.stop)return;s.i++;if(onCC())drawCC();return next()}
       if(CC!==C||s.stop)return;
       if(/busy/i.test(j.error||'')&&busy++<8)return wait(4000).then(next);

@@ -28,8 +28,16 @@ assert.strictEqual(K.motif({mateBefore:true}),'missmate');assert.strictEqual(K.m
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/3r4/8/8/8/3QK3 b - - 0 1',reply:'d5d1'}),'hang');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1',reply:'b4c2'}),'fork');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1',best:'d1d5',replyFen:'4k3/8/8/3q4/8/8/8/3RK3 b - - 0 1',reply:'e8e7'}),'free');ok('mistake types: mate, hanging, fork, free material');
-assert.strictEqual(K.strict(100),100);assert(K.strict(99.5)>=99);for(let a=0;a<100;a++)assert(K.strict(a)<=K.strict(a+1)&&K.strict(a)<=a&&K.strict(a)>=0);assert.strictEqual(Math.round(K.strict(0)),0);assert(K.strict(40)>25&&K.strict(40)<35);assert(Math.abs(K.strict(67.2)-49.2)<1&&Math.abs(K.strict(83.6)-74)<3);ok('accuracy curve: 100 stays 100, order kept, messy games not crushed');
-assert.strictEqual(K.gameRating(50,8,300,300),null);assert(K.gameRating(20,40,300,300)>K.gameRating(120,40,300,300));ok('level guess: none for short games, better play scores higher');
+assert.strictEqual(K.strict(100),100);for(let a=0;a<100;a++)assert(K.strict(a)<=K.strict(a+1)&&K.strict(a)<=a&&K.strict(a)>=0);assert(K.strict(88)>73&&K.strict(88)<78&&K.strict(97)>93);ok('accuracy: 100 stays 100, order kept, close to Chess.com');
+assert.strictEqual(K.gameRating(80,5,300),null);assert(K.gameRating(85,30,800)>K.gameRating(60,30,800));
+for(const r of [200,500,800,1200,1600,2000,2500,3000])assert(Math.abs(K.gameRating(K.usual(r),35,r)-r)<=25,'usual game '+r);
+assert(K.gameRating(85,30,800)-800<=450&&K.gameRating(85,30,800)>1000);assert(K.gameRating(85,10,800)<K.gameRating(85,40,800));assert(K.gameRating(99,40)<=1600&&K.gameRating(65,30)<950);
+ok('played like: a usual game gives your own rating, short games move it less, no rating means a careful guess');
+/* match points: the rule Chess.com uses too (Glicko): little for beating a weaker player, more for a stronger one */
+{process.env.RANK_DATA=require('path').join(require('os').tmpdir(),'gambit-rt-'+process.pid+'.json');const R=require('./rankings.js'),me={r:1000,rd:60,vol:.06},d=(o,s,rd)=>Math.round(R.glicko(me,{r:o,rd:rd||60,vol:.06},s).r-1000);
+const up=[400,700,900,1000,1100,1300,1600].map(o=>d(o,1)),dn=[400,700,900,1000,1100,1300,1600].map(o=>d(o,0));for(let i=1;i<7;i++){assert(up[i]>=up[i-1]);assert(dn[i]>=dn[i-1])}
+assert(up[1]<=3&&up[5]>=3*up[1]&&dn[1]<=-15&&dn[5]>=-4);assert(d(800,.5)<0&&d(1200,.5)>0);assert(d(1000,1,300)<d(1000,1));
+ok('match points: beating a weaker player gives little, a stronger one a lot; losing is the mirror image')}
 (async()=>{let hits=0,max=0,cur=0;const s=http.createServer((q,r)=>{hits++;cur++;max=Math.max(max,cur);setTimeout(()=>{cur--;r.setHeader('content-type','application/json');
     if(/ghost/.test(q.url)){r.statusCode=404;return r.end('{}')}
     r.end(JSON.stringify(/archives/.test(q.url)?{archives:['https://api.chess.com/pub/player/x/games/2024/01']}:{games:[{url:'u',pgn:'[Event "x"]\n\n1. e4 {[%clk 0:09:59]} 1... e5 {[%clk 0:09:58]} 1-0',rules:'chess',white:{username:'a',extra:1},black:{username:'b'},tcn:'zz'}]}))},20)});

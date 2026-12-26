@@ -76,12 +76,15 @@ function motif(x){
   if(x.reply&&forks(x.replyFen,x.reply))return 'fork';
   if(x.best&&winsBy(x.bestFen,x.best)>=2)return 'free';
   return 'plan'}
-/* Our raw accuracy reads kinder than Chess.com's. This curve was fitted to reviewed games that carry both numbers;
-   100 stays 100 and order never changes. It is a calibration, not their formula. */
-/* fitted between about 67 and 89 raw; below 67 there is nothing to fit, so it eases off in a straight line to 0 instead of punishing messy games twice */
-const KNEE=33,AT=2.47*Math.pow(KNEE,0.866);
-const strict=a=>{if(a==null)return null;const l=Math.max(0,Math.min(100,100-a));return 100-(l<=KNEE?Math.min(2*l,2.47*Math.pow(l,0.866)):AT+(l-KNEE)*(100-AT)/(100-KNEE))};
-/* rough playing level for one game: half from the average centipawn loss, half anchored on the players' own ratings */
-function gameRating(acpl,moves,own,opp){if(acpl==null||moves<12)return null;const c=Math.max(100,Math.min(2900,3100*Math.exp(-0.014*acpl))),r=[own,opp].filter(v=>v>0);
-  const v=r.length?(c+r.reduce((a,b)=>a+b,0)/r.length)/2:c;return Math.round(v/50)*50}
-module.exports={motif,forks,winsBy,strict,gameRating,classify,sacrifice,leastLoss,wasHanging,offered,payoff,EASY,see,parse,sq,attackers,posKey,band,CLASSES,VAL};
+/* Accuracy: the plain average over the moves reads kinder than Chess.com's, so its distance from 100 is stretched.
+   Fitted to 632 player scores in 316 Chess.com games of all levels that carry Chess.com's own number (off by 4 points on average).
+   It is a calibration, not their formula. */
+const STRETCH=2.05;
+const strict=a=>a==null?null:Math.max(0,100-STRETCH*(100-a));
+/* "Played like": what accuracy does a player of this rating normally reach (fitted to 1,192 scores of rated Chess.com players, 100 to 3200),
+   and how far above or below that was this game? A short game says less, so it moves the number less.
+   Averaged over many games it comes back to the player's own rating. Without a rating the start point is an ordinary club beginner. */
+const USUAL=900,SPREAD=450,usual=r=>90.1-36.6*Math.exp(-r/1400);
+function gameRating(acc,moves,own){if(acc==null||moves<8)return null;const r=own>0?own:USUAL,b=36.6/1400*Math.exp(-r/1400),noise=7+2590/moves,k=b*SPREAD*SPREAD/(b*b*SPREAD*SPREAD+noise);
+  return Math.max(100,Math.min(3200,Math.round((r+k*(acc-usual(r)))/50)*50))}
+module.exports={motif,forks,winsBy,strict,gameRating,usual,classify,sacrifice,leastLoss,wasHanging,offered,payoff,EASY,see,parse,sq,attackers,posKey,band,CLASSES,VAL};
