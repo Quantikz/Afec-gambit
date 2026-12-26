@@ -45,7 +45,7 @@ class SF{constructor(){this.buf='';this.waiters=[];this.dead=false;
   until(test,ms){return new Promise((res,rej)=>{const w={test,res,rej};this.waiters.push(w);setTimeout(()=>{const i=this.waiters.indexOf(w);if(i>=0){this.waiters.splice(i,1);rej(new Error('engine timeout'))}},ms)})}
   async init(){this.send('uci');await this.until(l=>l==='uciok',8000);this.send('setoption name Threads value 1');this.send('setoption name Hash value '+CFG.hash);this.send('setoption name MultiPV value 2');this.send('isready');await this.until(l=>l==='readyok',8000)}
   /* the moves that led here go along, so the engine knows about repeated positions */
-  async search(fen,depth,ms,path){this.cur={info:{}};this.send('position fen '+(path?path.fen0+(path.moves.length?' moves '+path.moves.join(' '):''):fen));this.send('go depth '+depth+' movetime '+ms);
+  async search(fen,depth,ms,path,only){this.cur={info:{}};this.send('position fen '+(path?path.fen0+(path.moves.length?' moves '+path.moves.join(' '):''):fen));this.send('go depth '+depth+' movetime '+ms+(only?' searchmoves '+only.join(' '):''));
     const bm=await this.until(l=>l.startsWith('bestmove'),ms+8000);const info=this.cur.info;this.cur=null;
     const best=bm.split(/\s+/)[1],rd=l=>{if(!l)return null;const m=/ score (cp|mate) (-?\d+)/.exec(l),pv=(/ pv (.+)$/.exec(l)||[,''])[1].split(/\s+/).filter(Boolean);return m?{cp:m[1]==='cp'?+m[2]:null,mate:m[1]==='mate'?+m[2]:null,pv}:null};
     const L=[rd(info[1]),rd(info[2])],top=L[0]||{cp:null,mate:null,pv:[]};
@@ -69,6 +69,10 @@ async function run(game,depth){
     /* second look: every move that may earn a brilliant or a great is searched again, deeper, together with the position after it */
     const R={ev,bests,alts,pvs,fens},stop=Date.now()+CFG.secondMs,seen=new Set();
     for(const i of stars(game,R)){for(const k of [i,i+1])if(!seen.has(k)&&Date.now()<stop){seen.add(k);await look(k,Math.max(18,depth+4),2500)}}
+    /* what each brilliant buys: let the other side take the piece in the best way and follow the line */
+    R.gifts={};for(const m of build(game,R,0).moves)if(m.cls==='brilliant'&&m.at&&Date.now()<stop+6000){const i=m.ply-1,c=new Chess(fens[i+1]),T=c.moves({verbose:true}).filter(x=>x.to===m.at&&x.captured).map(x=>x.from+x.to+(x.promotion||''));
+      if(!T.length)continue;const r=await sf.search(fens[i+1],Math.max(16,depth),1500,{fen0:game.fen0,moves:game.plies.slice(0,i+1).map(p=>p.uci)},T);const v=new Chess(fens[i]).move({from:game.plies[i].uci.slice(0,2),to:game.plies[i].uci.slice(2,4),promotion:game.plies[i].uci[4]});
+      R.gifts[i]=K.payoff(fens[i+1],m.at,r.pv,v&&v.captured,r.mate)}
     return R}
   finally{clearTimeout(killer);sf.close()}}
 const sansOf=(fen,pv,n)=>{const c=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push(m.san)}return o};
@@ -93,7 +97,7 @@ function build(game,r,depth){
     const drop=isBest||mates?0:Math.max(0,mb-ma),s=sides[col],ac=moveAcc(drop);
     s.acc.push(ac);s.ph[phaseOf(fen,i,bookEnd)].push(ac);s.n[cls]++;s.loss.push(isBest||mates?0:Math.max(0,(cpOf(before)-cpOf(after))*sign));
     const line=isBest?[]:sansOf(fen,r.pvs[i],5),bestUci=r.bests[i];
-    moves.push({ply:i+1,color:col,san:p.san,uci:p.uci,cls,drop:r1(drop),best:bestUci&&!isBest&&cls!=='brilliant'?{uci:bestUci,san:line[0]||null,line}:null,eval:ev2(after),evalBefore:ev2(before),...(!depth&&i>=bookEnd&&legal>1&&!mates&&drop<10&&(isBest?mb:ma)>=40&&offer()?{offer:off.v}:{})});
+    moves.push({ply:i+1,color:col,san:p.san,uci:p.uci,cls,drop:r1(drop),best:bestUci&&!isBest&&cls!=='brilliant'?{uci:bestUci,san:line[0]||null,line}:null,eval:ev2(after),evalBefore:ev2(before),...(!depth&&i>=bookEnd&&legal>1&&!mates&&drop<10&&(isBest?mb:ma)>=40&&offer()?{offer:off.v,at:off.at}:{}),...(depth&&cls==='brilliant'&&r.gifts&&r.gifts[i]?{gift:r.gifts[i]}:{})});
     /* puzzle: a position where one move stood out, either missed or found by this player */
     const bad=cls==='mistake'||cls==='blunder'||cls==='miss',star=cls==='brilliant'||cls==='great';
     if(bestUci&&legal>1&&((bad&&mb>=35&&altForPuz!=null&&(mb-altForPuz>=5||drop>=20))||star))

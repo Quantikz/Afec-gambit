@@ -22,6 +22,8 @@ assert.strictEqual(off('3r2k1/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 1','b8=Q'),null);o
 assert.strictEqual(off('6k1/5ppp/8/8/1p6/N7/PP6/1K6 w - - 0 1','Ka1')&&off('6k1/5ppp/8/8/1p6/N7/PP6/1K6 w - - 0 1','Ka1').left,true);ok('a piece left under attack is noticed');
 assert.strictEqual(off('7k/8/8/8/8/1pp5/pk6/N6K b - - 0 1'.replace(' b ',' w '),'Kg1'),null);ok('a piece that was lost anyway is not an offer');
 {const o=off('rnbqkb1r/ppp1pppp/8/3p4/3PnP2/5K2/PPP1P1PP/RNBQ1BNR b kq - 3 4','Bg4+');assert(o&&o.v>=3&&!o.left);ok('Bg4+ gives a bishop to fork king and queen')}
+{const f='rnbqkb1r/ppp1pppp/8/3p4/3PnP2/5K2/PPP1P1PP/RNBQ1BNR b kq - 3 4',g=new Chess(f);g.move('Bg4+');const p=K.payoff(g.fen(),'g4',['f3g4','e4f2','g4f3','f2d1','b1c3','d1c3','b2c3'],null,null);assert.deepStrictEqual([p.gave,p.take,p.next,p.win[0],p.mate],['b','Kxg4','Nf2+','q',null]);assert(p.net>=6);
+assert.strictEqual(K.payoff(g.fen(),'g4',['f3g4','e4f2'],null,-3).mate,3);ok('a sacrifice explained: gives a bishop, wins the queen')}
 assert.strictEqual(K.motif({mateBefore:true}),'missmate');assert.strictEqual(K.motif({mateAgainst:true}),'mate');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/3r4/8/8/8/3QK3 b - - 0 1',reply:'d5d1'}),'hang');
 assert.strictEqual(K.motif({bestFen:'4k3/8/8/8/8/8/8/4K3 w - - 0 1',best:'e1e2',replyFen:'4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1',reply:'b4c2'}),'fork');
