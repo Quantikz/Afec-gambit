@@ -9,19 +9,19 @@
    Finished rated games are reported to Traders City (TC_REPORT_URL) from the authoritative room state, with a
    persisted retry queue, so players cannot spoof a result.  Rooms + queue survive restarts (MP_DATA json file).
    Gambit rankings (casual rooms, Glicko-2 on a 500 Elo scale, persisted in RANK_DATA) + Stockfish game analysis:
-             POST /mp/api/analyze {pgn|moves,depth 8-18}   GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)   POST /mp/api/me {auth}   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
+             POST /mp/api/analyze {pgn|moves,depth 8-18}   GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)   POST /mp/api/me {auth}   POST /mp/api/account/<op> (see accounts.js)   GET|POST /mp/api/leaderboard   (auth = {init: Telegram initData, pid, handle}) */
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {WebSocketServer}=require('ws');
 const {Chess}=require('../chess.js');
-const rank=require('./rankings.js'),an=require('./analyze.js'),cc=require('./chesscom.js');
+const rank=require('./rankings.js'),an=require('./analyze.js'),cc=require('./chesscom.js'),acct=require('./accounts.js');
 const CFG={port:+process.env.MP_PORT||3043,host:'127.0.0.1',secret:process.env.GAMBIT_SECRET||'',
   tcUrl:process.env.TC_REPORT_URL||'http://127.0.0.1:3010/api/gambit/report',
   dataFile:process.env.MP_DATA||'/opt/afec-gambit/mp-data/state.json',
   origins:(process.env.MP_ORIGINS||'https://gambit.playtraderscity.com,https://playtraderscity.com,https://www.playtraderscity.com,http://localhost:8000,http://127.0.0.1:8000').split(','),
   maxRooms:5000,analyzePerHour:150,importPerHour:300,meLimitPerHour:600,waitTtl:24*3600e3,overTtl:6*3600e3,abandonMs:+process.env.MP_ABANDON_MS||120e3,createPerHour:40};
-/* bump when analyze.js, classify.js, chesscom.js or openings.json change: the deploy script restarts this service only when this file changes */
-const REVIEW=5;
+/* bump when accounts.js, analyze.js, classify.js, chesscom.js or openings.json change: the deploy script restarts this service only when this file changes */
+const REVIEW=6;
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 const TCS={'none':null,'5+0':{base:300,inc:0},'10+5':{base:600,inc:5},'3+2':{base:180,inc:2}};
 const rooms=new Map(),queue=[];let dirty=false;
@@ -133,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
   const url=(req.url||'').split('?')[0];
   if(req.method==='OPTIONS'){res.writeHead(204,cors);res.end();return}
   try{
-    if(req.method==='GET'&&url==='/mp/health')return json(res,200,{ok:true,rooms:rooms.size,active:[...rooms.values()].filter(r=>r.status==='active').length,queued:queue.length,analysis:an.stats(),review:REVIEW,tg:rank.tgConfigured(),uptime:Math.round(process.uptime())},cors);
+    if(req.method==='GET'&&url==='/mp/health')return json(res,200,{ok:true,rooms:rooms.size,active:[...rooms.values()].filter(r=>r.status==='active').length,queued:queue.length,analysis:an.stats(),review:REVIEW,accounts:acct.count(),tg:rank.tgConfigured(),uptime:Math.round(process.uptime())},cors);
     let m;
     if(req.method==='GET'&&(m=/^\/mp\/api\/room\/([a-z0-9]{8})$/.exec(url))){const r=rooms.get(m[1]);if(!r)return json(res,404,{ok:false,error:'room not found'},cors);
       return json(res,200,{ok:true,room:r.id,status:r.status,rated:r.rated,open:openSeat(r),tc:r.tc&&r.tc.label||'none',players:{w:pv(r.seats.w),b:pv(r.seats.b)},result:r.result,gameNo:r.gameNo},cors)}
@@ -158,6 +158,10 @@ const server=http.createServer(async(req,res)=>{
       let idn=null,limit=50;if(req.method==='POST'){if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});const b=await body(req,6000);idn=rank.identify(b.auth);limit=+b.limit||50}
       else{const q=new URL(req.url,'http://x').searchParams;limit=+q.get('limit')||50}
       return json(res,200,Object.assign({ok:true},rank.leaderboard(limit,idn&&idn.id),{me:idn?rank.card(idn):null}),cors)}
+    if(req.method==='POST'&&url.startsWith('/mp/api/account/')){
+      if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
+      try{return json(res,200,Object.assign({ok:true},await acct.handle(url.slice(16),req,clientIp(req))),cors)}
+      catch(e){if(!e.http)log('account error',e.message);const h=e.http===413?Object.assign({connection:'close'},cors):cors;return json(res,e.http||500,{ok:false,code:e.code&&e.http?e.code:undefined,error:e.http?e.message:'Something went wrong on our side. Try again.'},h)}}
     if(req.method==='POST'&&url==='/mp/api/create'){
       if(origin&&!CFG.origins.includes(origin))return json(res,403,{ok:false,error:'origin not allowed'});
       const ip=clientIp(req),n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>CFG.createPerHour)return json(res,429,{ok:false,error:'too many rooms, try later'},cors);
@@ -217,5 +221,5 @@ setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){ws.terminate();conti
 if(require.main===module){
   if(!CFG.secret)log('WARNING: GAMBIT_SECRET not set, internal API is disabled');
   load();server.listen(CFG.port,CFG.host,()=>log('afec-gambit-mp on',CFG.host+':'+CFG.port));
-  const bye=()=>{dirty=true;save();process.exit(0)};process.on('SIGTERM',bye);process.on('SIGINT',bye)}
+  const bye=()=>{dirty=true;save();acct.flush();process.exit(0)};process.on('SIGTERM',bye);process.on('SIGINT',bye)}
 module.exports={server,rooms,CFG,queue,flushQueue,rank};

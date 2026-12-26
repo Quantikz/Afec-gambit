@@ -246,6 +246,7 @@ details.lst>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;
 /* sheets */
 .sheet{padding:12px 20px calc(24px + var(--app-bottom))}.sheet::before{width:36px;background:#5b636d}.sheet h2{font-size:24px;font-weight:700}.sheet h2.big{font-size:30px;font-weight:900}
 .sheet h3{font-size:14px;margin:22px 0 8px}.sheet h3:first-of-type{margin-top:14px}
+.fld{display:block;margin-bottom:12px}.fld span{display:block;font-size:15px;margin-bottom:6px;color:var(--mut)}.fld .inp{width:100%;box-sizing:border-box;min-height:52px}.acer{color:#ff8f8f;margin:4px 0 8px;min-height:22px}.acode{background:var(--s2);border-radius:16px;padding:18px 8px;text-align:center;font:700 19px/1.4 ui-monospace,Menlo,monospace;margin-bottom:12px;user-select:all;-webkit-user-select:all}
 .tg{min-height:56px;font-size:16px;line-height:1.3}.inp{border-radius:16px}
 .askr{display:flex;gap:10px;align-items:center;margin-top:14px}.askr .inp{flex:1;min-width:0;width:auto;height:56px;min-height:56px;border-radius:28px;padding:0 20px;font-size:17px}
 .full{width:min(600px,100%);max-height:none;height:100dvh;border-radius:0;padding-top:calc(var(--app-top) + 4px)}.full::before{display:none}
@@ -462,7 +463,7 @@ const LES=[
 {t:'Thinking ahead',s:[{f:'3r2k1/5ppp/8/8/3q4/8/3Q1PPP/3R2K1 w - - 0 1',x:'Thinking ahead means following captures to the end. Count: who attacks a square, who defends it, and what is left when the trades stop.',k:{p:'Your queen and rook both hit d4. Black defends it once. Win material.',ok:['d2d4'],w:'Qxd4 Rxd4 Rxd4: you traded queens and won the rook. Counting attackers and defenders found it.'}}]}];
 const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},VAL={p:1,n:3,b:3,r:5,q:9,k:100},CEN=['d4','e4','d5','e5'];
 const MOT={hang:'Leaving pieces unprotected',fork:'Walking into forks',king:'King safety',missed:'Missing free material',mate:'Missing checkmates',plan:'Choosing a plan'};
-const S={get(k,d){try{const v=localStorage.getItem('gb-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gb-'+k,JSON.stringify(v))}catch(e){}}};
+const S={get(k,d){try{const v=localStorage.getItem('gb-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gb-'+k,JSON.stringify(v))}catch(e){}if(k!=='acct'&&k!=='sync'&&window.gbDirty)gbDirty()}};
 const SET=Object.assign({voice:true,opp:true,guide:'teach',preview:true,natural:true,quick:false,evbar:true,vq:'natural',rate:1,sound:true,theme:'slate',dots:true,coords:true,deep:false,name:'Afec',col:'w',tc:'none'},S.get('set',{}));
 const THEMES={slate:['#dfe5ea','#7f98ab'],forest:['#e9ecd3','#6f915a'],walnut:['#f0d9b5','#b58863']};
 const saveSet=()=>S.set('set',SET);
@@ -1210,13 +1211,13 @@ const TBACK=b=>{if(SUBT[b])sub(b);else show(b)};
 Object.assign(ACT,{lhint:()=>lineHint(),lskip:()=>{if(T&&T.set)nextPuzzle();else nextTac()},tnext:()=>nextTac(),ragain:()=>startRush(),opmem:()=>startOpen(X.op[0],X.op[1],false,X.back),opplay:()=>startCustomGame({fen:G.fen(),sfColor:oth(X.side),style:'balanced',tc:'none',lvl}),fgagain:()=>startGame(X.fg,X.back)});
 
 /* ---- move progress to another phone ---- */
-function backupText(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^gb-[a-z0-9-]+$/.test(k))o[k]=localStorage.getItem(k)}return JSON.stringify({gambit:1,at:new Date().toISOString(),data:o})}
-function restoreText(t){let o;try{o=JSON.parse(t)}catch(e){return 'That is not a Gambit backup.'}if(!o||o.gambit!==1||!o.data||typeof o.data!=='object')return 'That is not a Gambit backup.';const ks=Object.keys(o.data).filter(k=>/^gb-[a-z0-9-]{1,30}$/.test(k)&&typeof o.data[k]==='string');if(!ks.length)return 'That backup is empty.';
+function backupText(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^gb-[a-z0-9-]+$/.test(k)&&!/^gb-(acct|sync)$/.test(k))o[k]=localStorage.getItem(k)}return JSON.stringify({gambit:1,at:new Date().toISOString(),data:o})}
+function restoreText(t){let o;try{o=JSON.parse(t)}catch(e){return 'That is not a Gambit backup.'}if(!o||o.gambit!==1||!o.data||typeof o.data!=='object')return 'That is not a Gambit backup.';const ks=Object.keys(o.data).filter(k=>/^gb-[a-z0-9-]{1,30}$/.test(k)&&!/^gb-(acct|sync)$/.test(k)&&typeof o.data[k]==='string');if(!ks.length)return 'That backup is empty.';
   const old={};try{for(const k of ks){old[k]=localStorage.getItem(k);localStorage.setItem(k,o.data[k])}}catch(e){for(const k in old)try{old[k]==null?localStorage.removeItem(k):localStorage.setItem(k,old[k])}catch(x){}return 'This phone has no room for that backup.'}return ''}
-function backupSheet(){sheet(`<h2>Save or move your progress</h2><p class="mut" style="margin:4px 0 14px">Everything lives on this phone. Save a copy now and then, or use it to move to another phone.</p><button class="bt" data-b="file">Save a backup file</button><div style="height:8px"></div><button class="bt ton" data-b="copy">Copy it as text</button><p class="lab" style="margin:20px 0 6px">Bring it back</p><input type="file" id="bkf" accept=".json,application/json,text/plain" style="width:100%;margin-bottom:8px"><textarea id="bkt" rows="3" placeholder="Or paste the text here" aria-label="Backup text" style="width:100%;box-sizing:border-box;background:var(--bg,#0f1114);color:var(--ink);border:1px solid var(--ln2);border-radius:14px;padding:10px"></textarea><p class="mut" style="font-size:14px;margin:6px 0">This replaces the progress on this phone. Only use a backup you made yourself.</p><button class="bt ton" data-b="load">Restore</button>`,async b=>{const k=b.dataset.b;if(!k)return;
+function backupSheet(){sheet(`<h2>Save or move your progress</h2><p class="mut" style="margin:4px 0 14px">${ACC()?'Your account already saves everything online. A file is an extra copy.':'Save a copy now and then, or use it to move to another phone. An account does this by itself.'}</p><button class="bt" data-b="file">Save a backup file</button><div style="height:8px"></div><button class="bt ton" data-b="copy">Copy it as text</button><p class="lab" style="margin:20px 0 6px">Bring it back</p><input type="file" id="bkf" accept=".json,application/json,text/plain" style="width:100%;margin-bottom:8px"><textarea id="bkt" rows="3" placeholder="Or paste the text here" aria-label="Backup text" style="width:100%;box-sizing:border-box;background:var(--bg,#0f1114);color:var(--ink);border:1px solid var(--ln2);border-radius:14px;padding:10px"></textarea><p class="mut" style="font-size:14px;margin:6px 0">This replaces the progress on this phone. Only use a backup you made yourself.</p><button class="bt ton" data-b="load">Restore</button>`,async b=>{const k=b.dataset.b;if(!k)return;
     if(k==='file'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download='gambit-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);S.set('bkd',today());toast('Backup saved')}
     if(k==='copy'){if(window.GGA)GGA.copy(backupText(),'Backup copied');S.set('bkd',today())}
-    if(k==='load'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to replace my progress';return}const f=$('#bkf').files[0],t=f?await f.text():$('#bkt').value.trim(),er=restoreText(t);if(er){toast(er);return}toast('Progress restored');setTimeout(()=>location.reload(),700)}})}
+    if(k==='load'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to replace my progress';return}const f=$('#bkf').files[0],t=f?await f.text():$('#bkt').value.trim(),er=restoreText(t);if(er){toast(er);return}toast('Progress restored');accDirty();setTimeout(()=>location.reload(),700)}})}
 
 /* drills */
 function loadDrill(i){mode='drill';cur=i;const d=EG[i],c=new Chess(d.f);reset(d.f,c.turn());setMode();go()}
@@ -1293,8 +1294,8 @@ async function runAsk(){const q=($('#askq')||{}).value?.trim();if(!q||askBusy)re
   askBusy=false}
 
 /* sheets */
-let onSheet=null;function sheet(h,fn,cls){$('#sheet').className='sheet'+(cls?' '+cls:'');$('#sheet').innerHTML=h;onSheet=fn;$('#scrim').hidden=false;$('#sheet').scrollTop=0;$('#sheet').tabIndex=-1;try{$('#sheet').focus({preventScroll:true})}catch(e){}vLabel()}
-function closeSheet(){$('#scrim').hidden=true;onSheet=null}
+let onSheet=null,sheetLock=false;function sheet(h,fn,cls){sheetLock=false;$('#sheet').className='sheet'+(cls?' '+cls:'');$('#sheet').innerHTML=h;onSheet=fn;$('#scrim').hidden=false;$('#sheet').scrollTop=0;$('#sheet').tabIndex=-1;try{$('#sheet').focus({preventScroll:true})}catch(e){}vLabel()}
+function closeSheet(){if(sheetLock){toast('Keep the code first, then tap the green button');return}$('#scrim').hidden=true;onSheet=null}
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'){closeSheet();return}const b=e.target.closest('button');if(b&&onSheet)onSheet(b,e)});
 $('#sheet').addEventListener('input',e=>{if(onSheet)onSheet(e.target,e)});$('#sheet').addEventListener('change',e=>{if(onSheet)onSheet(e.target,e)});
 const seg=(k,o,v)=>`<div class="seg">${o.map(x=>`<button data-k="${k}" data-v="${x[0]}" aria-pressed="${String(x[0])===String(v)}">${x[1]}</button>`).join('')}</div>`;
@@ -1326,12 +1327,12 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   ${sec('Board',seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)+tg('dots','Show legal moves')+tg('coords','Show coordinates')+tg('evbar','Show who is ahead')+tg('sound','Move sounds'))}
   ${sec('You',`<label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:9em"></label><button class="bt ton" data-s="wipe" style="margin-top:12px">Reset my progress</button>`)}
   <p class="sm mut">${DICT?'To move by voice, tap the mic and say a move such as “knight f3” or “castle kingside”. Your browser sends the audio to its speech service, so this needs internet.':'Moving by voice needs a browser with speech recognition, such as Chrome.'}</p>
-  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). Progress is saved on this device only. <span id="buildv">Build c8530db</span></p>`,
+  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). ${ACC()?'Progress is saved in your account.':'Progress is saved on this phone only until you make an account.'} <span id="buildv">Build bd51cc6</span></p>`,
   (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;if(k==='close'){if(e.type==='click')closeSheet();return}
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);document.querySelectorAll('.gdx').forEach(x=>x.textContent=gdesc(SET.guide));applyTheme();renderBoard();return}
     if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
     if(k==='test'&&e.type==='click'){if(SET.natural&&PS==='idle')loadPiper(true);say('Knight f3 develops a piece and points at the center. Before you move, always check what your opponent threatens.',true);return}
-    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to erase all progress';return}['plan','dplan','dprog','prt','prh','tdone','thst','lvtest','ops','opd','fg','vis','visd','dailyd','dhist','srs','srsdone','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start','pzday','streak'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';over=true;if(scr!=='bs')show(scr);return}
+    if(k==='wipe'&&e.type==='click'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=ACC()?'Tap again to erase it on all your phones':'Tap again to erase all progress';return}['plan','dplan','dprog','prt','prh','tdone','thst','lvtest','ops','opd','fg','vis','visd','dailyd','dhist','srs','srsdone','games','solved','drills','streak','game','motifs','mypuz','lessons','last','rushbest','start','pzday','streak'].forEach(x=>{try{localStorage.removeItem('gb-'+x)}catch(er){}});b.textContent='Cleared';accDirty();over=true;if(scr!=='bs')show(scr);return}
     if(b.type==='checkbox'&&e.type==='change'){SET[k]=b.checked;saveSet();vIcon();if(k==='voice'&&!b.checked)stopSpeech();if(scr==='bs'){setMode();renderBoard()}if(k==='natural')pvApply();return}
     if(k==='rate'&&e.type==='input'){SET.rate=+b.value;$('#rt').textContent=SET.rate+'×';saveSet();return}
     if(k==='vq'&&e.type==='change'){SET.vq=b.value==='fast'?'fast':'natural';saveSet();pvApply();return}if(k==='name'&&e.type==='input'){SET[k]=b.value;saveSet();$('#meb').textContent=(SET.name||'A')[0].toUpperCase()}},'full')}
@@ -1459,9 +1460,103 @@ function drawMe(){const L=S.get('last',null),g=S.get('games',[]),l5=g.slice(-5),
   if(top)h+=`<section class="card" style="gap:8px"><p class="lab">Mistake you repeat most</p><div style="font-size:18px;font-weight:700;line-height:1.3">${esc(MOT[top])}</div><button class="bt ton" data-y="pz" style="margin-top:4px">Practice it</button></section>`;
   h+=`<section class="card" style="gap:4px"><p class="lab">Your skills</p>${skillBars()}</section>`;
   if(g.length)h+=`<div><p class="lab">Recent games</p>${g.slice(-10).reverse().map(x=>{const r=RES[x.r]||['–','var(--mut)'];return `<div class="gm"><b style="color:${r[1]}">${r[0]}</b><span>Coach, level ${+x.l}</span><em>${x.a!=null?+x.a+'%':''}</em></div>`}).join('')}</div>`;
-  h+=`<div>${lrow('rank','cup','Rankings','See where you stand','rkl')}${L&&L.pgn?lrow('copy','list','Copy the last game','As PGN, for any chess site'):''}${lrow('bk','undo','Save or move your progress',S.get('bkd',null)?'Last saved '+S.get('bkd',''):'Make a backup of everything')}</div>`;$('#mew').innerHTML=h}
+  h+=`<div>${lrow('rank','cup','Rankings','See where you stand','rkl')}${L&&L.pgn?lrow('copy','list','Copy the last game','As PGN, for any chess site'):''}${lrow('bk','undo','Save or move your progress',S.get('bkd',null)?'Last saved '+S.get('bkd',''):'Make a backup of everything')}</div>`;$('#mew').innerHTML=accCard()+h}
 function homeRank(){if(!window.GGA||!GGA.mine||!$('#rkv'))return;GGA.mine().then(m=>{const v=$('#rkv'),t=$('#rkl');if(!v||!m||!m.ok||!m.card)return;v.textContent=m.card.rating;if(t)t.textContent=m.card.rank?`You are number ${m.card.rank} of ${m.card.total}`:'Play a ranked game to get on the list'}).catch(()=>{})}
-$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L=S.get('last',null),y=b.dataset.y||b.dataset.l;if(b.dataset.sk){goSkill(b.dataset.sk);return}if(y==='bk')backupSheet();if(y==='review')startReview(0);if(y==='an'&&L)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});if(y==='ph')show('ph');if(y==='pz')openPuzzles('you');if(y==='rank')GGA.openLeaderboard();if(y==='copy'&&L)GGA.copy(L.pgn,'Copied')});
+$('#mew').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();const L=S.get('last',null),y=b.dataset.y||b.dataset.l;if(accGo[y]){accGo[y]();return}if(b.dataset.sk){goSkill(b.dataset.sk);return}if(y==='bk')backupSheet();if(y==='review')startReview(0);if(y==='an'&&L)GGA.openAnalyze({pgn:L.pgn,title:'Last game'});if(y==='ph')show('ph');if(y==='pz')openPuzzles('you');if(y==='rank')GGA.openLeaderboard();if(y==='copy'&&L)GGA.copy(L.pgn,'Copied')});
+
+/* ===== Gambit account: sign in, and progress that saves itself and merges between phones (server/accounts.js) =====
+   Each saved value is one item; every checked Chess.com game is its own item.  gb-sync remembers a short hash of each item as the
+   server last had it, so only real changes travel and a change on each phone can be told apart from an old copy. */
+const SKIP=/^gb-(acct|sync|bkd|sw-reload|ccrev|ccrev3|pv-.*)$/,CR='gb-ccrev4';
+const hsh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};
+/* both phones changed the same item: a = this phone, b = the account. Nothing earned is lost. */
+function mergeItem(k,a,b){if(a===b||a==null)return b;if(b==null)return a;let x,y;try{x=JSON.parse(a);y=JSON.parse(b)}catch(e){return b}const n=k.slice(3),J=JSON.stringify;
+  if(k.startsWith(CR+'/'))return (x.at||0)>(y.at||0)?a:b;
+  if(['streak','srsdone','rushbest'].includes(n))return J(Math.max(+x||0,+y||0));
+  if(['dailyd','opd','visd','lvtest'].includes(n))return J(x>y?x:y);if(n==='start')return J(x<y?x:y);
+  if(n==='tdone'){let o=String(y);const h=new Set(o.match(/.{5}/g));for(const i of String(x).match(/.{5}/g)||[])if(!h.has(i))o+=i;return J(o.slice(-20000))}
+  if(!x||!y||typeof x!=='object'||typeof y!=='object')return n==='game'&&x?a:x==null?b:y==null?a:b;
+  if(n==='game')return a;
+  if(n==='prt')return J({...((x.n||0)>(y.n||0)?x:y),best:Math.max(x.best||0,y.best||0)});
+  if(['last','dplan'].includes(n))return (x.d||'')>(y.d||'')?a:b;
+  if(['dprog','pzday'].includes(n)){if(x.d!==y.d)return (x.d||'')>(y.d||'')?a:b;const o={...y};for(const q in x)if(typeof x[q]==='number')o[q]=Math.max(x[q],+y[q]||0);return J(o)}
+  if(n==='prh'){const o={};for(const [d,r] of y.concat(x))o[d]=r;for(const [d,r] of y)o[d]=r;return J(Object.keys(o).sort().map(d=>[d,o[d]]).slice(-120))}
+  if(Array.isArray(x)&&Array.isArray(y)){/* games, mypuz, pgns: keep both, count repeats once per phone */
+    const m=new Map(),c=L=>{const t={};for(const v of L){const i=J(v);t[i]=(t[i]||0)+1}return t},p=c(x),q=c(y),o=[];for(const v of y.concat(x)){const i=J(v);if(m.has(i))continue;m.set(i,1);for(let z=Math.max(p[i]||0,q[i]||0);z>0;z--)o.push(v)}
+    if(n==='games')o.sort((u,v)=>u.d<v.d?-1:u.d>v.d?1:0);if(n==='pgns'){o.sort((u,v)=>u.d<v.d?1:u.d>v.d?-1:0);return J(o.slice(0,10))}return J(o.slice(n==='mypuz'?-40:-80))}
+  if(['lessons','drills','fg','vis','motifs','solved','thst','dhist','ops','srs'].includes(n)){const o={...y};for(const q in x){const u=x[q],v=y[q];if(v===undefined)o[q]=u;
+      else if(typeof u==='number'&&typeof v==='number')o[q]=Math.max(u,v);else if(n==='thst')o[q]=u[1]>v[1]?u:v;else if(n==='dhist')o[q]=u[0]>v[0]?u:v;
+      else if(n==='ops'||n==='srs')o[q]=(u.d||'')>(v.d||'')?u:v;else if(n==='solved')o[q]=u==='yes'?u:v}return J(o)}
+  return b}
+/* ---- the items on this phone ---- */
+function accItems(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^gb-[a-z0-9-]{1,30}$/.test(k)||SKIP.test(k))continue;const v=localStorage.getItem(k);
+    if(k===CR){let R={};try{R=JSON.parse(v)||{}}catch(e){}for(const g in R)o[CR+'/'+g]=JSON.stringify(R[g])}else o[k]=v}return o}
+function accWrite(ch){let R=null;for(const k in ch){if(!/^gb-[a-z0-9-]{1,30}(\/.+)?$/.test(k)||SKIP.test(k))continue;const v=ch[k];
+    if(k.startsWith(CR+'/')){if(!R)try{R=JSON.parse(localStorage.getItem(CR)||'{}')||{}}catch(e){R={}}const g=k.slice(CR.length+1);if(v===null)delete R[g];else try{R[g]=JSON.parse(v)}catch(e){}}
+    else if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}
+  if(R)localStorage.setItem(CR,JSON.stringify(R))}
+const ACC=()=>S.get('acct',null);
+const accCall=(op,b,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||30000);return fetch('/mp/api/account/'+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:c.signal}).then(r=>r.json().then(j=>({...j,http:r.status})).catch(()=>({ok:false,http:r.status,error:'The server gave a strange answer. Try again.'}))).catch(()=>({ok:false,net:1,error:'No connection. Check your internet and try again.'})).finally(()=>clearTimeout(t))};
+let ASY=null,AST=0,AERR='',ALAST=0;
+const accSay=()=>{const e=$('#acst');if(e)e.textContent=accState()};
+function accState(){if(AERR)return AERR;if(ASY)return 'Saving...';const s=S.get('sync',null);if(!s||!s.at)return 'Not saved yet';const m=Math.floor((Date.now()-s.at)/60000);return m<1?'Everything is saved':m<60?`Saved ${m} minute${m===1?'':'s'} ago`:m<1440?`Saved ${Math.floor(m/60)} hour${m<120?'':'s'} ago`:'Last saved '+new Date(s.at).toLocaleDateString('en-GB',{day:'numeric',month:'long'})}
+/* something changed on this phone: save it soon */
+function accDirty(){const A=ACC();if(!A||A.out)return;clearTimeout(AST);AST=setTimeout(accSync,6000)}window.gbDirty=accDirty;
+function accSync(){if(ASY)return ASY.then(()=>accSync());clearTimeout(AST);AST=0;ASY=accRun().catch(()=>{AERR='Could not save. Your progress is still on this phone.';return false}).then(r=>{ASY=null;ALAST=Date.now();accSay();return r});accSay();return ASY}
+async function accRun(){let pulled=false,out=false;const id=(ACC()||{}).id;
+  for(let turn=0;turn<30;turn++){const A=ACC();if(!A||A.id!==id)break;let B=S.get('sync',null);if(!B||B.id!==id||!B.h)B={id,rev:0,h:{}};
+    const cur=accItems(),set={};let size=0,more=false,left=0;for(const k in cur)if(hsh(cur[k])!==B.h[k]){left++;if(cur[k].length>4e5)continue;if(size&&size+cur[k].length>9e5){more=true;continue}set[k]=cur[k];size+=cur[k].length*1.1}
+    for(const k in B.h)if(!(k in cur))set[k]=null;
+    const r=await accCall('sync',{token:A.token,since:B.rev,set},60000);
+    if(!ACC()||ACC().id!==id)break;
+    if(!r.ok){if(r.http===401){AERR='You were signed out. Sign in again to keep saving.';S.set('acct',{...A,out:1});drawAcc()}else AERR=r.net?'Offline. I will save when you are back.':r.error||'Could not save';out=true;break}
+    AERR='';
+    if(r.applied){for(const k in set)if(set[k]===null)delete B.h[k];else B.h[k]=hsh(set[k]);B.rev=r.rev;B.at=Date.now();S.set('sync',B);if(more)continue;break}
+    if(r.reset)B.h={};
+    /* the account has something newer: take it, or merge it with what changed here */
+    const now=accItems(),wr={},ch=r.changes||{};for(const k in ch){const L=k in now?now[k]:null,same=L===null?!(k in B.h):hsh(L)===B.h[k];const v=same||L===null?ch[k]:ch[k]===null?L:mergeItem(k,L,ch[k]);if(v!==L)wr[k]=v}
+    try{accWrite(wr)}catch(e){AERR='This phone is full, so I could not load your progress.';out=true;break}
+    for(const k in ch)if(ch[k]===null)delete B.h[k];else B.h[k]=hsh(ch[k]);
+    B.rev=r.rev;S.set('sync',B);if(Object.keys(wr).length)pulled=true}
+  if(pulled)accRefresh();return !out}
+/* show what came from the account, without disturbing a game or an open sheet */
+function accRefresh(){Object.assign(SET,S.get('set',{}));lvl=S.get('lvl',lvl);applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();const g=$('#gga');if($('#scrim').hidden&&(!g||g.hidden)&&['home','learn','me'].includes(scr))show(scr)}
+/* ---- the card on You ---- */
+function accCard(){const A=ACC();if(!A)return '<section class="card"><h2>Keep your progress safe</h2><div class="mut">Make a free account. Your lessons, puzzles and checked games are saved online and follow you to any phone.</div><button class="bt" data-y="acnew">Create an account</button><button class="lk" data-y="acin">I have an account</button></section>';
+  if(A.out)return `<section class="card"><h2>Sign in again</h2><div class="mut">You were signed out of ${esc(A.name)}. Your progress is still on this phone.</div><button class="bt" data-y="acin">Sign in</button></section>`;
+  return `<div><button class="lrow" data-y="acc"><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span><b>${esc(A.name)}</b><small id="acst" aria-live="polite">${esc(accState())}</small></span><svg class="i" viewBox="0 0 24 24">${IC.next}</svg></button></div>`}
+const drawAcc=()=>{if(scr==='me'&&$('#scrim').hidden)show('me')};
+/* ---- sheets ---- */
+const fld=(id,l,type,ac,x)=>`<label class="fld"><span>${l}</span><input class="inp${type==='password'?' pw':''}" id="${id}" type="${type}" autocomplete="${ac}" autocapitalize="none" autocorrect="off" spellcheck="false" ${x||''}></label>`;
+const eyeT='<label class="tg" style="min-height:48px"><span>Show password</span><input type="checkbox" data-c="eye"></label>';
+function accForm(o){sheet(`<h2>${o.t}</h2><p class="mut" style="margin:4px 0 12px">${o.x}</p><form id="acf">${o.f}<p id="acer" role="alert" class="acer"></p><button class="bt" type="submit"${o.red?' style="background:#ff6b6b;color:#2b0000"':''}>${o.b}</button></form>${o.l||''}`,(b,e)=>{if(b.dataset.c==='eye'){document.querySelectorAll('#acf .pw').forEach(i=>i.type=b.checked?'text':'password');return}if(e.type==='click'&&b.dataset.g)accGo[b.dataset.g]()});
+  let run=false;$('#acf').addEventListener('submit',async e=>{e.preventDefault();if(run)return;const er=$('#acer'),bt=$('#acf button[type=submit]');er.textContent='';run=true;bt.disabled=true;const tx=bt.textContent;bt.textContent='One moment...';
+    const m=await o.go(i=>{const q=$('#'+i);return q?q.value:''});run=false;if(!bt.isConnected)return;bt.disabled=false;bt.textContent=tx;if(m)er.textContent=m})}
+const mine=()=>['lessons','drills','games','solved','ops','fg','prt','srs','tdone','vis'].some(k=>{const v=S.get(k,null);return v&&(typeof v!=='object'||Object.keys(v).length)})||Object.keys(accItems()).some(k=>k.startsWith(CR+'/'));
+function accIn(r){S.set('acct',{id:r.id,name:r.name,token:r.token});AERR='';const s=S.get('sync',null);if(s&&s.id!==r.id)localStorage.removeItem('gb-sync')}
+function codeSheet(c,n,next){sheet(`<h2>Keep this recovery code</h2><p class="mut" style="margin:4px 0 12px">If you forget your password, this code is the only way back in. We cannot send you a new one. Take a screenshot or write it down.</p><div class="acode" id="acode">${esc(c)}</div><button class="bt ton" data-g="copy">Copy it</button><div style="height:8px"></div><button class="bt" data-g="ok">I have kept it</button>`,(b,e)=>{if(e.type!=='click')return;if(b.dataset.g==='copy'&&window.GGA)GGA.copy(`Gambit recovery code for ${n}: ${c}`,'Code copied');if(b.dataset.g==='ok'){sheetLock=false;closeSheet();if(next)next()}});sheetLock=true}
+const accGo={
+  acnew(){accForm({t:'Create your account',x:'No email needed. Pick a name and a password.',b:'Create account',f:fld('acn','Name','text','username','maxlength="20" required')+fld('acp','Password, 8 characters or more','password','new-password','maxlength="200" required')+eyeT,l:'<button class="lk" data-g="acin">I have an account</button>',
+    async go(v){const r=await accCall('signup',{name:v('acn').trim(),password:v('acp')});if(!r.ok)return r.error;accIn(r);if(window.GGA&&!localStorage.getItem('gb-handle'))GGA.setHandle(r.name);accSync();codeSheet(r.code,r.name,()=>{toast('Your progress is saved online now');show('me')})}})},
+  acin(){const A=ACC();accForm({t:'Sign in',x:'Your progress comes to this phone.',b:'Sign in',f:fld('acn','Name','text','username',`maxlength="20" required value="${A?esc(A.name):''}"`)+fld('acp','Password','password','current-password','maxlength="200" required')+eyeT,l:'<button class="lk" data-g="acfor">I forgot my password</button><button class="lk" data-g="acnew">Create an account</button>',
+    async go(v){const r=await accCall('login',{name:v('acn').trim(),password:v('acp')});if(!r.ok)return r.error;accJoin(r)}})},
+  acfor(){accForm({t:'Set a new password',x:'You need the recovery code you got when you made the account.',b:'Save new password',f:fld('acn','Name','text','username','maxlength="20" required')+fld('acc','Recovery code','text','off','maxlength="40" required')+fld('acp','New password, 8 characters or more','password','new-password','maxlength="200" required')+eyeT,l:'<button class="lk" data-g="acin">Back to sign in</button>',
+    async go(v){const r=await accCall('reset',{name:v('acn').trim(),code:v('acc'),password:v('acp')});if(!r.ok)return r.error;codeSheet(r.code,r.name,()=>accJoin(r))}})},
+  acc(){const A=ACC();if(!A)return accGo.acin();sheet(`<h2>${esc(A.name)}</h2><p class="mut" style="margin:4px 0 14px" id="acst">${esc(accState())}</p><button class="bt" data-g="now">Save now</button><div style="height:12px"></div>${[['acpw','Change password'],['accode','Get a new recovery code'],['bk','Save a copy as a file'],['acout','Sign out'],['acdel','Delete my account']].map(([k,t])=>`<button class="lrow" data-g="${k}"><span><b>${t}</b></span><svg class="i" viewBox="0 0 24 24">${IC.next}</svg></button>`).join('')}`,async(b,e)=>{if(e.type!=='click')return;const g=b.dataset.g;if(g==='now'){await accSync();return}if(g==='bk')backupSheet();else if(accGo[g])accGo[g]()})},
+  acpw(){accForm({t:'Change password',x:'Other phones will be signed out.',b:'Change password',f:fld('aco','Password now','password','current-password','required')+fld('acp','New password, 8 characters or more','password','new-password','maxlength="200" required')+eyeT,
+    async go(v){const r=await accCall('password',{token:ACC().token,password:v('aco'),next:v('acp')});if(!r.ok)return r.error;closeSheet();toast('Password changed')}})},
+  accode(){accForm({t:'New recovery code',x:'The old code stops working.',b:'Get a new code',f:fld('aco','Password','password','current-password','required')+eyeT,async go(v){const A=ACC(),r=await accCall('newcode',{token:A.token,password:v('aco')});if(!r.ok)return r.error;codeSheet(r.code,A.name)}})},
+  acdel(){accForm({t:'Delete my account',x:'This erases your account and the progress saved online, for good. The progress on this phone stays.',b:'Delete my account',red:1,f:fld('aco','Password','password','current-password','required')+eyeT,async go(v){const r=await accCall('delete',{token:ACC().token,password:v('aco')});if(!r.ok)return r.error;localStorage.removeItem('gb-acct');localStorage.removeItem('gb-sync');AERR='';closeSheet();show('me');toast('Account deleted')}})},
+  async acout(){const A=ACC();sheet('<h2>Saving first...</h2>',()=>{});const ok=await accSync();sheet(`<h2>Sign out?</h2><p class="mut" style="margin:4px 0 14px">${ok?'Everything is saved in your account. Signing out clears it from this phone, so someone else can use Gambit here.':'I could not save your newest progress. If you sign out now, you lose what is not saved yet.'}</p><button class="bt" data-g="${ok?'yes':'no'}">${ok?'Sign out':'Stay signed in'}</button><div style="height:8px"></div><button class="bt ton" data-g="${ok?'no':'yes'}">${ok?'Stay signed in':'Sign out and lose it'}</button>`,async(b,e)=>{if(e.type!=='click')return;if(b.dataset.g==='no'){closeSheet();return}if(b.dataset.g==='yes'){b.disabled=true;clearTimeout(AST);if(ASY)await ASY;if(ok&&!await accSync()){closeSheet();toast('Could not save, so you are still signed in');return}localStorage.removeItem('gb-acct');accCall('logout',{token:A.token},8000).finally(()=>{accWipe();location.reload()})}})}};
+/* clears the player from this phone, keeps the voice download and screen settings */
+function accWipe(){over=true;Object.keys(localStorage).filter(k=>/^gb-/.test(k)&&!/^gb-(set|pv-.*)$/.test(k)).forEach(k=>localStorage.removeItem(k));SET.name='Afec';saveSet()}
+/* signed in on a phone that already has progress of its own: ask whose it is */
+function accJoin(r){const s=S.get('sync',null),A=ACC(),back=s&&s.id===r.id||A&&A.id===r.id;const go=async()=>{accIn(r);sheet('<h2>Getting your progress...</h2><p class="mut">This can take a moment on a slow connection.</p>',()=>{});const ok=await accSync();closeSheet();show('home');toast(ok?'Welcome back, '+r.name:AERR)};
+  if(back||!mine())return go();
+  sheet(`<h2>This phone has progress too</h2><p class="mut" style="margin:4px 0 14px">Whose is it?</p><button class="bt" data-g="add">Mine, add it to my account</button><div style="height:8px"></div><button class="bt ton" data-g="drop">Not mine, remove it from this phone</button>`,(b,e)=>{if(e.type!=='click')return;const g=b.dataset.g;if(g==='add')go();if(g==='drop'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to remove it for good';return}accWipe();go()}})}
+document.addEventListener('visibilitychange',()=>{if(!ACC()||ACC().out)return;if(document.hidden){if(AST)accSync()}else if(Date.now()-ALAST>30000)accSync()});
+addEventListener('online',()=>{if(ACC()&&!ACC().out)accSync()});
+setTimeout(()=>{if(ACC()&&!ACC().out)accSync()},1500);
 
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
@@ -1472,7 +1567,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
     location.reload()});
   try{setTimeout(()=>sessionStorage.removeItem('gb-sw-reload'),15000)}catch(e){}
   navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})});
-console.log('Afec Gambit build c8530db');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+console.log('Afec Gambit build bd51cc6');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 
 /* ===== Custom Board Setup -> Continue Playing vs Stockfish ===== */
 const ED={grid:{},orient:'w',tool:'move',sel:null,turn:'w',sfColor:'b',tc:'1+0',style:'aggressive',impOpen:false,pgnFens:[],pgnSans:[],pgnIdx:0,back:'home'};
