@@ -4,13 +4,13 @@
    the board.  The light-square colour marks the one main action of a page; green, orange and red are kept for chess verdicts. */
 @font-face{font-family:Archivo;src:url(assets/fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{--l:#dfe5ea;--d:#7f98ab;
- --b0:#1d2831;--b1:#24313b;--deep:#121a20;--veil:rgba(29,40,49,.8);--menu:rgba(36,49,59,.72);--sheet:rgba(29,40,49,.94);
+ --b0:#1d2831;--b1:#24313b;--deep:#121a20;--veil:rgba(29,40,49,.8);--menu:rgba(36,49,59,.78);--sheet:rgba(29,40,49,.94);
  --bg:var(--deep);--s1:rgba(255,255,255,.08);--s2:rgba(255,255,255,.1);--ln:rgba(255,255,255,.13);--ln2:rgba(255,255,255,.24);
  --ink:#f4f6f7;--mut:#bcc6cd;--pr:var(--l);--onpr:#12181c;--pc:rgba(255,255,255,.2);--onpc:#fff;--ok:#7fdcae;--nav:88px;
  --sq:max(25vw,96px);
  --board:linear-gradient(transparent 40%,var(--deep) 105%),repeating-conic-gradient(var(--b0) 0 25%,var(--b1) 0 50%) 50% 0/calc(var(--sq)*2) calc(var(--sq)*2);
  --rim:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.08),inset 1px 0 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.1)}
-@supports (color:color-mix(in oklab,red,blue)){:root{--b0:color-mix(in oklab,var(--d) 31%,#0d1317);--b1:color-mix(in oklab,var(--d) 41%,#10171b);--deep:color-mix(in oklab,var(--d) 15%,#0a0e11);--veil:color-mix(in srgb,var(--b0) 74%,transparent);--menu:color-mix(in srgb,var(--b1) 60%,transparent);--sheet:color-mix(in srgb,var(--b0) 86%,transparent)}}
+@supports (color:color-mix(in oklab,red,blue)){:root{--b0:color-mix(in oklab,var(--d) 31%,#0d1317);--b1:color-mix(in oklab,var(--d) 41%,#10171b);--deep:color-mix(in oklab,var(--d) 15%,#0a0e11);--veil:color-mix(in srgb,var(--b0) 74%,transparent);--menu:color-mix(in srgb,var(--b1) 66%,transparent);--sheet:color-mix(in srgb,var(--b0) 86%,transparent)}}
 html,body{background:var(--deep)}
 body,#gga,#gmp,#gga :is(button,input),#gmp :is(button,input){font-family:Archivo,Roboto,system-ui,sans-serif!important}
 .app,#gga,#gmp{background:var(--board)}
@@ -43,8 +43,10 @@ body,#gga,#gmp,#gga :is(button,input),#gmp :is(button,input){font-family:Archivo
 @supports (animation-timeline:scroll()){.bar::before,#gga .mh::before,.full .shd::before{animation:veil linear both;animation-timeline:scroll(nearest);animation-range:0 40px}@keyframes veil{from{opacity:0}}}
 /* the floating menu and its drop */
 .nav{left:50%;right:auto;bottom:calc(12px + var(--app-bottom));translate:-50% 0;width:min(400px,calc(100% - 32px));height:64px;padding:5px;border-radius:32px;border:0;isolation:isolate;background:none;box-shadow:0 12px 30px rgba(0,0,0,.38)}
-.nav::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:var(--menu);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
-.lens .nav::before{-webkit-backdrop-filter:url(#lens);backdrop-filter:url(#lens)}
+.nav::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:var(--menu);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.scr,#gga,#gmp{overflow-x:hidden}
+/* the bend sits on its own layer under the frosted one, so a browser that cannot draw it still shows a clean frosted menu */
+.bend{position:absolute;inset:0;border-radius:inherit;z-index:-3;pointer-events:none}.lens .bend{backdrop-filter:url(#lens)}
 .nav::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(255,255,255,.16) 34%,rgba(255,255,255,.08) 64%,rgba(255,255,255,.44));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .nv{height:54px;border-radius:27px;color:#e3e8eb;gap:1px;font-size:12.5px;font-weight:600}.nv[aria-selected=true]{color:#fff;font-weight:700}
 .drop{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);z-index:-1;border-radius:27px;background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 1px rgba(255,255,255,.18);pointer-events:none;transition:transform .5s cubic-bezier(.3,1.35,.45,1),opacity .2s}
