@@ -44,7 +44,8 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - The page reads Chess.com's public API directly. If that fails it uses `GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)` (`server/chesscom.js`): one request at a time, cached, no other URLs.
 - Limits per client and hour: 150 analyses, 300 import requests. Variants such as Chess960 are skipped.
 - Tests: `node server/review-test.js`. Content: `SF_BIN=... node tools/check-content.js` checks every lesson, drill, opening line and famous game with Stockfish. `tools/build-puzzles.js` rebuilds `data/pz/` and the lesson examples from the CC0 [Lichess puzzle database](https://database.lichess.org/#puzzles).
-- Accounts: `server/accounts.js` (API and storage rules at the top) and `src/account.js` (sync and screens). Data lives in `/opt/afec-gambit/data/accounts/` on the VPS, outside the repo: back this folder up. Test with `node server/accounts-test.js`.
+- Accounts: `server/accounts.js` (API and storage rules at the top) and `src/account.js` (sync and screens). Data lives in `/opt/afec-gambit/data/accounts/` on the VPS, outside the repo, with a daily off-site backup (below). Test with `node server/accounts-test.js`.
+- Backup: `server/backup.js`, run by the Telegram bot. The owner sends `/backup <setup code>` to the bot once; then one locked file a day goes to that chat (`/backup`, `/backup now`, `/backup off`). Restore on the VPS: `node tools/restore-backup.js backup.gbk key.txt out/` writes the files to a new folder; stop `afec-gambit-mp`, copy them into `/opt/afec-gambit/data/`, start it again. Test: `node server/backup-test.js`.
 - Changing `accounts.js`, `analyze.js`, `classify.js`, `chesscom.js` or `openings.json`? Also bump `REVIEW` in `server/mp-server.js`: the VPS deploy script restarts the service only when that file changes. `GET /mp/health` shows the running number.
 
 ## Run it

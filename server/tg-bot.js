@@ -20,6 +20,11 @@ const api = (method, body) => fetch(`https://api.telegram.org/bot${TOKEN}/${meth
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
 }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }));
 
+const file = form => fetch(`https://api.telegram.org/bot${TOKEN}/sendDocument`, { method: 'POST', body: form, signal: AbortSignal.timeout(300000) })
+  .then(r => r.json()).catch(e => ({ ok: false, error: e.name === 'TimeoutError' ? 'it took too long' : 'no connection to Telegram' }));
+const backup = require('./backup.js'), tg = { api, file };
+setTimeout(() => backup.tick(tg), 20000).unref(); setInterval(() => backup.tick(tg), 600000).unref();
+
 const playBtn = () => ({ inline_keyboard: [[{ text: '♟ Play Gambit', web_app: { url: appUrl() } }]] });
 const WELCOME = 'Welcome to Gambit, your chess coach powered by Stockfish.\n\nIt suggests a move before you play, explains why, and shows what happens next. Tap Play to start.';
 
@@ -27,6 +32,7 @@ async function handle(u) {
   const m = u.message;
   if (!m || !m.chat || m.chat.type !== 'private' || typeof m.text !== 'string') return;
   const cmd = m.text.trim().split(/\s+/)[0].split('@')[0].toLowerCase();
+  if (cmd === '/backup' && await backup.command(m, tg)) return;
   if (cmd === '/start' || cmd === '/play') {
     const r = await api('sendMessage', { chat_id: m.chat.id, text: WELCOME, reply_markup: playBtn() });
     if (!r.ok) console.error(new Date().toISOString(), 'sendMessage failed:', r.description || r.error);
