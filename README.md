@@ -70,7 +70,7 @@ A service worker (`sw.js`) caches the app after the first visit, and there is a 
 
 ## Develop
 
-Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games), `src/account.js` (accounts), or `src/glass.css` and `src/glass.js` (the look: your board under glass), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
+Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games), `src/account.js` (accounts), `src/back.js` (the phone's back gesture: one step back inside the app), or `src/glass.css` and `src/glass.js` (the look: your board under glass), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
 
 ## Credits and licences
 

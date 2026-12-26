@@ -1416,7 +1416,7 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   ${sec('Board',seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)+tg('dots','Show legal moves')+tg('coords','Show coordinates')+tg('evbar','Show who is ahead')+tg('sound','Move sounds'))}
   ${sec('You',`<label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:9em"></label><button class="bt ton" data-s="wipe" style="margin-top:12px">Reset my progress</button>`)}
   <p class="sm mut">${DICT?'To move by voice, tap the mic and say a move such as “knight f3” or “castle kingside”. Your browser sends the audio to its speech service, so this needs internet.':'Moving by voice needs a browser with speech recognition, such as Chrome.'}</p>
-  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). ${ACC()?'Progress is saved in your account.':'Progress is saved on this phone only until you make an account.'} <span id="buildv">Build 3d8cf29</span></p>`,
+  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). ${ACC()?'Progress is saved in your account.':'Progress is saved on this phone only until you make an account.'} <span id="buildv">Build cefd07b</span></p>`,
   (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;if(k==='close'){if(e.type==='click')closeSheet();return}
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);document.querySelectorAll('.gdx').forEach(x=>x.textContent=gdesc(SET.guide));applyTheme();renderBoard();return}
     if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
@@ -1662,6 +1662,28 @@ if(/Chrome\/\d/.test(navigator.userAgent)&&!(navigator.deviceMemory<4)&&CSS.supp
     s.innerHTML=`<svg width="0" height="0"><filter id="lens" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b"/><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="b" in2="m" scale="58" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="saturate" values="1.25"/></filter></svg>`;document.documentElement.classList.add('lens')};
   lens();new ResizeObserver(lens).observe(N)}}
 
+/* ===== the phone's back gesture =====
+   The app is one page, so without help a back swipe leaves it.  Each step deeper (a tab, a page, a board, a sheet, a review) gets one entry in the
+   browser history; going back closes the top one, the same way its own back button does.  On Today with nothing open, back leaves the app as usual. */
+const seen=q=>{const e=$(q);return !!e&&!e.hidden};
+/* boards opened from a page of Practice return to that page */
+let asked=0;
+const onSub=()=>mode==='lesson'||mode==='drill'||(mode==='line'&&!!X&&!!SUBT[X.back]);
+function backDepth(){return ({home:0,ph:1,learn:1,me:1,sub:2,ed:2,bs:onSub()?3:2}[scr]||0)+(seen('#gga')?1+(window.GGA&&GGA.deep&&GGA.deep()?1:0):0)+(seen('#gmp')?1:0)+(seen('#scrim')?1:0)}
+function backStep(){const c=q=>{const b=$(q);if(b)b.click();return !!b};
+  if(seen('#gga')){if(!c('#gb'))GGA.closeAll()}else if(seen('#gmp')){/* a live match is not left by one stray swipe */
+    if(GMP.live&&GMP.live()&&Date.now()-asked>4000){asked=Date.now();GMP.toast('Go back again to leave the game');return}asked=0;GMP.close()}else if(seen('#scrim'))closeSheet();
+  else if(scr==='bs')c('#back');else if(scr==='ed')c('#edbk');else if(scr==='sub')show('learn');else if(scr!=='home')show('home')}
+if(window.parent===window&&!document.documentElement.classList.contains('tgapp')&&window.history&&history.pushState){
+  let at=(history.state&&history.state.gb)||0,wait=0,due=false;
+  const put=n=>history.pushState({gb:n},'');
+  /* bring the history in line with what is open: add what is missing, take away what was closed by a button */
+  const sync=()=>{due=false;if(wait)return;const d=backDepth();while(at<d)put(++at);if(at>d){wait=Date.now();const n=at-d;history.go(-n);setTimeout(()=>{if(wait){wait=0;later()}},700)}};
+  const later=()=>{if(!due){due=true;setTimeout(sync,0)}};
+  addEventListener('popstate',e=>{const n=(e.state&&e.state.gb)||0,was=at;at=n;if(wait){wait=0;later();return}if(n<was)try{backStep()}catch(x){}later()});
+  const M=new MutationObserver(later),A={attributes:true,attributeFilter:['hidden']};for(const q of['#scrim','#home','#ph','#bs','#learn','#me','#ed','#sub'])M.observe($(q),A);
+  const over=()=>{for(const q of['#gga','#gmp']){const e=$(q);if(e&&!e.bk){e.bk=1;M.observe(e,{...A,childList:true})}}};over();addEventListener('load',()=>{over();later()});later()}
+
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
@@ -1671,7 +1693,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
     location.reload()});
   try{setTimeout(()=>sessionStorage.removeItem('gb-sw-reload'),15000)}catch(e){}
   navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})});
-console.log('Afec Gambit build 3d8cf29');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+console.log('Afec Gambit build cefd07b');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 
 /* ===== Custom Board Setup -> Continue Playing vs Stockfish ===== */
 const ED={grid:{},orient:'w',tool:'move',sel:null,turn:'w',sfColor:'b',tc:'1+0',style:'aggressive',impOpen:false,pgnFens:[],pgnSans:[],pgnIdx:0,back:'home'};
@@ -1819,8 +1841,8 @@ $('#edw').addEventListener('input',e=>{
 /* ===== Telegram Mini App (does nothing outside Telegram) ===== */
 (function(){let TG=null;
   const inTg=()=>{try{return /tgWebAppData=/.test(location.hash)||/[?&]tg=1\b/.test(location.search)||!!window.TelegramWebviewProxy||!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.platform&&window.Telegram.WebApp.platform!=='unknown')}catch(e){return false}};
-  function syncBack(){if(!TG||!TG.BackButton)return;try{const open=!$('#scrim').hidden||scr!=='home';open?TG.BackButton.show():TG.BackButton.hide()}catch(e){}}
-  function onBack(){try{if(!$('#scrim').hidden)closeSheet();else if(scr==='bs')leave();else if(scr==='ed')show(ED.back||'home');else if(scr==='sub')show('learn');else if(scr!=='home')show('home')}catch(e){}syncBack()}
+  function syncBack(){if(!TG||!TG.BackButton)return;try{backDepth()?TG.BackButton.show():TG.BackButton.hide()}catch(e){}}
+  function onBack(){try{backStep()}catch(e){}syncBack()}
   window.tgHaptic=(k,style)=>{if(!TG||!TG.HapticFeedback)return;try{k==='n'?TG.HapticFeedback.notificationOccurred(style):TG.HapticFeedback.impactOccurred(style)}catch(e){}};
   function start(w){TG=w;try{w.ready();w.expand()}catch(e){}
     try{w.setHeaderColor&&w.setHeaderColor('#1d2831');w.setBackgroundColor&&w.setBackgroundColor('#1d2831');w.setBottomBarColor&&w.isVersionAtLeast('7.10')&&w.setBottomBarColor('#1d2831')}catch(e){}
@@ -1830,7 +1852,7 @@ $('#edw').addEventListener('input',e=>{
     document.documentElement.classList.add('tgapp');
     const ins=()=>{try{const a=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};const r=document.documentElement;r.style.setProperty('--tg-js-top',((a.top||0)+(c.top||0))+'px');r.style.setProperty('--tg-js-bottom',((a.bottom||0)+(c.bottom||0))+'px');try{fitBoard()}catch(e){}}catch(e){}};
     ins();try{w.onEvent('safeAreaChanged',ins);w.onEvent('contentSafeAreaChanged',ins)}catch(e){}
-    for(const id of['scrim']){const el=$('#'+id);el&&new MutationObserver(syncBack).observe(el,{attributes:true,attributeFilter:['hidden']})}
+    for(const id of['scrim','gga','gmp']){const el=$('#'+id);el&&new MutationObserver(syncBack).observe(el,{attributes:true,attributeFilter:['hidden']})}
     const _show=show;show=function(s){const r=_show.apply(this,arguments);syncBack();return r};syncBack()}
   if(!inTg())return;
   if(window.Telegram&&window.Telegram.WebApp)return start(window.Telegram.WebApp);

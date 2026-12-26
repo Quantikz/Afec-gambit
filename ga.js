@@ -318,6 +318,6 @@ function playPuz(){
 function goPuz(P){if(!window.gambitPuzzles)return toast('Open Gambit to solve puzzles');var sv={};try{sv=JSON.parse(LS('gb-solved')||'{}')}catch(e){}
   var O=P.filter(function(p){return !sv[p.z.f]});if(!O.length)O=P;if(CC.scan)CC.scan.stop=true,CC.scan=null;closeAll();window.gambitPuzzles(O.map(function(p){return puzItem(p.z,p.g)}),0)}
 var mineAt=0,mineV=null;function mine(){if(mineV&&Date.now()-mineAt<60000)return Promise.resolve(mineV);return post('/me',{auth:auth()},10000).then(function(m){if(m.ok){mineV=m;mineAt=Date.now();meData=m}return m})}
-window.GGA={plan:planInfo,mine:mine,auth:auth,openImport:openImport,openLeaderboard:openLeaderboard,openAnalyze:openAnalyze,makePgn:makePgn,recordLocal:recordLocal,copy:copy,closeAll:closeAll,home:goHome,setHandle:function(h){LS('gb-handle',String(h||'').slice(0,20))}};
+window.GGA={deep:function(){return !!backFn||!!(A&&A.tour)},plan:planInfo,mine:mine,auth:auth,openImport:openImport,openLeaderboard:openLeaderboard,openAnalyze:openAnalyze,makePgn:makePgn,recordLocal:recordLocal,copy:copy,closeAll:closeAll,home:goHome,setHandle:function(h){LS('gb-handle',String(h||'').slice(0,20))}};
 if(window.gambitPlanReady)window.gambitPlanReady();
 })();

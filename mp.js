@@ -37,7 +37,7 @@ var HOMELBL=function(){return EMBED?'‹ Back to city':'<svg viewBox="0 0 24 24"
 function HDR(t,x){return '<div class="mh col"><button class="hb'+(EMBED?' w':'')+'" id="mx" aria-label="'+(EMBED?'Back to city':'Close')+'">'+HOMELBL()+'</button><h1>'+t+'</h1>'+(x||(EMBED?'':'<span style="width:46px;flex:none"></span>'))+'</div>'}
 function leave(){closed=true;if(ws)try{ws.close()}catch(e){}ws=null;S=null;room=null;clearInterval(tick);sel=null;
   if(EMBED&&window.parent!==window){parentMsg({event:'close'});return}
-  root.hidden=true;try{var u=new URL(location.href);u.searchParams.delete('room');u.searchParams.delete('sk');history.replaceState(null,'',u.pathname+(u.search||''))}catch(e){}}
+  root.hidden=true;try{var u=new URL(location.href);u.searchParams.delete('room');u.searchParams.delete('sk');history.replaceState(history.state,'',u.pathname+(u.search||''))}catch(e){}}
 function goHome(){leave();if(EMBED)return;try{if(window.GGA&&GGA.closeAll)GGA.closeAll()}catch(e){}if(typeof window.gambitHome==='function')window.gambitHome();else location.replace('/')}
 function homeClick(e){var b=e.currentTarget;if(S&&S.status==='active'&&S.moves&&S.moves.length>=2&&S.you!=='s'&&!b._c){b._c=1;b.classList.add('w');b.textContent='Tap again to leave';setTimeout(function(){b._c=0;if(b.isConnected){b.innerHTML=HOMELBL();if(!EMBED)b.classList.remove('w')}},2500);return}goHome()}
 /* ---------- lobby ---------- */
@@ -133,7 +133,7 @@ function tickClocks(){clearInterval(tick);if(!S||!S.clocks)return;tick=setInterv
  var start=function(w){apply();try{w.onEvent('safeAreaChanged',apply);w.onEvent('contentSafeAreaChanged',apply)}catch(e){}};
  if(window.Telegram&&window.Telegram.WebApp)return start(window.Telegram.WebApp);
  var s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.async=true;s.onload=function(){if(window.Telegram&&window.Telegram.WebApp)start(window.Telegram.WebApp)};document.head.appendChild(s)})();
-window.GMP={open:lobby,openRoom:openRoom,embed:EMBED,home:goHome,close:leave};
+window.GMP={open:lobby,openRoom:openRoom,embed:EMBED,home:goHome,close:leave,live:function(){return !!(S&&S.status==='active')},toast:toast};
 /* auto-open from an invite link:  /?room=<id>  (Traders City adds &sk=<seat key>&embed=tc) */
 var rp=P.get('room');if(rp&&/^[a-z0-9]{8}$/i.test(rp)){var go=function(){openRoom(rp.toLowerCase(),P.get('sk')||undefined)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 })();
