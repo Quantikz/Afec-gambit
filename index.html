@@ -258,13 +258,13 @@ details.lst>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;
    the board.  The light-square colour marks the one main action of a page; green, orange and red are kept for chess verdicts. */
 @font-face{font-family:Archivo;src:url(assets/fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{--l:#dfe5ea;--d:#7f98ab;
- --b0:#1d2831;--b1:#24313b;--deep:#121a20;--veil:rgba(29,40,49,.8);--menu:rgba(36,49,59,.72);--sheet:rgba(29,40,49,.94);
+ --b0:#1d2831;--b1:#24313b;--deep:#121a20;--veil:rgba(29,40,49,.8);--menu:rgba(36,49,59,.78);--sheet:rgba(29,40,49,.94);
  --bg:var(--deep);--s1:rgba(255,255,255,.08);--s2:rgba(255,255,255,.1);--ln:rgba(255,255,255,.13);--ln2:rgba(255,255,255,.24);
  --ink:#f4f6f7;--mut:#bcc6cd;--pr:var(--l);--onpr:#12181c;--pc:rgba(255,255,255,.2);--onpc:#fff;--ok:#7fdcae;--nav:88px;
  --sq:max(25vw,96px);
  --board:linear-gradient(transparent 40%,var(--deep) 105%),repeating-conic-gradient(var(--b0) 0 25%,var(--b1) 0 50%) 50% 0/calc(var(--sq)*2) calc(var(--sq)*2);
  --rim:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.08),inset 1px 0 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.1)}
-@supports (color:color-mix(in oklab,red,blue)){:root{--b0:color-mix(in oklab,var(--d) 31%,#0d1317);--b1:color-mix(in oklab,var(--d) 41%,#10171b);--deep:color-mix(in oklab,var(--d) 15%,#0a0e11);--veil:color-mix(in srgb,var(--b0) 74%,transparent);--menu:color-mix(in srgb,var(--b1) 60%,transparent);--sheet:color-mix(in srgb,var(--b0) 86%,transparent)}}
+@supports (color:color-mix(in oklab,red,blue)){:root{--b0:color-mix(in oklab,var(--d) 31%,#0d1317);--b1:color-mix(in oklab,var(--d) 41%,#10171b);--deep:color-mix(in oklab,var(--d) 15%,#0a0e11);--veil:color-mix(in srgb,var(--b0) 74%,transparent);--menu:color-mix(in srgb,var(--b1) 66%,transparent);--sheet:color-mix(in srgb,var(--b0) 86%,transparent)}}
 html,body{background:var(--deep)}
 body,#gga,#gmp,#gga :is(button,input),#gmp :is(button,input){font-family:Archivo,Roboto,system-ui,sans-serif!important}
 .app,#gga,#gmp{background:var(--board)}
@@ -297,8 +297,10 @@ body,#gga,#gmp,#gga :is(button,input),#gmp :is(button,input){font-family:Archivo
 @supports (animation-timeline:scroll()){.bar::before,#gga .mh::before,.full .shd::before{animation:veil linear both;animation-timeline:scroll(nearest);animation-range:0 40px}@keyframes veil{from{opacity:0}}}
 /* the floating menu and its drop */
 .nav{left:50%;right:auto;bottom:calc(12px + var(--app-bottom));translate:-50% 0;width:min(400px,calc(100% - 32px));height:64px;padding:5px;border-radius:32px;border:0;isolation:isolate;background:none;box-shadow:0 12px 30px rgba(0,0,0,.38)}
-.nav::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:var(--menu);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
-.lens .nav::before{-webkit-backdrop-filter:url(#lens);backdrop-filter:url(#lens)}
+.nav::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:var(--menu);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.scr,#gga,#gmp{overflow-x:hidden}
+/* the bend sits on its own layer under the frosted one, so a browser that cannot draw it still shows a clean frosted menu */
+.bend{position:absolute;inset:0;border-radius:inherit;z-index:-3;pointer-events:none}.lens .bend{backdrop-filter:url(#lens)}
 .nav::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(255,255,255,.16) 34%,rgba(255,255,255,.08) 64%,rgba(255,255,255,.44));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .nv{height:54px;border-radius:27px;color:#e3e8eb;gap:1px;font-size:12.5px;font-weight:600}.nv[aria-selected=true]{color:#fff;font-weight:700}
 .drop{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);z-index:-1;border-radius:27px;background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 1px rgba(255,255,255,.18);pointer-events:none;transition:transform .5s cubic-bezier(.3,1.35,.45,1),opacity .2s}
@@ -1414,7 +1416,7 @@ function settingsSheet(){const tg=(k,t)=>`<label class="tg"><span>${t}</span><in
   ${sec('Board',seg('theme',[['slate','Slate'],['forest','Forest'],['walnut','Walnut']],SET.theme)+tg('dots','Show legal moves')+tg('coords','Show coordinates')+tg('evbar','Show who is ahead')+tg('sound','Move sounds'))}
   ${sec('You',`<label class="tg"><span>Your name</span><input class="inp" type="text" data-s="name" value="${esc(SET.name)}" maxlength="20" style="width:9em"></label><button class="bt ton" data-s="wipe" style="margin-top:12px">Reset my progress</button>`)}
   <p class="sm mut">${DICT?'To move by voice, tap the mic and say a move such as “knight f3” or “castle kingside”. Your browser sends the audio to its speech service, so this needs internet.':'Moving by voice needs a browser with speech recognition, such as Chrome.'}</p>
-  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). ${ACC()?'Progress is saved in your account.':'Progress is saved on this phone only until you make an account.'} <span id="buildv">Build cc5f174</span></p>`,
+  <p class="foot">Engine: Stockfish 19 ${engSrc==='browser'?'in your browser right now, because the Gambit server could not be reached':'on the Gambit server, and in your browser when you are offline'}. Stockfish and Stockfish.js are GPLv3: <a href="https://github.com/official-stockfish/Stockfish">github.com/official-stockfish/Stockfish</a>, <a href="https://github.com/nmrugg/stockfish.js">github.com/nmrugg/stockfish.js</a>. Pieces: cburnett set by Colin M.L. Burnett (GPLv2+) via <a href="https://github.com/lichess-org/lila">lichess</a>. Rules: chess.js (BSD). ${ACC()?'Progress is saved in your account.':'Progress is saved on this phone only until you make an account.'} <span id="buildv">Build 791e612</span></p>`,
   (b,e)=>{const k=b.dataset.s||b.dataset.k;if(!k)return;if(k==='close'){if(e.type==='click')closeSheet();return}
     if((k==='theme'||k==='guide')&&e.type==='click'){SET[k]=b.dataset.v;saveSet();segPick(b);document.querySelectorAll('.gdx').forEach(x=>x.textContent=gdesc(SET.guide));applyTheme();renderBoard();return}
     if(k==='delvoice'&&e.type==='click'){b.disabled=true;delVoice().then(m=>{$('#delres').textContent=m;const cb=document.querySelector('[data-s=natural]');if(cb)cb.checked=false;b.disabled=false});return}
@@ -1648,7 +1650,7 @@ setTimeout(()=>{if(ACC()&&!ACC().out)accSync()},1500);
 
 /* ===== liquid glass: the drop under the menu, and the lens that bends what passes behind it =====
    The bend is an SVG displacement filter used as a backdrop filter.  Only Chromium draws that, so everyone else, and phones with little memory, keep the plain frosted menu. */
-{const N=$('#nav'),D=document.createElement('i');D.className='drop';D.setAttribute('aria-hidden','true');N.prepend(D);let at=-1;
+{const N=$('#nav'),D=document.createElement('i');D.className='drop';D.setAttribute('aria-hidden','true');N.prepend(D);{const b=document.createElement('i');b.className='bend';N.prepend(b)}let at=-1;
 const move=()=>{const L=[...N.querySelectorAll('.nv')],i=L.findIndex(b=>b.getAttribute('aria-selected')==='true');D.style.opacity=i<0?0:1;if(i<0||i===at)return;D.style.transform=`translateX(${i*100}%)`;if(at>=0){D.classList.remove('go');void D.offsetWidth;D.classList.add('go')}at=i};
 new MutationObserver(move).observe(N,{subtree:true,attributes:true,attributeFilter:['aria-selected']});move();
 {const u=document.createElement('div');u.className='under';u.setAttribute('aria-hidden','true');N.before(u);const show=()=>{u.hidden=N.hidden||getComputedStyle(N).display==='none'};new MutationObserver(show).observe(N,{attributes:true});show()}
@@ -1657,7 +1659,7 @@ if(/Chrome\/\d/.test(navigator.userAgent)&&!(navigator.deviceMemory<4)&&CSS.supp
   const lens=()=>{const w=Math.round(N.offsetWidth),h=Math.round(N.offsetHeight);if(!w||!h||lens.k===w+'x'+h)return;lens.k=w+'x'+h;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),I=x.createImageData(w,h),r=h/2,B=22;
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=i+.5,py=j+.5,cx=Math.max(r,Math.min(w-r,px)),dx=px-cx,dy=py-r,q=Math.hypot(dx,dy)||1,d=r-q,t=d<0?0:d<B?Math.pow(1-d/B,2.2):0,o=(j*w+i)*4;I.data[o]=128-dx/q*t*127;I.data[o+1]=128-dy/q*t*127;I.data[o+2]=128;I.data[o+3]=255}
     x.putImageData(I,0,0);let s=$('#lenses');if(!s){s=document.createElement('div');s.id='lenses';s.style.cssText='position:absolute;width:0;height:0;overflow:hidden';s.setAttribute('aria-hidden','true');document.body.appendChild(s)}
-    s.innerHTML=`<svg width="0" height="0"><filter id="lens" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="b" in2="m" scale="58" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="saturate" values="1.7"/></filter></svg>`;document.documentElement.classList.add('lens')};
+    s.innerHTML=`<svg width="0" height="0"><filter id="lens" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b"/><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="b" in2="m" scale="58" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="saturate" values="1.25"/></filter></svg>`;document.documentElement.classList.add('lens')};
   lens();new ResizeObserver(lens).observe(N)}}
 
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
@@ -1669,7 +1671,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
     location.reload()});
   try{setTimeout(()=>sessionStorage.removeItem('gb-sw-reload'),15000)}catch(e){}
   navigator.serviceWorker.register('sw.js').then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})});
-console.log('Afec Gambit build cc5f174');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
+console.log('Afec Gambit build 791e612');applyTheme();vIcon();$('#meb').textContent=(SET.name||'A')[0].toUpperCase();show('home');
 
 /* ===== Custom Board Setup -> Continue Playing vs Stockfish ===== */
 const ED={grid:{},orient:'w',tool:'move',sel:null,turn:'w',sfColor:'b',tc:'1+0',style:'aggressive',impOpen:false,pgnFens:[],pgnSans:[],pgnIdx:0,back:'home'};
