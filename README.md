@@ -17,6 +17,7 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - **Openings**: 10 openings, 24 lines, with a reason for every move. Learn with arrows, play from memory, repeat after 1, 3, 7, 14 and 30 days.
 - **Endgames**: 16 positions against full-strength Stockfish. **Famous games**: find the winner's moves in 8 classics. **Board vision**: 30-second square drills.
 - **You**: a skill bar for every area, and a backup you can save or move to another phone.
+- **Accounts** (optional): name and password, no email. Progress saves itself, works offline and merges between phones. A recovery code replaces email reset.
 - **Play it out**: continue any position from a review against Stockfish. **Your clock** (in Your patterns) shows whether bad moves come from rushing.
 - **Today** holds a daily plan made from your own repeated mistakes (checked Chess.com games first, coached games otherwise). It is fixed for the day and ticks itself off.
 - **Puzzles that come back**: a missed puzzle, or one solved with help, returns after 1 day, then 3, then 7. Three clean answers and it is learned; a miss starts it again. Kept on the device (`gb-srs`).
@@ -43,7 +44,8 @@ An Android-first chess coach built on the Stockfish engine. It teaches you to th
 - The page reads Chess.com's public API directly. If that fails it uses `GET /mp/api/chesscom/<user>/(stats|games/archives|games/YYYY/MM)` (`server/chesscom.js`): one request at a time, cached, no other URLs.
 - Limits per client and hour: 150 analyses, 300 import requests. Variants such as Chess960 are skipped.
 - Tests: `node server/review-test.js`. Content: `SF_BIN=... node tools/check-content.js` checks every lesson, drill, opening line and famous game with Stockfish. `tools/build-puzzles.js` rebuilds `data/pz/` and the lesson examples from the CC0 [Lichess puzzle database](https://database.lichess.org/#puzzles).
-- Changing `analyze.js`, `classify.js`, `chesscom.js` or `openings.json`? Also bump `REVIEW` in `server/mp-server.js`: the VPS deploy script restarts the service only when that file changes. `GET /mp/health` shows the running number.
+- Accounts: `server/accounts.js` (API and storage rules at the top) and `src/account.js` (sync and screens). Data lives in `/opt/afec-gambit/data/accounts/` on the VPS, outside the repo: back this folder up. Test with `node server/accounts-test.js`.
+- Changing `accounts.js`, `analyze.js`, `classify.js`, `chesscom.js` or `openings.json`? Also bump `REVIEW` in `server/mp-server.js`: the VPS deploy script restarts the service only when that file changes. `GET /mp/health` shows the running number.
 
 ## Run it
 
@@ -66,7 +68,7 @@ A service worker (`sw.js`) caches the app after the first visit, and there is a 
 
 ## Develop
 
-Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
+Edit `src/app.src.html` (app), `src/train.js` (trainers) or `src/course.js` (lessons, openings, endgames, games) or `src/account.js` (accounts), then run `python3 build.py` to regenerate `index.html` with the pieces inlined. `tts-worker.js` is the Piper worker; `vendor/` holds onnxruntime-web (MIT) and the espeak-ng phonemizer (GPLv3). The voice model, the onnxruntime WASM binaries and the phonemizer data load at runtime from Hugging Face, cdnjs and jsDelivr.
 
 ## Credits and licences
 

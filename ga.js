@@ -5,7 +5,7 @@
    GGA.openImport(user)  Chess.com games by username: filter, review any game, make puzzles from a range of games
    GGA.makePgn(o)        build a PGN;  GGA.recordLocal(pgn,title) remember a game for the "recent games" list;  GGA.copy(text,msg) */
 (function(){'use strict';
-var API='/mp/api',LS=function(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x}localStorage.setItem(k,v)}catch(e){return null}};
+var API='/mp/api',LS=function(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x}localStorage.setItem(k,v);if(window.gbDirty)gbDirty()}catch(e){return null}};
 function rnd(n){var a=new Uint8Array(n),o='';try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<n;i++)a[i]=Math.floor(Math.random()*256)}var cs='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';for(var j=0;j<n;j++)o+=cs[a[j]%62];return o}
 function pid(){var p=LS('gb-pid');if(!p||!/^[A-Za-z0-9_-]{16,64}$/.test(p)){p=rnd(28);LS('gb-pid',p)}return p}
 function tgInit(){try{var w=window.Telegram&&window.Telegram.WebApp;if(w&&w.initData)return w.initData;var h=new URLSearchParams((location.hash||'').slice(1)).get('tgWebAppData');return h||''}catch(e){return ''}}
@@ -223,7 +223,7 @@ function revs(){try{return JSON.parse(LS(RK)||'{}')}catch(e){return {}}}
 function saveRev(g,a){var R=revs(),s=g.me==='w'?a.white:a.black,c={};Object.keys(s.counts).forEach(function(k){if(s.counts[k])c[k]=s.counts[k]});
   R[g.id]={at:Date.now(),u:CC?CC.user:null,g:meta(g),a:s.accuracy,c:c,n:s.moves,ph:s.phases||{},t:s.motifs||{},o:String(a.opening||'').replace(/^[A-E]\d\d /,'').split(/[:,]/)[0]||null,z:(a.puzzles||[]).filter(function(p){return p.color===g.me}).map(function(p){return {k:p.k,c:p.cls,f:p.f,u:p.u,s:p.s,p:p.p,n:p.ply,m:p.mate,t:p.t}})};R[g.id].w=timing(g,R[g.id].z);
   var ks=Object.keys(R).sort(function(x,y){return R[y].at-R[x].at}).slice(0,400),o={};ks.forEach(function(k){o[k]=R[k]});
-  try{localStorage.setItem(RK,JSON.stringify(o))}catch(e){ks.slice(100).forEach(function(k){delete o[k]});LS(RK,JSON.stringify(o))}return o[g.id]}
+  try{localStorage.setItem(RK,JSON.stringify(o));if(window.gbDirty)gbDirty()}catch(e){ks.slice(100).forEach(function(k){delete o[k]});LS(RK,JSON.stringify(o))}return o[g.id]}
 function meta(g){return {o:g.opp,r:g.r,me:g.me,e:g.end}}
 /* whose games feed the daily plan: the first username used here, until the player picks another */
 function mine0(){return LS('gb-ccme')||''}
