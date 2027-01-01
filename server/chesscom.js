@@ -24,7 +24,7 @@ function slim(j){return {games:(j.games||[]).map(g=>({url:g.url,clk:clocks(Strin
 async function handle(p){const m=/^([a-z0-9_-]+)\/(stats|games\/archives|games\/(20\d\d)\/(0[1-9]|1[0-2]))$/.exec(p.toLowerCase());
   if(!m||!USER.test(m[1]))throw err(400,'That is not a Chess.com username.');
   if(m[2]==='stats')return get(m[1]+'/stats',600e3,j=>j);
-  if(!m[3])return get(m[1]+'/games/archives',300e3,j=>({archives:j.archives||[]}));
+  if(!m[3])return get(m[1]+'/games/archives',60e3,j=>({archives:j.archives||[]}));
   const now=new Date(),past=+m[3]*12+ +m[4]<now.getUTCFullYear()*12+now.getUTCMonth()+1;
-  return get(m[1]+'/'+m[2],past?6*3600e3:300e3,slim)}
+  return get(m[1]+'/'+m[2],past?6*3600e3:60e3,slim)}
 module.exports={handle,slim};

@@ -198,12 +198,12 @@ function openPatterns(at){var L=picked(),R=revs(),d=patData(L,R),y=typeof at==='
 /* ---- Chess.com: import by username, pick games, filter, make puzzles ---- */
 var CCB='https://api.chess.com/pub/player/',CC=null,MAXSCAN=50;
 var TC=[['all','All'],['rapid','Rapid'],['blitz','Blitz'],['bullet','Bullet'],['daily','Daily']],RG=[['10','10'],['20','20'],['50','50'],['100','100'],['dates','Dates']],RS=[['all','All'],['W','Won'],['L','Lost'],['D','Drawn']],PK=[['all','All'],['mistake','Mistakes'],['miss','Missed wins'],['star','Best moves']];
-function jget(u){var ac=window.AbortController?new AbortController():null,t=ac&&setTimeout(function(){ac.abort()},25000);return fetch(u,{signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(t);return r.json().catch(function(){return null}).then(function(j){return {s:r.status,j:j}})},function(){clearTimeout(t);return {s:0,j:null}})}
+function jget(u,now){var ac=window.AbortController?new AbortController():null,t=ac&&setTimeout(function(){ac.abort()},25000);return fetch(u,{signal:ac?ac.signal:undefined,cache:now?'no-cache':'default'}).then(function(r){clearTimeout(t);return r.json().catch(function(){return null}).then(function(j){return {s:r.status,j:j}})},function(){clearTimeout(t);return {s:0,j:null}})}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-/* straight from Chess.com's public API; if the browser is blocked or offline from it, through our server */
-function ccGet(path){return jget(CCB+path).then(function(r){
+/* straight from Chess.com's public API; if the browser is blocked or offline from it, through our server.  now: do not trust the browser's saved copy */
+function ccGet(path,now){return jget(CCB+path,now).then(function(r){
   if(r.s===404||r.s===410)throw new Error('No Chess.com player with that username.');if(r.s>=200&&r.s<300&&r.j)return r.j;
-  return (r.s===429?wait(1500):Promise.resolve()).then(function(){return jget(API+'/chesscom/'+path)}).then(function(q){if(q.j&&q.j.ok)return q.j;throw new Error(q.j&&q.j.error||'Could not reach Chess.com. Check your connection and try again.')})})}
+  return (r.s===429?wait(1500):Promise.resolve()).then(function(){return jget(API+'/chesscom/'+path,now)}).then(function(q){if(q.j&&q.j.ok)return q.j;throw new Error(q.j&&q.j.error||'Could not reach Chess.com. Check your connection and try again.')})})}
 var DRAWS=/^(agreed|repetition|stalemate|insufficient|50move|timevsinsufficient)$/;
 function tcText(t){t=String(t||'');var m;if(m=/^1\/(\d+)$/.exec(t)){var d=Math.round(m[1]/86400);return d+(d===1?' day':' days')+' a move'}if(m=/^(\d+)(?:\+(\d+))?$/.exec(t)){var a=+m[1],mn=a/60;return m[2]&&+m[2]?(mn>=1?mn:a+'s')+'+'+m[2]:mn>=1?mn+' min':a+' sec'}return ''}
 function clsOf(g){if(g.time_class)return g.time_class;var t=String(g.time_control||'');if(t.indexOf('/')>=0)return 'daily';var p=t.split('+'),e=+p[0]+40*(+p[1]||0);return e<180?'bullet':e<600?'blitz':'rapid'}
@@ -248,13 +248,32 @@ function planInfo(){var R=revs(),me=mine0(),sv={};try{sv=JSON.parse(LS('gb-solve
 function dayStr(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fdate(t){try{return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}catch(e){return dayStr(t)}}
 function openImport(u){var my=++gen;root.hidden=false;A=null;backFn=null;var saved=u||LS('gb-ccuser')||'';
-  if(CC&&(!u||CC.user===u.toLowerCase()))return drawCC();if(saved)return loadUser(saved);askUser('',my)}
+  if(CC&&(!u||CC.user===u.toLowerCase())){drawCC();return autoRefresh()}if(saved)return loadUser(saved);askUser('',my)}
 function askUser(msg){root.innerHTML=HDR('Chess.com games')+'<div class="c"><h2>Whose games?</h2><div class="mut">Type a Chess.com username. No password needed, their finished games are public.</div><input id="cu" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="25" aria-label="Chess.com username" placeholder="Username" value="'+esc(LS('gb-ccuser')||'')+'"><button class="b" id="cg">Get the games</button>'+(msg?'<div role="alert" style="color:#ffb4b4">'+esc(msg)+'</div>':'')+'</div>';hdrWire();
   var f=function(){var v=($('#cu').value||'').trim().replace(/^@/,'').replace(/^.*\/member\//i,'').replace(/[\/?#].*$/,'');if(!/^[A-Za-z0-9_-]{2,25}$/.test(v))return askUser('A username has only letters, numbers, - and _.');loadUser(v)};$('#cg').onclick=f;$('#cu').onkeydown=function(e){if(e.key==='Enter')f()}}
 function loadUser(v){var my=++gen,u=v.toLowerCase();root.innerHTML=HDR('Chess.com games')+'<div class="c"><div class="spin"></div><div style="text-align:center;font-weight:700">Getting '+esc(v)+'’s games…</div></div>';hdrWire();
-  ccGet(u+'/games/archives').then(function(a){if(my!==gen)return;LS('gb-ccuser',v);if(!mine0())LS('gb-ccme',u);
-    CC={user:u,name:v,arch:(a.archives||[]).map(function(x){var m=/(\d{4})\/(\d{2})$/.exec(x);return m?m[1]+'/'+m[2]:null}).filter(Boolean).reverse(),at:0,games:[],odd:0,stats:null,tc:'all',res:'all',rg:'20',from:dayStr(Date.now()-30*864e5),to:dayStr(Date.now()),pk:'all',show:20,busy:false,scan:null,err:'',y:0};
-    ccGet(u+'/stats').then(function(s){if(CC&&CC.user===u){CC.stats=s;if(onCC())drawCC()}}).catch(function(){});fill();drawCC()},function(e){if(my===gen)askUser(e.message)})}
+  ccGet(u+'/games/archives',true).then(function(a){if(my!==gen)return;LS('gb-ccuser',v);if(!mine0())LS('gb-ccme',u);
+    CC={user:u,name:v,arch:months(a),at:0,games:[],odd:0,stats:null,tc:'all',res:'all',rg:'20',from:dayStr(Date.now()-30*864e5),to:dayStr(Date.now()),pk:'all',show:20,busy:false,scan:null,err:'',y:0,chk:Date.now(),ref:false,msg:''};
+    ccGet(u+'/stats',true).then(function(s){if(CC&&CC.user===u){CC.stats=s;if(onCC())drawCC()}}).catch(function(){});fill();drawCC()},function(e){if(my===gen)askUser(e.message)})}
+function months(a){return (a.archives||[]).map(function(x){var m=/(\d{4})\/(\d{2})$/.exec(x);return m?m[1]+'/'+m[2]:null}).filter(Boolean).reverse()}
+/* look for games played since the last look: the newest month we had (it may have grown) and every month after it.
+   Nothing changes until all of it has arrived, so a lost connection keeps the list as it was. */
+function refreshCC(){var C=CC;if(!C||C.ref||C.busy||C.scan)return;C.ref=true;C.msg='';if(onCC())drawCC();var t0=Date.now(),got=[],arch;
+  ccGet(C.user+'/stats',true).then(function(s){C.stats=s}).catch(function(){});
+  ccGet(C.user+'/games/archives',true).then(function(a){arch=months(a);var k=C.at?arch.indexOf(C.arch[0]):-1,L=k>=0?arch.slice(0,k+1):C.at?[C.arch[0]]:[];
+    return L.reduce(function(p,m){return p.then(function(){return ccGet(C.user+'/games/'+m,true)}).then(function(j){got=got.concat(j.games||[])})},Promise.resolve()).then(function(){return k})
+  }).then(function(k){var at={},add=[];C.games.forEach(function(g,i){at[g.id]=i});
+    if(k>=0){C.arch=arch;C.at+=k}else if(!C.at)C.arch=arch;
+    got.forEach(function(g){var x=normGame(g,C.user);if(!x)return;if(at[x.id]!=null)C.games[at[x.id]]=x;else{at[x.id]=C.games.push(x)-1;add.push(x)}});
+    C.games.sort(function(a,b){return b.end-a.end});if(C.to===dayStr(C.chk))C.to=dayStr(t0);C.chk=t0;C.ref=false;if(CC!==C)return;
+    var hid=add.filter(function(g){return !inFilter(g)}).length;C.msg=add.length?plu(add.length,'new game')+(hid?hid===add.length?', hidden by your filters':', '+hid+' hidden by your filters':''):'No new games';
+    tagRevs();fill();if(onCC())drawCC()
+  }).catch(function(e){C.ref=false;C.msg='!'+e.message;if(CC===C&&onCC())drawCC()})}
+/* coming back to this screen, or to the app, after a while looks by itself */
+function autoRefresh(){if(CC&&Date.now()-CC.chk>120000)refreshCC()}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&onCC())autoRefresh()});
+function chkLine(){var d=new Date(CC.chk),m=CC.msg,bad=m.charAt(0)==='!',at=(dayStr(d)===dayStr(Date.now())?'':fdate(d)+', ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return '<div class="row" style="flex-wrap:nowrap"><span class="sm'+(bad?'':' mut')+'" role="status" style="flex:1;min-width:0'+(bad?';color:#ffb4b4':'')+'">'+(CC.ref?'Looking for new games…':bad?esc(m.slice(1)):(m?'<b style="color:#e6e8eb">'+m+'</b><br>':'')+'Last checked '+at)+'</span><button class="b ton sm" id="cr" style="flex:none"'+(CC.ref||CC.busy||CC.scan?' disabled':'')+'>Refresh</button></div>'}
 function onCC(){return !root.hidden&&!!$('#ccp')}
 function inFilter(g){return (CC.tc==='all'||g.tc===CC.tc)&&(CC.res==='all'||g.r===CC.res)}
 function dayT(s,end){var p=String(s).split('-');if(p.length!==3)return NaN;return new Date(+p[0],p[1]-1,+p[2],end?23:0,end?59:0,end?59:0,end?999:0).getTime()}
@@ -264,7 +283,7 @@ function needMore(){if(CC.at>=CC.arch.length)return false;if(CC.rg==='dates'){va
 /* fetch months newest first, one at a time, until the range is full (24 months at most per go) */
 function fill(){var C=CC;if(C.busy)return;C.err='';C.paused=false;var n=0;C.busy=true;
   (function step(){if(CC!==C){return}if(!needMore()){C.busy=false;if(onCC())drawCC();return}if(n++>=24){C.busy=false;C.paused=true;if(onCC())drawCC();return}
-    ccGet(C.user+'/games/'+C.arch[C.at]).then(function(j){if(CC!==C)return;C.at++;(j.games||[]).forEach(function(g){var x=normGame(g,C.user);if(x)C.games.push(x);else C.odd++});C.games.sort(function(a,b){return b.end-a.end});tagRevs();if(onCC())drawCC();step()},function(e){C.busy=false;C.err=e.message;if(CC===C&&onCC())drawCC()})})()}
+    ccGet(C.user+'/games/'+C.arch[C.at],!C.at).then(function(j){if(CC!==C)return;C.at++;(j.games||[]).forEach(function(g){var x=normGame(g,C.user);if(x)C.games.push(x);else C.odd++});C.games.sort(function(a,b){return b.end-a.end});tagRevs();if(onCC())drawCC();step()},function(e){C.busy=false;C.err=e.message;if(CC===C&&onCC())drawCC()})})()}
 function tabs(id,L,cur){return '<div class="tabs" role="group" id="'+id+'">'+L.map(function(x){return '<button data-v="'+x[0]+'" aria-pressed="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function puzOf(L,R,k){var seen={},o=[];L.forEach(function(g){var r=R[g.id];if(r)r.z.forEach(function(z){if((k==='all'||z.k===k)&&!seen[z.f]){seen[z.f]=1;o.push({g:g,z:z})}})});return o}
 function plu(n,w){return n+' '+w+(n===1?'':'s')}
@@ -282,7 +301,7 @@ function gameRow(g,R){var r=R[g.id],my=r?r.a:g.ca?g.ca[g.me]:null,c=r?r.c:{},m='
   return '<button class="gr" data-g="'+esc(g.id)+'"><span class="rz '+g.r+'">'+{W:'Won',L:'Lost',D:'Draw'}[g.r]+'</span><span class="gi"><b>'+esc(g.opp)+' <span class="mut">'+(g.or||'')+'</span></b><span class="sm mut">'+{rapid:'Rapid',blitz:'Blitz',bullet:'Bullet',daily:'Daily'}[g.tc]+(g.t?' '+esc(g.t):'')+', '+(g.me==='w'?'White':'Black')+', '+fdate(g.end)+'</span></span><span class="ga">'+(my!=null?'<b>'+Math.round(my)+'%</b>':'')+'<span class="sm">'+m+'</span></span></button>'}
 function drawCC(){var y=root.scrollTop,L=picked(),R=revs(),s=CC.stats,rt=s?[['Rapid','chess_rapid'],['Blitz','chess_blitz'],['Bullet','chess_bullet'],['Daily','chess_daily']].map(function(x){var v=s[x[1]]&&s[x[1]].last;return v?x[0]+' '+v.rating:''}).filter(Boolean).join(', '):'';
   backFn=null;
-  root.innerHTML=HDR('Chess.com games')+'<div class="c pl" id="ccp"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:700;overflow:hidden;text-overflow:ellipsis">'+esc(CC.name)+'</div><div class="mut sm">'+(rt||'&nbsp;')+'</div></div><button class="b ton sm" id="cx">Change</button></div>'
+  root.innerHTML=HDR('Chess.com games')+'<div class="c pl" id="ccp"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:700;overflow:hidden;text-overflow:ellipsis">'+esc(CC.name)+'</div><div class="mut sm">'+(rt||'&nbsp;')+'</div></div><button class="b ton sm" id="cx">Change</button></div>'+chkLine()
    +(mine0()&&mine0()!==CC.user?'<div class="row" style="flex-wrap:nowrap"><span class="mut sm" style="flex:1">Your daily plan uses the games of '+esc(mine0())+'.</span><button class="b ton sm" id="cm">This is me</button></div>':'')
    +tabs('ft',TC,CC.tc)+tabs('fr',RS,CC.res)+'<div class="sm mut" style="margin-bottom:-6px">How many games, newest first</div>'+tabs('fg',RG,CC.rg)
    +(CC.rg==='dates'?'<div class="g2"><label class="sm mut">From<input type="date" id="d1" value="'+esc(CC.from)+'" max="'+dayStr(Date.now())+'"></label><label class="sm mut">To<input type="date" id="d2" value="'+esc(CC.to)+'" max="'+dayStr(Date.now())+'"></label></div>':'')+'</div>'
@@ -297,7 +316,7 @@ function drawCC(){var y=root.scrollTop,L=picked(),R=revs(),s=CC.stats,rt=s?[['Ra
   pick('pk',function(v){CC.pk=v});['d1','d2'].forEach(function(id){var e=$('#'+id);if(e)e.onchange=function(){if(!e.value)return;CC[id==='d1'?'from':'to']=e.value;if(CC.from>CC.to){if(id==='d1')CC.to=CC.from;else CC.from=CC.to}fill();drawCC()}});
   $('#cx').onclick=function(){if(CC.scan)CC.scan.stop=true;CC=null;gen++;askUser('')};
   var on=function(id,f){var e=$('#'+id);if(e)e.onclick=f};
-  on('cm',function(){LS('gb-ccme',CC.user);LS('gb-dplan','null');toast('Your plan now uses these games');drawCC()});on('rf',fill);on('ol',fill);on('sm',function(){CC.show+=30;drawCC()});on('pc',scan);on('ps',function(){CC.scan.stop=true;CC.scan=null;drawCC()});on('pp',playPuz);on('pt',function(){CC.y=root.scrollTop;openPatterns();root.scrollTop=0});
+  on('cm',function(){LS('gb-ccme',CC.user);LS('gb-dplan','null');toast('Your plan now uses these games');drawCC()});on('cr',refreshCC);on('rf',fill);on('ol',fill);on('sm',function(){CC.show+=30;drawCC()});on('pc',scan);on('ps',function(){CC.scan.stop=true;CC.scan=null;drawCC()});on('pp',playPuz);on('pt',function(){CC.y=root.scrollTop;openPatterns();root.scrollTop=0});
   root.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){var g=CC.games.find(function(x){return x.id===b.dataset.g});CC.y=root.scrollTop;reviewCC(g)}})}
 function backToCC(){gen++;A=null;if(!CC)return openImport();drawCC();root.scrollTop=CC.y||0}
 function reviewCC(g,back){run({pgn:ccPgn(g),title:'vs '+g.opp,me:g.me,cc:g,back:back||backToCC})}
